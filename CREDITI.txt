@@ -8,4 +8,7 @@ Contiene:
   file static/plugins/LICENSE-plugin-asl.txt), non modificato.
 - emoji-picker-element e emoji-picker-element-data (Apache 2.0, file bk/emoji/LICENSE), con dati emoji Unicode/CLDR.
 - Caratteri Inter, Atkinson Hyperlegible Next, Comic Relief, IBM Plex Mono (SIL Open Font License, bk/fonts/).
+- noble-secp256k1 (MIT, bk/lib/LICENSE-secp256k1.txt).
+- Codifica MP3: lamejs, basato su LAME, https://lame.sourceforge.net (LGPL, bk/lib/LICENSE-lame.txt), non modificato.
+- Foto, audio e file mandati da qui stanno su server Blossom pubblici (nostr.download, blossom.primal.net).
 - I temi Sunny, Doge, Discord e Telegram sono caricati direttamente dal sito di SimosNap.

@@ -11,7 +11,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     if (text !== undefined) e.textContent = text;
     return e;
   };
-  const toast = (t, stay) => BK.toast(t, stay);
+  const toast = (...a) => BK.toast(...a);
   const network = () => state.networks[0];
   const editor = () => document.querySelector('.kiwi-ircinput-editor');
 
@@ -182,18 +182,9 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     return undefined;
   });
 
-  // ================================================================ note audio (ospitate da Filebin, 6 giorni)
+  // ================================================================ note audio (vedi media.js)
   const LIMIT = 120;
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  async function uploadAudio(blob, seconds) {
-    const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
-    const ext = /mp4/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
-    const name = `nota-audio-${Math.max(1, Math.floor(seconds))}s.${ext}`;
-    // senza tipo: cosi' il browser non chiede un permesso che Filebin non prevede
-    const r = await fetch(`https://filebin.net/${id}/${name}`, { method: 'POST', body: new Blob([blob]), credentials: 'omit' });
-    if (!r.ok) throw new Error('il sito che ospita l\'audio ha risposto ' + r.status);
-    return `https://filebin.net/${id}/${name}`;
-  }
   tool('fa-microphone', 'Nota audio', async () => {
     if (pop && pop.name === 'audio') return pop.busy ? undefined : closePop();
     const buffer = BK.target('la nota audio');
@@ -253,7 +244,12 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
           let sent = true;
           if (BK.simos.on()) { // nome che il Kiwi ufficiale riconosce come nota vocale
             BK.simos.say(buffer, await BK.simos.upload(blob, `audio-${Date.now()}.${/mp4/.test(blob.type) ? 'mp4' : 'webm'}`));
-          } else sent = BK.deliver(buffer, await uploadAudio(blob, secs), `Nota audio (${mmss(secs)}): `, 'la nota audio');
+          } else {
+            const mp3 = await BK.toMp3(blob).catch(() => blob);
+            const ext = /mpeg/.test(mp3.type) ? 'mp3' : /mp4/.test(mp3.type) ? 'm4a' : /ogg/.test(mp3.type) ? 'ogg' : 'webm';
+            const up = await BK.host.upload(mp3, { ext, hours: 48, onProgress: (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; } });
+            sent = BK.deliver(buffer, up.url, `Nota audio (${mmss(secs)}): `, 'la nota audio');
+          }
           if (sent) toast('Nota audio mandata a ' + buffer.name + '.');
           p.busy = false;
           if (pop === p) closePop();
@@ -261,10 +257,10 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
           p.busy = false;
           send.disabled = false;
           send.textContent = 'Riprova';
-          info.textContent = 'Nota non mandata: ' + (e instanceof TypeError ? 'filebin.net non raggiungibile' : e.message) + '. La registrazione è ancora qui.';
+          info.textContent = 'Nota non mandata: ' + e.message + '. La registrazione è ancora qui.';
         }
       };
-      p.node.append(a, send, el('p', 'bk-hint', BK.simos.on() ? 'Viene caricata su SimosNap.' : 'Viene caricata su filebin.net, dove si cancella dopo circa 6 giorni. Può ascoltarla chiunque abbia il link.'));
+      p.node.append(a, send, el('p', 'bk-hint', BK.simos.on() ? 'Viene caricata su SimosNap.' : 'Si ascolta direttamente in chat. Viene cancellata dopo 2 giorni.'));
     };
     p.node.appendChild(stop);
     rec.start(1000);
@@ -273,53 +269,121 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     return undefined;
   });
 
-  // ================================================================ videochiamata con Sylaps
-  tool('fa-video-camera', 'Videochiamata', () => {
-    if (pop && pop.name === 'video') return closePop();
-    const buffer = BK.target('l\'invito');
-    if (!buffer) return undefined;
-    if (!buffer.isQuery()) return toast('Per una videochiamata apri prima la chat privata con la persona.');
-    const p = openPop('video', 'Videochiamata con ' + buffer.name);
+  // ================================================================ file
+  function askFile(file) {
+    const buffer = BK.target('il file');
+    if (!buffer) return;
+    const p = openPop('file', 'Manda un file a ' + buffer.name);
     p.sticky = true;
-    const go = el('button', 'bk-main', '1. Apri Sylaps e crea la stanza');
-    go.type = 'button';
-    go.onclick = () => { window.open('https://sylaps.com/', '_blank', 'noopener'); input.focus(); };
+    const size = file.size > 1e6 ? (file.size / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(file.size / 1000)) + ' KB';
+    const ext = (/\.([a-z0-9]{1,8})$/i.exec(file.name) || [])[1] || 'bin';
+    const send = el('button', 'bk-main', 'Manda');
+    send.type = 'button';
+    const info = el('p', 'bk-hint', file.size > 20e6 ? 'È troppo grande: il massimo è 20 MB.' : 'Viene cancellato dopo 2 giorni. Documenti e video possono contenere dati nascosti, come nome dell\'autore o luogo.');
+    info.setAttribute('role', 'status');
+    send.disabled = file.size > 20e6 || !file.size;
+    send.onclick = async () => {
+      send.disabled = true;
+      p.busy = true;
+      try {
+        const up = await BK.host.upload(file, { ext: ext.toLowerCase(), hours: 48, onProgress: (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; } });
+        const name = file.name.replace(/[\x00-\x1f()]/g, ' ').replace(/^(.{50}).*(\.[^.]{1,8})$/, '$1$2').slice(0, 70);
+        if (BK.deliver(buffer, up.url, `File ${name} (${size}): `, 'il file')) toast('File mandato a ' + buffer.name + '.');
+        if (pop === p) closePop();
+      } catch (e) {
+        send.disabled = false;
+        send.textContent = 'Riprova';
+        info.textContent = 'File non mandato: ' + e.message + '.';
+      }
+      p.busy = false;
+    };
+    p.node.append(el('p', 'bk-file', file.name + ' · ' + size), send, info);
+  }
+  BK.askFile = askFile;
+  tool('fa-paperclip', 'Manda un file', () => {
+    if (!BK.target('il file')) return;
+    const i = el('input');
+    i.type = 'file';
+    i.style.display = 'none';
+    i.onchange = () => {
+      const f = i.files[0];
+      i.remove();
+      if (f) { if (/^image\/(?!gif|svg)/.test(f.type)) BK.sendPhotos([f]); else askFile(f); }
+    };
+    document.body.appendChild(i);
+    i.click();
+  });
+
+  // ================================================================ videochiamata e altre app
+  function linkForm(placeholder, button, parse, before, what) {
+    const buffer = state.getActiveBuffer();
     const form = el('form', 'bk-key');
     const input = el('input');
     input.type = 'text';
-    input.inputMode = 'url';
     input.autocomplete = 'off';
-    input.placeholder = '2. Incolla qui il link della stanza';
-    input.setAttribute('aria-label', 'Link della stanza Sylaps');
-    input.style.marginTop = '10px';
-    const send = el('button', 'bk-main', '3. Manda l\'invito a ' + buffer.name);
-    form.append(input, send);
+    input.autocapitalize = 'off';
+    input.placeholder = placeholder;
+    input.setAttribute('aria-label', placeholder);
+    form.append(input, el('button', 'bk-main', button));
     form.onsubmit = (e) => {
       e.preventDefault();
-      let u = null;
-      try { u = new URL(/^https?:/i.test(input.value.trim()) ? input.value.trim() : 'https://' + input.value.trim()); } catch (x) { u = null; }
-      if (!u || !/(^|\.)sylaps\.com$/i.test(u.hostname) || u.href.length < 22) return toast('Incolla il link della stanza, quello che inizia con sylaps.com/.');
-      u.protocol = 'https:';
-      BK.deliver(buffer, u.href, 'Ti invito a una videochiamata: ', 'l\'invito');
+      const r = parse(input.value.trim());
+      if (r.error) return toast(r.error);
+      BK.deliver(buffer, r.url, before, what);
       toast('Invito mandato a ' + buffer.name + '.');
       return closePop();
     };
-    p.node.append(go, form, el('p', 'bk-hint', 'In videochiamata il collegamento è diretto: l\'altra persona può risalire al tuo indirizzo IP. Usala solo con chi conosci.'));
+    return form;
+  }
+  const asUrl = (v) => { try { const u = new URL(/^https?:/i.test(v) ? v : 'https://' + v); u.protocol = 'https:'; return u; } catch (e) { return null; } };
+  const button = (cls, text, run) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = run; return b; };
+  function privateChat(what, why) {
+    const buffer = BK.target(what);
+    if (buffer && !buffer.isQuery()) { toast(why); return null; }
+    return buffer;
+  }
+
+  tool('fa-video-camera', 'Videochiamata', () => {
+    if (pop && pop.name === 'video') return closePop();
+    const buffer = privateChat('l\'invito', 'Per una videochiamata apri prima la chat privata con la persona.');
+    if (!buffer) return undefined;
+    const p = openPop('video', 'Videochiamata con ' + buffer.name);
+    p.sticky = true;
+    const start = button('bk-main', 'Crea la stanza e manda l\'invito', () => {
+      const room = 'bk-' + Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(36).padStart(2, '0')).join('');
+      // p2p spento: audio e video passano dal server e non da una persona all'altra
+      const url = `https://meet.ffmuc.net/${room}#config.p2p.enabled=false`;
+      window.open(url + '&userInfo.displayName=' + encodeURIComponent(JSON.stringify(network().nick)), '_blank', 'noopener');
+      BK.deliver(buffer, url, 'Ti invito a una videochiamata: ', 'l\'invito');
+      closePop();
+    });
+    const sylaps = el('details', 'bk-more');
+    sylaps.append(el('summary', '', 'Preferisco Sylaps'),
+      button('bk-plain', '1. Apri Sylaps e crea la stanza', () => window.open('https://sylaps.com/', '_blank', 'noopener')),
+      linkForm('2. Incolla qui il link della stanza', '3. Manda l\'invito', (v) => {
+        const u = asUrl(v);
+        return u && /(^|\.)sylaps\.com$/i.test(u.hostname) && u.pathname.length > 1 ? { url: u.href } : { error: 'Incolla il link della stanza, quello che inizia con sylaps.com/.' };
+      }, 'Ti invito a una videochiamata: ', 'l\'invito'));
+    p.node.append(start, el('p', 'bk-hint', 'Si apre in una nuova scheda, senza registrazione, su un server Jitsi gratuito.'), sylaps);
     return undefined;
   });
 
-  // Chi non e' registrato manda i link senza https:// (altrimenti vengono respinti): qui restano cliccabili.
-  const BARE = /(^|[\s(])((?:filebin\.net|(?:www\.)?sylaps\.com|(?:i\.)?ibb\.co)\/[^\s<>"')]+)/i;
-  kiwi.on('message.blocks', (ev) => {
-    for (let i = 0; i < ev.blocks.length; i++) {
-      const b = ev.blocks[i];
-      const m = (b.type && b.type !== 'text') || typeof b.content !== 'string' ? null : BARE.exec(b.content);
-      if (!m) continue;
-      const at = m.index + m[1].length;
-      const part = (content, extra) => Object.assign({}, b, { content, containsContent: !!content }, extra);
-      ev.blocks.splice(i, 1, part(b.content.slice(0, at)), part(m[2], { type: 'url', meta: { url: 'https://' + m[2] } }), part(b.content.slice(at + m[2].length)));
-      i += 1;
-    }
+  tool('fa-share-square-o', 'Continua su Telegram o Teams', () => {
+    if (pop && pop.name === 'altrove') return closePop();
+    const buffer = privateChat('l\'invito', 'Apri prima la chat privata con la persona.');
+    if (!buffer) return undefined;
+    const p = openPop('altrove', 'Continua altrove con ' + buffer.name);
+    p.sticky = true;
+    const teams = el('details', 'bk-more');
+    teams.append(el('summary', '', 'Preferisco Teams'), linkForm('Incolla il link di Teams', 'Manda il link', (v) => {
+      const u = asUrl(v);
+      return u && /^teams\.(live|microsoft)\.com$/i.test(u.hostname) && u.pathname.length > 1 ? { url: u.href } : { error: 'Incolla il link creato da Teams.' };
+    }, 'Continuiamo su Teams: ', 'l\'invito'));
+    p.node.append(linkForm('Il tuo nome utente Telegram', 'Manda il contatto Telegram', (v) => {
+      const name = (/^(?:(?:https?:\/\/)?t\.me\/|@)?(\+[\w-]{10,}|[a-z]\w{3,31})\/?$/i.exec(v) || [])[1];
+      return name ? { url: 'https://t.me/' + name } : { error: 'Scrivi il nome utente Telegram, per esempio @nome, o un link t.me.' };
+    }, 'Continuiamo su Telegram: ', 'l\'invito'), el('p', 'bk-hint', 'Fuori da qui l\'altra persona vede il profilo che usi su quell\'app.'), teams);
+    return undefined;
   });
 
   // ================================================================ registrazione e accesso con NickServ

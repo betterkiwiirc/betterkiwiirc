@@ -1,0 +1,325 @@
+// Better KiwiIrc web - foto, audio, video e file per tutti, anche senza nick registrato.
+// Caricamento: server Blossom gratuiti (protocollo aperto, https://github.com/hzrd149/blossom).
+// Non vogliono un account: ogni invio e' firmato con una chiave usa e getta, che poi serve a cancellarlo.
+// In chat i file si aprono sul posto: lettore audio, foto, video, scarica.
+/* global kiwi, BK, KBLC */
+kiwi.plugin('better-kiwi-media', (kiwi) => {
+  'use strict';
+  const state = kiwi.state;
+  const conf = state.settings.betterKiwi || {};
+  const HOSTS = conf.blossom || ['nostr.download', 'blossom.primal.net'];
+  const KNOWN = HOSTS.concat('24242.io'); // siti da cui i file si aprono in chat
+  const MAX = 20e6;
+  const SENT = 'sent_v1';
+  const HOUR = 3600000;
+  const lib = (f) => import(new URL('bk/lib/' + f, document.baseURI).href);
+
+  // ================================================================ caricamento e cancellazione
+  const hex = (u) => Array.from(new Uint8Array(u), (b) => b.toString(16).padStart(2, '0')).join('');
+  const bytes = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
+  const sha = async (data) => hex(await crypto.subtle.digest('SHA-256', data));
+  async function permit(what, hash, key) {
+    const { schnorr } = await lib('secp256k1.js');
+    const pubkey = hex(schnorr.getPublicKey(bytes(key)));
+    const at = Math.floor(Date.now() / 1000) - 30; // orologi un po' avanti
+    const tags = [['t', what], ['x', hash], ['expiration', String(at + 900)]];
+    const id = await sha(new TextEncoder().encode(JSON.stringify([0, pubkey, at, 24242, tags, 'file'])));
+    const sig = hex(await schnorr.signAsync(bytes(id), bytes(key)));
+    return 'Nostr ' + btoa(JSON.stringify({ id, pubkey, created_at: at, kind: 24242, tags, content: 'file', sig }));
+  }
+  function put(host, blob, type, auth, onProgress) {
+    return new Promise((done, fail) => {
+      const x = new XMLHttpRequest();
+      x.open('PUT', `https://${host}/upload`);
+      x.timeout = 180000;
+      x.setRequestHeader('Authorization', auth);
+      x.setRequestHeader('Content-Type', type);
+      if (onProgress) x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round(100 * e.loaded / e.total)); };
+      x.onload = () => (x.status >= 200 && x.status < 300 ? done() : fail(new Error(host + ' ha risposto ' + x.status)));
+      x.onerror = () => fail(new Error(host + ' non è raggiungibile'));
+      x.ontimeout = () => fail(new Error(host + ' è troppo lento'));
+      x.send(blob);
+    });
+  }
+  const sent = () => (Array.isArray(BK.read(SENT)) ? BK.read(SENT) : []);
+  // Restituisce { url, expires }. hours: dopo quanto cancellarlo (0 = mai).
+  async function upload(blob, { ext, hours, onProgress }) {
+    if (blob.size > MAX) throw new Error('il file supera i 20 MB');
+    const type = (blob.type || 'application/octet-stream').split(';')[0];
+    const hash = await sha(await blob.arrayBuffer());
+    let last = null;
+    for (const host of HOSTS) {
+      const key = hex(crypto.getRandomValues(new Uint8Array(32)));
+      try {
+        await put(host, blob, type, await permit('upload', hash, key), onProgress);
+        const expires = hours ? Date.now() + hours * HOUR : 0;
+        if (expires) BK.write(SENT, sent().concat({ host, hash, key, expires }).slice(-300));
+        return { url: `https://${host}/${hash}.${ext}`, expires };
+      } catch (e) {
+        last = e;
+      }
+    }
+    throw last;
+  }
+  let cleaning = false;
+  async function clean(everything) {
+    if (cleaning) return;
+    cleaning = true;
+    try {
+      const now = Date.now();
+      const due = sent().filter((r) => everything || r.expires <= now);
+      const gone = await Promise.all(due.map(async (r) => {
+        try {
+          const a = await permit('delete', r.hash, r.key);
+          const res = await fetch(`https://${r.host}/${r.hash}`, { method: 'DELETE', headers: { Authorization: a }, credentials: 'omit', keepalive: true });
+          return res.ok || res.status === 404 || now - r.expires > 30 * 24 * HOUR;
+        } catch (e) {
+          return false; // si riprova piu' tardi
+        }
+      }));
+      const done = new Set(due.filter((r, i) => gone[i]).map((r) => r.key));
+      if (done.size) BK.write(SENT, sent().filter((r) => !done.has(r.key)));
+    } finally {
+      cleaning = false;
+    }
+  }
+  setTimeout(clean, 8000);
+  setInterval(clean, 5 * 60000);
+  BK.host = { upload, clean, count: () => sent().length, hosts: HOSTS };
+
+  // Il microfono registra in formati diversi da browser a browser: l'MP3 si sente ovunque.
+  async function toMp3(blob) {
+    const A = window.AudioContext || window.webkitAudioContext;
+    const c = new A();
+    let raw;
+    try { raw = await c.decodeAudioData(await blob.arrayBuffer()); } finally { c.close(); }
+    const RATE = 24000;
+    const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(raw.duration * RATE)), RATE);
+    const src = off.createBufferSource();
+    src.buffer = raw;
+    src.connect(off.destination);
+    src.start();
+    const pcm = (await off.startRendering()).getChannelData(0);
+    const { Mp3Encoder } = await lib('lame.js');
+    const enc = new Mp3Encoder(1, RATE, 48);
+    const out = [];
+    for (let i = 0; i < pcm.length; i += 1152 * 40) {
+      const part = pcm.subarray(i, i + 1152 * 40);
+      const ints = new Int16Array(part.length);
+      for (let j = 0; j < part.length; j++) ints[j] = Math.max(-1, Math.min(1, part[j])) * 32767;
+      out.push(enc.encodeBuffer(ints));
+      await new Promise((r) => setTimeout(r, 0)); // la chat resta fluida
+    }
+    out.push(enc.flush());
+    return new Blob(out, { type: 'audio/mpeg' });
+  }
+  BK.toMp3 = toMp3;
+
+  // ================================================================ cosa c'e' in un link
+  const CALLS = /^(?:(?:www\.)?sylaps\.com|meet\.ffmuc\.net)$/i;
+  const CHATS = /^(?:t\.me|teams\.live\.com|teams\.microsoft\.com)$/i;
+  function what(url) {
+    let u;
+    try { u = new URL(url); } catch (e) { return null; }
+    if (u.protocol !== 'https:' || u.pathname.length < 2) return null;
+    const host = u.hostname.toLowerCase();
+    if (CALLS.test(host)) return { kind: 'call', url: u.href };
+    if (CHATS.test(host)) return { kind: 'chat', url: u.href, app: host === 't.me' ? 'Telegram' : 'Teams' };
+    if (/^(?:www\.)?ibb\.co$/.test(host)) return { kind: 'page', url: u.href };
+    const m = KBLC.mediaUrl(url);
+    const ours = KNOWN.includes(host) && /^\/[0-9a-f]{64}\.[a-z0-9]{1,8}$/i.test(u.pathname);
+    if (!m && !ours && !/^i\.(?:ibb\.co|postimg\.cc)$/.test(host)) return null;
+    const src = m ? m.direct : u.href;
+    const ext = KBLC.extOf(m ? m.name : u.pathname);
+    const cat = KBLC.categoryOf(ext);
+    const kind = { immagine: 'image', audio: 'audio', video: 'video' }[cat] || 'file';
+    return { kind, url: m ? m.viewer : u.href, src, ext, name: m ? m.name : '', read: !m };
+  }
+  const BARE = /(^|[\s(])((?:filebin\.net|(?:www\.)?sylaps\.com|meet\.ffmuc\.net|t\.me|teams\.live\.com|teams\.microsoft\.com|(?:i\.)?ibb\.co|i\.postimg\.cc|nostr\.download|blossom\.primal\.net|24242\.io)\/[^\s<>"']+)/i;
+  const LINK = /https:\/\/[^\s<>"']+/i;
+  function firstLink(text) {
+    const m = LINK.exec(text);
+    if (m) return m[0].replace(/[.,;:!?)]+$/, '');
+    const b = BARE.exec(text);
+    return b ? 'https://' + b[2].replace(/[.,;:!?)]+$/, '') : '';
+  }
+  // Chi non e' registrato manda i link senza https:// (altrimenti vengono respinti): qui restano cliccabili.
+  // Se sotto c'e' gia' il lettore o la foto, l'indirizzo lungo diventa "apri".
+  kiwi.on('message.blocks', (ev) => {
+    for (let i = 0; i < ev.blocks.length; i++) {
+      const b = ev.blocks[i];
+      const m = (b.type && b.type !== 'text') || typeof b.content !== 'string' ? null : BARE.exec(b.content);
+      if (!m) continue;
+      const at = m.index + m[1].length;
+      const link = m[2].replace(/[.,;:!?)]+$/, '');
+      const part = (content, extra) => Object.assign({}, b, { content, containsContent: !!content }, extra);
+      ev.blocks.splice(i, 1, part(b.content.slice(0, at)), part(link, { type: 'url', meta: { url: 'https://' + link } }), part(b.content.slice(at + link.length)));
+      i += 1;
+    }
+    if (!ev.message.bodyTemplate) return;
+    for (const b of ev.blocks) if (b.type === 'url' && b.meta && what(b.meta.url)) b.content = 'apri';
+  });
+
+  // ================================================================ lettura dei file
+  const cache = new Map(); // indirizzo -> Promise({ blob, local })
+  function load(src) {
+    if (!cache.has(src)) {
+      const p = (async () => {
+        const r = await fetch(src, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+        if (r.status === 404 || r.status === 410) throw new Error('non è più disponibile');
+        if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
+        const blob = await r.blob();
+        return { blob, local: URL.createObjectURL(blob) };
+      })();
+      cache.set(src, p);
+      p.catch(() => cache.delete(src));
+      if (cache.size > 40) {
+        const [k, old] = cache.entries().next().value;
+        cache.delete(k);
+        old.then((o) => URL.revokeObjectURL(o.local), () => {});
+      }
+    }
+    return cache.get(src);
+  }
+  const why = (e) => (e instanceof TypeError ? 'sito non raggiungibile' : e.message);
+  const noGif = () => KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).blockExts;
+  async function isGif(blob) {
+    return String.fromCharCode(...new Uint8Array(await blob.slice(0, 4).arrayBuffer())) === 'GIF8';
+  }
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  let playing = null;
+
+  const Player = {
+    props: ['item', 'secs'],
+    template: `<div class="bk-audio">
+      <button type="button" class="bk-play" :aria-label="on ? 'Pausa' : 'Ascolta'" :disabled="busy" @click="flip"><i class="fa" :class="busy ? 'fa-spinner fa-spin' : on ? 'fa-pause' : 'fa-play'" aria-hidden="true"></i></button>
+      <input type="range" min="0" :max="len || 1" step="0.1" :value="at" aria-label="Posizione" @input="seek(Number($event.target.value))">
+      <span class="bk-time">{{ error || time }}</span>
+      <button type="button" class="bk-speed" :aria-label="'Velocità ' + speed" @click="faster">{{ speed }}×</button></div>`,
+    data() { return { on: false, busy: false, at: 0, len: this.secs || 0, speed: 1, error: '' }; },
+    computed: { time() { return mmss(this.on || this.at ? this.at : this.len); } },
+    beforeDestroy() { if (this.a) this.a.pause(); },
+    methods: {
+      async ready() {
+        if (this.a) return;
+        const src = this.item.read ? (await load(this.item.src)).local : this.item.src;
+        const a = new Audio(src);
+        a.onplay = () => { this.on = true; };
+        a.onpause = () => { this.on = false; };
+        a.onended = () => { this.on = false; this.at = 0; };
+        a.ontimeupdate = () => { if (!a.ended) this.at = a.currentTime; };
+        a.ondurationchange = () => { if (Number.isFinite(a.duration)) this.len = a.duration; };
+        a.onerror = () => { this.error = 'audio non leggibile'; };
+        this.a = a;
+      },
+      async flip() {
+        this.error = '';
+        if (this.on) { this.a.pause(); return; }
+        this.busy = true;
+        try {
+          await this.ready();
+          if (playing && playing !== this.a) playing.pause();
+          playing = this.a;
+          this.a.playbackRate = this.speed;
+          await this.a.play();
+        } catch (e) {
+          if (e.name !== 'AbortError') this.error = why(e);
+        }
+        this.busy = false;
+      },
+      async seek(t) {
+        this.at = t;
+        try { await this.ready(); this.a.currentTime = t; } catch (e) { this.error = why(e); }
+      },
+      faster() {
+        this.speed = { 1: 1.5, 1.5: 2, 2: 1 }[this.speed];
+        if (this.a) this.a.playbackRate = this.speed;
+      },
+    },
+  };
+
+  const Card = {
+    components: { Player },
+    props: ['item', 'auto', 'label', 'secs'],
+    template: `<div class="bk-media">
+      <player v-if="item.kind === 'audio'" :item="item" :secs="secs"/>
+      <template v-else-if="item.kind === 'image'">
+        <button v-if="img" type="button" class="bk-thumb" aria-label="Ingrandisci la foto" @click="big"><img :src="img" alt="Foto" @load="fit" @error="error = 'foto non più disponibile'; img = ''"></button>
+        <button v-else-if="!error" type="button" class="bk-pill" :disabled="busy" @click="show"><i class="fa fa-picture-o" aria-hidden="true"></i> {{ busy ? 'Carico…' : 'Mostra la foto' }}</button>
+      </template>
+      <template v-else-if="item.kind === 'video'">
+        <video v-if="img" :src="img" controls playsinline></video>
+        <button v-else-if="!error" type="button" class="bk-pill" :disabled="busy" @click="show"><i class="fa fa-play" aria-hidden="true"></i> {{ busy ? 'Carico…' : 'Guarda il video' }}</button>
+      </template>
+      <button v-else-if="item.kind === 'file'" type="button" class="bk-pill" :disabled="busy" @click="save"><i class="fa fa-download" aria-hidden="true"></i> {{ busy ? 'Scarico…' : 'Scarica' + (item.ext ? ' .' + item.ext : '') }}</button>
+      <a v-else class="bk-pill" :href="item.url" target="_blank" rel="noopener noreferrer"><i class="fa" :class="icon" aria-hidden="true"></i> {{ text }}</a>
+      <small v-if="error" class="bk-gone">{{ error }}</small></div>`,
+    data: () => ({ img: '', busy: false, error: '' }),
+    computed: {
+      icon() { return { call: 'fa-video-camera', chat: 'fa-comments', page: 'fa-picture-o' }[this.item.kind]; },
+      text() { return { call: 'Entra nella videochiamata', chat: 'Continua su ' + this.item.app, page: 'Apri la foto su ImgBB' }[this.item.kind]; },
+    },
+    created() { if (this.auto && this.item.kind === 'image') this.show(); },
+    methods: {
+      async show() {
+        if (!this.item.read) { this.img = this.item.src; return; }
+        this.busy = true;
+        this.error = '';
+        try {
+          const f = await load(this.item.src);
+          if (noGif().includes('gif') && await isGif(f.blob)) this.error = 'gif non mostrata';
+          else this.img = f.local;
+        } catch (e) {
+          this.error = why(e);
+        }
+        this.busy = false;
+      },
+      fit() {
+        const list = this.$el.closest('.kiwi-messagelist');
+        if (list && list.scrollHeight - list.scrollTop - list.clientHeight < 260) list.scrollTop = list.scrollHeight;
+      },
+      file() { return (this.item.name || this.label || 'chat-' + this.item.src.split('/').pop().slice(0, 8)).replace(/\.[a-z0-9]{1,8}$/i, '') + '.' + (this.item.ext || 'bin'); },
+      async big() {
+        const f = this.item.read ? await load(this.item.src).catch(() => null) : null;
+        BK.viewer(this.img, this.file(), f && f.blob);
+      },
+      async save() {
+        this.busy = true;
+        this.error = '';
+        try {
+          if (this.item.read) await BK.saveBlob((await load(this.item.src)).blob, this.file());
+          else window.open(this.item.url, '_blank', 'noopener');
+        } catch (e) {
+          this.error = why(e);
+        }
+        this.busy = false;
+      },
+    },
+  };
+
+  const Body = kiwi.Vue.extend({
+    components: { Card },
+    props: ['buffer', 'message', 'idx', 'ml', 'item', 'auto', 'label', 'secs'],
+    template: '<div><span v-html="ml.formatMessage(message)"></span><card :item="item" :auto="auto" :label="label" :secs="secs"/></div>',
+  });
+  kiwi.on('message.new', (ev) => {
+    const m = ev && ev.message;
+    const b = ev && ev.buffer;
+    if (!m || !b || m.ignore || m.bodyTemplate || !['privmsg', 'action', 'notice'].includes(m.type) || !m.nick || m.nick === '*') return;
+    const item = what(firstLink(String(m.message || '')));
+    if (!item) return;
+    const n = b.getNetwork();
+    const own = n && String(m.nick).toLowerCase() === String(n.nick).toLowerCase();
+    if (item.ext && !own && noGif().includes(item.ext)) return; // tipo vietato: ci pensano i blocchi
+    const time = /\((\d+):(\d\d)\)/.exec(m.message);
+    const label = /^File (.{1,80}?) \(/.exec(m.message);
+    m.bodyTemplateProps = {
+      item,
+      auto: own || (b.isQuery() && !BK.isBlocked(m.nick)), // nei canali si apre solo se la tocchi
+      label: label ? label[1] : '',
+      secs: time ? Number(time[1]) * 60 + Number(time[2]) : 0,
+    };
+    m.bodyTemplate = Body;
+    m.hasRendered = false;
+  });
+});

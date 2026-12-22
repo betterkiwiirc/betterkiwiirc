@@ -149,3 +149,42 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 .kiwi-statebrowser .kiwi-statebrowser-usermenu { height: 72px !important; min-height: 72px !important; }
 [data-theme="telegram"] .bk-me { color: #fff; }
 .kiwi-statebrowser .kiwi-statebrowser-tools .bk-bar { z-index: 2; background: none !important; }
+
+/* ---- chats.js ---- */
+.bk-strip-box { flex: none; display: none; }
+.bk-strip { display: flex; gap: 6px; overflow-x: auto; padding: 5px 8px; border-bottom: 1px solid rgba(128, 128, 128, .35); scrollbar-width: none; font: 14px system-ui, sans-serif; }
+.bk-strip::-webkit-scrollbar { display: none; }
+.bk-chip { flex: none; display: flex; align-items: center; border: 1px solid rgba(128, 128, 128, .5); border-radius: 18px; }
+.bk-chip button { min-height: 36px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.bk-chip-go { display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+.bk-chip-go span { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-chip-go b { min-width: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #f2b632; color: #221c08; font-size: 12px; line-height: 20px; text-align: center; }
+.bk-chip .bk-chip-x { width: 34px; margin-left: -8px; font-size: 20px; }
+.bk-chip.on { background: rgba(128, 128, 128, .28); font-weight: 600; }
+.bk-chip.news { border-color: #f2b632; }
+@media (max-width: 769px) { .bk-strip-box { display: block; } }
+@media (pointer: coarse), (max-width: 769px) { .kiwi-statebrowser-buffers[data-name="queries"] .kiwi-statebrowser-channel-leave { display: block !important; } }
+#bk-toast button { margin-left: 12px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: #f2b632; color: #221c08; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+
+/* ---- media.js ---- */
+.bk-media { margin: 4px 0; max-width: 340px; }
+.bk-audio { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid rgba(128, 128, 128, .45); border-radius: 24px; background: rgba(128, 128, 128, .12); font: 14px system-ui, sans-serif; }
+.bk-play { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f2b632; color: #221c08; font-size: 15px; cursor: pointer; }
+.bk-audio input { flex: 1; min-width: 0; accent-color: #f2b632; }
+.bk-time { flex: none; font-variant-numeric: tabular-nums; }
+.bk-speed { flex: none; min-width: 40px; height: 36px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.bk-thumb { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.bk-thumb img, .bk-media video { display: block; max-width: 100%; max-height: 240px; border-radius: 10px; }
+.bk-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid rgba(128, 128, 128, .6); border-radius: 20px; background: rgba(128, 128, 128, .12); color: inherit !important; font: 600 14px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.bk-gone { opacity: .8; }
+.bk-more { margin-top: 12px; }
+.bk-more summary { padding: 8px 0; cursor: pointer; }
+.bk-more input { margin-top: 8px; }
+.bk-file { margin: 6px 0 0; overflow-wrap: anywhere; font-weight: 600; }
+#bk-viewer button + button { margin-left: 10px; }
+/* sul telefono la foto e' gia' nel messaggio: niente seconda anteprima sopra la chat */
+@media (max-width: 769px) { #kbl-previews { display: none !important; } }
+.bk-pop, #bk-foto { z-index: 100001; }
+@media (max-width: 769px) { .kiwi-appsettings .u-tabbed-view-tabs { display: flex; overflow-x: auto; margin-right: 52px; scrollbar-width: none; } .kiwi-appsettings .u-tabbed-view-tab { flex: none; padding: 10px 12px; } }
+.bk-look label > select, .bk-look label > input[type=range] { height: 36px; margin-left: 10px; font-size: 15px; }
+@media (pointer: coarse), (max-width: 769px) { .kiwi-statebrowser-buffers[data-name="queries"] .kiwi-statebrowser-buffer-actions { display: flex; align-items: center; } }

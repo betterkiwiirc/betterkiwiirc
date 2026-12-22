@@ -1,5 +1,5 @@
 // Better KiwiIrc web - foto rapide: incolla, trascina o scegli una foto e parte subito nella chat aperta.
-// SimosNap accetta caricamenti solo dal proprio sito, quindi la foto va su ImgBB (chiave gratuita).
+// SimosNap accetta caricamenti solo dal proprio sito, quindi la foto va su un server gratuito (vedi media.js).
 // Lo storico tiene una copia sul dispositivo: se la foto online e' scaduta, si ricarica da sola.
 /* global kiwi, BK, KBLC */
 kiwi.plugin('better-kiwi-foto', (kiwi) => {
@@ -62,7 +62,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   // ---------------------------------------------------------------- foto
   // Rimpicciolisce le foto grandi e toglie i dati nascosti del telefono (posizione GPS compresa).
   async function prepare(file) {
-    if (file.type === 'image/gif' || (file.type === 'image/png' && file.size < 3e6)) return file;
+    if (file.type === 'image/gif') return file;
+    const png = file.type === 'image/png' && file.size < 3e6;
     try {
       const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
       const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
@@ -70,10 +71,12 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
       c.width = Math.round(bmp.width * k);
       c.height = Math.round(bmp.height * k);
       const g = c.getContext('2d');
-      g.fillStyle = '#fff';
-      g.fillRect(0, 0, c.width, c.height);
+      if (!png) {
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, c.width, c.height);
+      }
       g.drawImage(bmp, 0, 0, c.width, c.height);
-      return await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('foto non leggibile'))), 'image/jpeg', 0.88));
+      return await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('foto non leggibile'))), png ? 'image/png' : 'image/jpeg', 0.88));
     } catch (e) {
       throw new Error('il browser non riesce a leggere questa foto');
     }
@@ -91,7 +94,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   const hasKey = () => !!((BK.read(SECRET) || {}).imgbbKey || '').trim();
 
   let toastTimer = null;
-  function toast(text, stay) {
+  function toast(text, stay, act) {
     let t = document.getElementById('bk-toast');
     if (!t) {
       t = document.createElement('div');
@@ -100,6 +103,13 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
       document.body.appendChild(t);
     }
     t.textContent = text;
+    if (act) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = act.label;
+      b.onclick = () => { t.hidden = true; act.run(); };
+      t.appendChild(b);
+    }
     t.hidden = !text;
     clearTimeout(toastTimer);
     if (!stay) toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
@@ -159,13 +169,25 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     if (box) draw();
   }
 
+  // ImgBB serve solo di riserva, a chi ha gia' salvato la chiave
+  async function online(blob, name) {
+    try {
+      const { uploadHours } = KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS));
+      const ext = ((blob.type || 'image/jpeg').split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+      return await BK.host.upload(blob, { ext, hours: uploadHours, onProgress: (n) => toast('Carico la foto\u2026 ' + n + '%', true) });
+    } catch (e) {
+      if (!hasKey()) throw e;
+      const r = await BK.background({ type: 'upload-image', dataUrl: await dataUrl(blob), name: name || 'foto.jpg' });
+      if (!r || !r.ok) throw new Error((r && r.error) || 'nessuna risposta');
+      return r;
+    }
+  }
+
   async function upload(b, blob, name, old) {
     toast('Carico la foto\u2026', true);
     try {
       if (BK.simos.on()) return await uploadSimos(b, blob, name, old);
-      if (!hasKey()) throw new Error('per SimosNap serve un nick riconosciuto, altrimenti una chiave ImgBB');
-      const r = await BK.background({ type: 'upload-image', dataUrl: await dataUrl(blob), name: name || 'foto.jpg' });
-      if (!r || !r.ok) throw new Error((r && r.error) || 'nessuna risposta');
+      const r = await online(blob, name);
       const id = (old && old.id) || await hash(blob);
       const before = old || (await all()).find((x) => x.id === id);
       const row = { id, blob, name: name || 'foto.jpg', url: r.url, expires: r.expires || 0, at: Date.now(), to: (before && before.to) || [] };
@@ -181,14 +203,12 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
 
   function send(files) {
     const list = Array.from(files || []).filter((f) => /^image\//i.test(f.type));
-    if (!list.length) return false;
+    if (!list.length) {
+      if (files && files[0] && BK.askFile) BK.askFile(files[0]);
+      return !!(files && files[0]);
+    }
     const b = target();
     if (!b) return true;
-    if (!hasKey() && !BK.simos.on()) {
-      waiting = list;
-      openBox();
-      return true;
-    }
     for (const f of list.slice(0, 10)) {
       queue(async () => {
         try {
@@ -200,6 +220,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     }
     return true;
   }
+
+  BK.sendPhotos = send;
 
   function resend(row) {
     const b = target();
@@ -226,7 +248,6 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
 
   // ---------------------------------------------------------------- riquadro
   let box = null;
-  let waiting = null;
   let urls = [];
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
@@ -237,7 +258,6 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   function closeBox() {
     if (box) box.remove();
     box = null;
-    waiting = null;
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls = [];
   }
@@ -261,41 +281,10 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     document.body.appendChild(i);
     i.click();
   }
-  function keyForm() {
-    const f = el('form', 'bk-key');
-    f.appendChild(el('p', '', 'Per mandare foto serve una chiave gratuita di ImgBB, il sito che le ospita. Si fa una volta sola:'));
-    const ol = el('ol');
-    const li = el('li', '', 'apri ');
-    const a = el('a', '', 'api.imgbb.com');
-    a.href = 'https://api.imgbb.com/';
-    a.target = '_blank';
-    a.rel = 'noopener';
-    li.append(a, ' e accedi o registrati;');
-    ol.append(li, el('li', '', 'premi "Get API key" e copia il codice;'), el('li', '', 'incollalo qui.'));
-    const input = el('input');
-    input.type = 'text';
-    input.autocomplete = 'off';
-    input.setAttribute('aria-label', 'Chiave ImgBB');
-    const ok = el('button', 'bk-main', waiting ? 'Salva e manda la foto' : 'Salva la chiave');
-    f.append(ol, input, ok);
-    f.onsubmit = async (e) => {
-      e.preventDefault();
-      const key = input.value.trim();
-      if (!/^[A-Za-z0-9]{16,64}$/.test(key)) return toast('Questa non sembra una chiave di ImgBB: ricopiala per intero.');
-      await BK.storage.local.set({ [SECRET]: Object.assign({}, BK.read(SECRET) || {}, { imgbbKey: key }) });
-      const files = waiting;
-      waiting = null;
-      if (files) send(files);
-      draw();
-    };
-    return f;
-  }
   async function draw() {
     const mine = box;
     const rows = await all();
     if (!mine || mine !== box) return;
-    const typed = box.querySelector('.bk-key input');
-    if (typed && typed.value && !hasKey()) return; // non cancellare quello che si sta scrivendo
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls = [];
     box.textContent = '';
@@ -306,7 +295,6 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     x.onclick = closeBox;
     head.append(el('b', '', 'Foto'), x);
     box.appendChild(head);
-    if (!hasKey() && !BK.simos.on()) return box.appendChild(keyForm());
     const p = el('button', 'bk-main', 'Scegli una foto');
     p.type = 'button';
     p.onclick = pick;

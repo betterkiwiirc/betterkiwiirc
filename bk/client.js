@@ -71,10 +71,30 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     delete hist[low(ev.buffer.name)]; // chat chiusa a mano: non torna
     touchHistory();
   });
+  // chiude una chat privata e restituisce la funzione per riaprirla com'era
+  BK.closeChat = (b) => {
+    const key = low(b.name);
+    const copy = hist[key] && JSON.parse(JSON.stringify(hist[key]));
+    const name = b.name;
+    state.removeBuffer(b);
+    return () => {
+      if (copy) {
+        const now = hist[key];
+        hist[key] = { name, msgs: copy.msgs.concat(now ? now.msgs : []) };
+      }
+      const old = state.getBufferByName(net.id, name);
+      if (old) return state.setActiveBuffer(net.id, name);
+      if (copy) restoreChats();
+      else state.addBuffer(net.id, name);
+      touchHistory();
+      return state.setActiveBuffer(net.id, name);
+    };
+  };
   function isBlocked(nick) {
     const st = KBLC.sanitizeState(BK.read(K.STATE));
     return st.entries.some((e) => e.nicks.some((x) => low(x) === low(nick)));
   }
+  BK.isBlocked = isBlocked;
   function restoreChats() {
     pruneHistory();
     restoring = true;
@@ -303,12 +323,14 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     leaving = true;
     saveHistory();
     ss.del('session');
-    if (wipe) BK.wipe();
-    else if (!remember) ss.del(HIST);
+    if (!wipe && !remember) ss.del(HIST);
+    // "cancella tutto" toglie anche foto, audio e file ancora in rete
+    const online = wipe && BK.host ? Promise.race([BK.host.clean(true), new Promise((r) => setTimeout(r, 5000))]) : null;
     try { net.ircClient.quit('Uscita'); } catch (e) { /* gia' fuori */ }
     if (message) ss.set('message', message);
     if (wipe) state.persistence.stopWatchingState();
-    setTimeout(() => {
+    setTimeout(async () => {
+      await online;
       if (wipe) BK.wipe();
       location.replace(location.pathname);
     }, 700);
@@ -509,17 +531,19 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     template: `
       <div class="bk-tools">
         <button type="button" class="bk-open" @click="open"><img src="bk/icons/icon-32.png" alt=""> Better KiwiIrc</button>
+        <component :is="bell" v-if="bell"/>
         <button type="button" class="bk-exit" title="Esci dalla chat" aria-label="Esci dalla chat" @click="menu = !menu"><i class="fa fa-sign-out" aria-hidden="true"></i></button>
         <div v-if="menu" class="bk-menu">
           <button type="button" @click="exit(false)">Esci dalla chat</button>
           <button type="button" @click="exit(true)">Esci e cancella tutto da qui</button>
         </div>
       </div>`,
-    data: () => ({ menu: false }),
+    data: () => ({ menu: false, bell: null }),
+    created() { this.bell = BK.Bell; },
     methods: {
       open() { togglePanel(); },
       exit(wipe) {
-        if (wipe && !window.confirm('Cancellare da questo dispositivo nick, password, blocchi, amici, impostazioni chat private e foto salvate?')) return;
+        if (wipe && !window.confirm('Cancellare da questo dispositivo nick, password, blocchi, amici, impostazioni e chat private? Vengono tolti anche foto, audio e file che hai mandato e che sono ancora in rete.')) return;
         leave(wipe);
       },
     },

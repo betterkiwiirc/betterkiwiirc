@@ -597,7 +597,7 @@
       h('option', { value: 'senza-https', selected: s.uploadStyle === 'senza-https', text: 'Link senza https://' }),
       h('option', { value: 'completo', selected: s.uploadStyle === 'completo', text: 'Link completo' }));
     f.uploadHours = h('select', { onchange: dirty },
-      [[1, '1 ora'], [2, '2 ore (consigliato)'], [6, '6 ore'], [24, '1 giorno'], [168, '7 giorni'], [0, 'Mai (restano su ImgBB)']].map(([v, t]) =>
+      [[1, '1 ora'], [2, '2 ore (consigliato)'], [6, '6 ore'], [24, '1 giorno'], [168, '7 giorni'], [0, 'Mai']].map(([v, t]) =>
         h('option', { value: String(v), selected: s.uploadHours === v, text: t })));
     f.sendGapMs = h('input', { type: 'number', min: '500', max: '5000', step: '100', value: String(s.sendGapMs), oninput: dirty, style: 'width:90px' });
 
@@ -673,10 +673,10 @@
 
     root.appendChild(h('h2', { text: 'Caricare foto' }));
     root.appendChild(h('div', { class: 'card' },
-      field('Chiave ImgBB', f.imgbbKey, 'Serve per mandare foto. Come ottenerla: rifai la configurazione iniziale qui sotto.'),
+      field('Chiave ImgBB', f.imgbbKey, 'Facoltativa: si usa solo se gli altri siti per le foto non rispondono. Come ottenerla: rifai la configurazione iniziale qui sotto.'),
       hasImgbbKey ? h('div', { class: 'row' }, h('button', { class: 'btn', text: 'Cancella la chiave salvata', onclick: async () => { await saveSecret({ imgbbKey: '' }); toast('Chiave cancellata.'); renderImpostazioni(true); } })) : null,
 
-      field('Le foto caricate si cancellano da ImgBB dopo', f.uploadHours, 'Se ricarichi la stessa foto mentre e\' ancora online, viene riusato lo stesso codice.')
+      field('Le foto mandate vengono cancellate dopo', f.uploadHours, 'La cancellazione la fa Better KiwiIrc: se a quell\'ora è chiuso, avviene alla prossima apertura.')
     ));
 
     root.appendChild(h('h2', { text: 'Durata dei blocchi' }));
@@ -868,8 +868,8 @@
     } else if (setupStep === 2) {
       body = [
         h('h1', { text: 'Mandare foto' }),
-        h('p', { text: 'Con il pulsante Foto accanto al campo di scrittura, o incollando un\'immagine, la foto viene caricata sul sito esterno ImgBB e il link parte subito nella chat privata. La foto online si cancella da sola dopo 2 ore; lo storico permette di rimandarla quando vuoi.' }),
-        h('p', {}, h('b', { text: 'Cos\'e\' la chiave gratuita di ImgBB? ' }),
+        h('p', { text: 'Con il pulsante Foto accanto al campo di scrittura, o incollando un\'immagine, la foto parte subito nella chat privata. Non servono né registrazione né chiavi. La foto online viene cancellata dopo 2 ore; lo storico permette di rimandarla quando vuoi.' }),
+        h('p', {}, h('b', { text: 'Chiave ImgBB: facoltativa, puoi saltarla. ' }),
           'E\' un codice personale che il sito ImgBB ti da\' gratis quando ti registri. Permette a Better KiwiIrc di caricare le foto sul tuo spazio ImgBB. Non e\' la tua password e non da\' accesso al tuo account: se la perdi o vuoi revocarla, ne crei un\'altra.'),
         h('p', { text: 'Come ottenerla:' }),
         h('ol', {},
@@ -878,7 +878,7 @@
           h('li', { text: 'premi "Get API key" e poi copia il codice che compare;' }),
           h('li', { text: 'incollalo qui sotto.' })),
         h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Chiave ImgBB' }), bind('imgbbKey', h('input', { type: 'password', autocomplete: 'off', placeholder: hasImgbbKey ? '(gia salvata)' : 'incollala qui (facoltativa)' }))),
-        h('p', { class: 'hint', text: 'Senza chiave il pulsante per caricare foto non funziona; tutto il resto sì. Le foto caricate sono pubbliche per chiunque abbia il codice. Ricevere foto da ibb non richiede nessuna chiave.' }),
+        h('p', { class: 'hint', text: 'Le foto si mandano anche senza: la chiave si usa solo se gli altri siti non rispondono. Chiunque abbia il link di una foto può vederla.' }),
       ];
     } else if (setupStep === 3) {
       body = [

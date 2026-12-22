@@ -139,7 +139,8 @@
   }
 
   // Foto grande con le istruzioni per salvarla a mano (l'unico modo quando il sito non la fa leggere).
-  function viewer(url, name) {
+  // Se blob c'e', basta un pulsante.
+  function viewer(url, name, blob) {
     const old = document.getElementById('bk-viewer');
     if (old) old.remove();
     const v = document.createElement('div');
@@ -147,7 +148,7 @@
     v.setAttribute('role', 'dialog');
     v.setAttribute('aria-label', 'Salva la foto');
     const p = document.createElement('p');
-    p.textContent = touch()
+    p.textContent = blob ? '' : touch()
       ? 'Per salvarla tieni premuto sulla foto e scegli "Scarica immagine" o "Salva in Foto".'
       : 'Per salvarla premi il tasto destro sulla foto e scegli "Salva immagine con nome…".';
     const img = document.createElement('img');
@@ -161,7 +162,16 @@
     x.onclick = close;
     v.onclick = (e) => { if (e.target === v) close(); };
     document.addEventListener('keydown', esc);
-    v.append(p, img, x);
+    const row = document.createElement('div');
+    if (blob) {
+      const s = document.createElement('button');
+      s.type = 'button';
+      s.textContent = 'Salva';
+      s.onclick = () => saveBlob(blob, name);
+      row.append(s);
+    }
+    row.append(x);
+    v.append(p, img, row);
     document.body.appendChild(v);
     x.focus();
   }
@@ -240,11 +250,12 @@
   };
 
   const BK = {
-    version: '0.3.0',
+    version: '0.4.0',
     storage,
     downloads,
     saveCard,
     saveBlob,
+    viewer,
     touch,
     background: (m) => toBackground.send(m, pageSender),
     keepsData: () => keepSecrets,
@@ -1686,13 +1697,14 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     const text = blockWarningText(nick, kind, ms, opts);
     if (!text) return;
     warnedAt.set(key, Date.now());
-    enqueue(`PRIVMSG ${nick} :${text}`);
+    enqueue(`PRIVMSG ${nick} :${text}`).then(() => BK.warned(nick, text, !!(client() && client().connected), say));
     logEvent('avviso', `Avviso di blocco mandato a ${nick}`);
   }
 
   function unblock(matches) {
     const c = client();
     state.entries = state.entries.filter((e) => !matches.includes(e));
+    matches.forEach((e) => e.nicks.forEach((x) => warnedAt.delete(x.toLowerCase())));
     for (const e of matches) {
       const k = e.mask.toLowerCase();
       if (onServer.has(k)) {
@@ -1966,7 +1978,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       askedNick = true;
       say(
         'Better KiwiIrc: apri il pannello (pulsante Better KiwiIrc sopra la lista dei canali) per scegliere le protezioni: ' +
-          'file e parole vietati, chiave per caricare le foto.',
+          'file e parole vietati, durata dei blocchi.',
         true
       );
     }
