@@ -222,13 +222,17 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       info.textContent = `\u25cf Registro\u2026 ${mmss(secs)} di ${mmss(LIMIT)}`;
       if (secs >= LIMIT) stop.click();
     };
-    rec.onstop = () => {
+    rec.onstop = async () => {
       off();
       if (pop !== p) return;
       stop.remove();
       const blob = new Blob(parts, { type: rec.mimeType || type || 'audio/webm' });
       if (!blob.size) { info.textContent = 'Non ho registrato nulla: riprova.'; return; }
-      url = URL.createObjectURL(blob);
+      // il file del microfono non dice quanto dura: l'MP3 si', e la barra del tempo funziona
+      info.textContent = 'Preparo l\'ascolto\u2026';
+      const mp3 = await BK.toMp3(blob).catch(() => blob);
+      if (pop !== p) return;
+      url = URL.createObjectURL(mp3);
       const a = el('audio');
       a.controls = true;
       a.src = url;
@@ -246,10 +250,12 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
           if (life === 'h' && BK.simos.on()) { // nome che il Kiwi ufficiale riconosce come nota vocale
             BK.simos.say(buffer, await BK.simos.upload(blob, `audio-${Date.now()}.${/mp4/.test(blob.type) ? 'mp4' : 'webm'}`));
           } else {
-            const mp3 = await BK.toMp3(blob).catch(() => blob);
             const ext = /mpeg/.test(mp3.type) ? 'mp3' : /mp4/.test(mp3.type) ? 'm4a' : /ogg/.test(mp3.type) ? 'ogg' : 'webm';
             const onProgress = (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; };
-            const up = life === 'h' ? await BK.host.upload(mp3, { ext, hours: 2, onProgress }) : await BK.host.once(mp3, { kind: 'audio', life, onProgress });
+            let up = null;
+            if (life !== 'h') up = await BK.host.once(mp3, { kind: 'audio', life, onProgress });
+            else if (!BK.isKnown()) up = await BK.host.once(mp3, { kind: 'audio', life, hours: 2, onProgress }).catch(() => null);
+            if (!up) up = await BK.host.upload(mp3, { ext, hours: 2, onProgress });
             sent = BK.deliver(buffer, up.url, `Nota audio${life === 'h' ? '' : ' ' + BKOnce.LIFE[life].audio} (${mmss(secs)}): `, 'la nota audio');
           }
           if (sent) toast('Nota audio mandata a ' + buffer.name + '.');
@@ -262,7 +268,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
           info.textContent = 'Nota non mandata: ' + e.message + '. La registrazione è ancora qui.';
         }
       };
-      p.node.append(a, BK.lifePicker('audio', buffer), BK.lifeWarn(), send);
+      p.node.append(a, BK.lifePicker('audio', buffer), BK.lifeWhere('audio'), BK.lifeWarn(), send);
     };
     p.node.appendChild(stop);
     rec.start(1000);
@@ -300,7 +306,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       }
       p.busy = false;
     };
-    p.node.append(el('p', 'bk-file', file.name + ' · ' + size), BK.lifePicker('file'), BK.lifeWarn(), send, info);
+    p.node.append(el('p', 'bk-file', file.name + ' · ' + size), BK.lifePicker('file'), BK.lifeWhere('file'), BK.lifeWarn(), send, info);
   }
   BK.askFile = askFile;
   tool('fa-paperclip', 'Manda un file', () => {

@@ -50,8 +50,8 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     }
     throw last;
   }
-  // foto o audio a tempo, cifrati (vedi once.js). Se nessuno li apre, dopo un giorno li cancella chi li ha mandati.
-  async function once(blob, { kind, life, onProgress }) {
+  // foto o audio a tempo, cifrati (vedi once.js). Se nessuno li apre, dopo un giorno (o alla scadenza) li cancella chi li ha mandati.
+  async function once(blob, { kind, life, hours, onProgress }) {
     const f = await BKOnce.seal(blob, kind, life);
     if (f.body.size > MAX) throw new Error('il file supera i 20 MB');
     try {
@@ -59,8 +59,9 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     } catch (e) {
       throw new Error(e.message + '. Per ora le durate brevi non sono disponibili: riprova o scegli una durata in ore');
     }
-    BK.write(SENT, sent().concat({ host: f.host, hash: f.hash, key: f.key, expires: Date.now() + 24 * HOUR }).slice(-300));
-    return { url: f.url, expires: 1 }; // non si riusa: ogni invio ha il suo file
+    const expires = Date.now() + (life === 'h' ? hours : 24) * HOUR;
+    BK.write(SENT, sent().concat({ host: f.host, hash: f.hash, key: f.key, expires }).slice(-300));
+    return { url: f.url, expires: life === 'h' ? expires : 1 }; // a tempo: ogni invio ha il suo file
   }
   let cleaning = false;
   async function clean(everything) {
@@ -124,7 +125,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     try { u = new URL(url); } catch (e) { return null; }
     if (u.protocol !== 'https:' || u.pathname.length < 2) return null;
     const o = BKOnce.parse(u.href);
-    if (o) return { kind: 'once', url: u.href, once: o };
+    if (o) return o.life === 'h' ? { kind: o.kind, url: u.href, src: u.href, once: o, read: true, ext: o.kind === 'audio' ? 'mp3' : 'jpg', name: '' } : { kind: 'once', url: u.href, once: o };
     const host = u.hostname.toLowerCase();
     if (CALLS.test(host)) return { kind: 'call', url: u.href };
     if (CHATS.test(host)) return { kind: 'chat', url: u.href, app: host === 't.me' ? 'Telegram' : 'Teams' };
@@ -162,7 +163,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     if (!ev.message.bodyTemplate) return;
     for (const b of ev.blocks) {
       const w = b.type === 'url' && b.meta ? what(b.meta.url) : null;
-      if (w && w.kind === 'once') Object.assign(b, { type: 'text', content: '', containsContent: false, meta: {} }); // si apre solo dal pulsante
+      if (w && w.once) Object.assign(b, { type: 'text', content: '', containsContent: false, meta: {} }); // si apre solo dal pulsante
       else if (w) b.content = 'apri';
     }
   });
@@ -172,6 +173,11 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   function load(src) {
     if (!cache.has(src)) {
       const p = (async () => {
+        const o = BKOnce.parse(src);
+        if (o) {
+          const { blob } = await BKOnce.read(o);
+          return { blob, local: URL.createObjectURL(blob) };
+        }
         const r = await fetch(src, { credentials: 'omit', referrerPolicy: 'no-referrer' });
         if (r.status === 404 || r.status === 410) throw new Error('non è più disponibile');
         if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
@@ -255,12 +261,13 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       <template v-else>
         <button v-if="!state && !over" type="button" class="bk-pill" :disabled="busy" @click="open"><i class="fa" :class="item.once.kind === 'audio' ? 'fa-volume-up' : 'fa-eye'" aria-hidden="true"></i> {{ busy ? 'Carico…' : item.once.kind === 'audio' ? 'Ascolta' : 'Apri la foto' }}</button>
         <span v-else-if="state" class="bk-gone">{{ said }}</span>
-        <small v-if="note" class="bk-gone">{{ note }}</small></template></div>`,
+        <small v-if="note" class="bk-gone">{{ note }}</small><div ref="place"></div></template></div>`,
     data() { return { state: BKOnce.stateOf(this.item.once), busy: false, note: '', over: false }; },
     computed: {
-      said() { return { tenuta: 'Aperta e tenuta', segnalata: 'Segnalata', scartata: 'Aperta e scartata' }[this.state] || 'Già aperta'; },
+      said() { return { aperta: 'Aperta', tenuta: 'Aperta e tenuta', segnalata: 'Segnalata', scartata: 'Aperta e scartata' }[this.state] || 'Già aperta'; },
     },
-    created() { this.off = BKOnce.watch((hash, s) => { if (hash === this.item.once.hash) this.state = s; }); },
+    created() { this.off = BKOnce.watch((code, s) => { if (code === this.item.once.code) this.state = s; }); },
+    mounted() { if (this.$refs.place) BKOnce.adopt(this.item.once, this.$refs.place); },
     beforeDestroy() { this.off(); },
     methods: {
       async open() {
@@ -268,13 +275,15 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         this.note = '';
         try {
           await BKOnce.open(this.item.once, {
+            into: this.$refs.place,
+            fit: () => { if (this.$refs.place) this.$refs.place.scrollIntoView({ block: 'nearest' }); },
             save: BK.saveBlob,
             report: (info) => this.$emit('report', info),
             check: async (blob) => (noGif().includes('gif') && await isGif(blob) ? 'gif non mostrata' : ''),
           });
         } catch (e) {
           this.note = e.message;
-          this.over = /^non c'è più/.test(e.message);
+          this.over = e.message === BKOnce.GONE;
         }
         this.busy = false;
       },
@@ -348,7 +357,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         const list = this.$el.closest('.kiwi-messagelist');
         if (list && list.scrollHeight - list.scrollTop - list.clientHeight < 260) list.scrollTop = list.scrollHeight;
       },
-      file() { return (this.item.name || this.label || 'chat-' + this.item.src.split('/').pop().slice(0, 8)).replace(/\.[a-z0-9]{1,8}$/i, '') + '.' + (this.item.ext || 'bin'); },
+      file() { return (this.item.name || this.label || 'chat-' + this.item.src.split('/').pop().replace(/\W/g, '').slice(0, 8)).replace(/\.[a-z0-9]{1,8}$/i, '') + '.' + (this.item.ext || 'bin'); },
       async big() {
         const f = this.item.read ? await load(this.item.src).catch(() => null) : null;
         BK.viewer(this.img, this.file(), f && f.blob);

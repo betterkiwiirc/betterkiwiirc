@@ -91,6 +91,8 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
   }
   BK.life = life;
   BK.lifePicker = lifePicker;
+  // dove finisce il file: detto prima di mandarlo
+  BK.lifeWhere = (what) => el('p', 'bk-hint', `Dove va: su ${BKOnce.HOST}, un sito gratuito esterno${what === 'file' ? '' : ', cifrato. Il link apre la nostra pagina, che lo mostra senza conservarne copie'}.`);
   BK.lifeWarn = () => el('p', 'bk-warn', BKOnce.WARN);
 
   // ================================================================ avviso prima del primo invio
@@ -127,6 +129,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
   const link = (href, text) => { const a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
 
   async function build(ctx, kind) {
+    const hash = ctx.item.once ? await BKOnce.locate(ctx.item.once).catch(() => '') : '';
     const { message, buffer, item, info } = ctx;
     const nick = message.nick;
     const n = buffer.getNetwork();
@@ -152,10 +155,10 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
     ];
     if (item.once) {
       out.push(
-        `Indirizzo del file cifrato: ${item.once.file}`,
-        `Impronta SHA-256 del file cifrato: ${item.once.hash}`,
-        'Attenzione: aprire il link dal browser cancella il file dal sito dopo la visione.',
-        `Per decifrare senza cancellare: scaricare dall'indirizzo qui sopra; AES-256-GCM, IV di 12 byte a zero, chiave = SHA-256 del testo "bk-chiave:${item.once.secret}"; il primo byte dice quanto è lungo il tipo, che precede il file.`,
+        hash ? `Indirizzo del file cifrato: ${BKOnce.fileUrl(hash)}` : `Il file non risulta più su ${BKOnce.HOST}.`,
+        `Impronta SHA-256 del file cifrato: ${hash || 'non disponibile'}`,
+        item.once.life === 'h' ? 'Il file scade da solo dopo poche ore.' : 'Attenzione: aprire il link dal browser cancella il file dal sito dopo la visione.',
+        `Per decifrare senza cancellare: scaricare dall'indirizzo qui sopra; AES-256-GCM, IV di 12 byte a zero, chiave = SHA-256 del testo "bk-chiave:${item.once.code}"; il primo byte dice quanto è lungo il tipo, che precede il file.`,
       );
     } else if (/\/[0-9a-f]{64}\./.test(item.src || '')) out.push(`Impronta SHA-256 del file: ${/\/([0-9a-f]{64})\./.exec(item.src)[1]}`);
     if (info) out.push(`Contenuto visto: ${info.type}, ${info.size} byte, impronta SHA-256 ${info.hash}`);

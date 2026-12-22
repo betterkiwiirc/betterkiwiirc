@@ -227,3 +227,9 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 #bk-once .bk-once-keep { border-color: #3c8d5a; background: #2f7449; }
 #bk-once .bk-once-report { border-color: #b3453d; background: #8f332c; }
 #bk-once :focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
+#bk-once.bk-inline { position: static; z-index: auto; margin: 6px 0; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+.bk-inline .bk-once-stage { flex: none; }
+.bk-inline .bk-once-stage img { max-height: min(46vh, 420px); border-radius: 6px; }
+.bk-inline .bk-once-stage progress { flex: 1; width: auto; min-width: 0; }
+#bk-once.bk-inline > p { font-size: 13px; }
+#bk-once.bk-inline button { min-height: 42px; font-size: 14px; }

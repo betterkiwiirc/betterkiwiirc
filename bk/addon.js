@@ -250,7 +250,7 @@
   };
 
   const BK = {
-    version: '0.5.0',
+    version: '0.5.1',
     storage,
     downloads,
     saveCard,
@@ -1296,7 +1296,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   const STORE = 'bk:once_v1';
   const LOOK = 5 * 60; // "una visualizzazione" lasciata aperta si chiude da sola
   const DECIDE = 2 * 60; // tempo per tenere o segnalare dopo la scadenza
-  const LIFE = {
+  const LIFE = { // h = a ore, si puo' rivedere
+    h: { secs: 0, image: '', audio: '' },
     u: { secs: 0, image: 'a una visualizzazione', audio: 'a un ascolto' },
     s: { secs: 10, image: 'da 10 secondi' },
     m: { secs: 60, image: 'da 1 minuto' },
@@ -1313,32 +1314,61 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     const { schnorr } = await import(new URL('bk/lib/secp256k1.js', document.baseURI).href);
     const pubkey = hex(schnorr.getPublicKey(bytes(key)));
     const at = Math.floor(Date.now() / 1000) - 30; // orologi un po' avanti
-    const tags = [['t', what], ['x', hash], ['expiration', String(at + 900)]];
+    const tags = [['t', what]].concat(hash ? [['x', hash]] : [], [['expiration', String(at + 900)]]);
     const id = await sha(text(JSON.stringify([0, pubkey, at, 24242, tags, 'file'])));
     const sig = hex(await schnorr.signAsync(bytes(id), bytes(key)));
     return 'Nostr ' + btoa(JSON.stringify({ id, pubkey, created_at: at, kind: 24242, tags, content: 'file', sig }));
   }
 
   // ---------------------------------------------------------------- cifra e link
-  const aes = async (secret, use) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', text('bk-chiave:' + secret)), 'AES-GCM', false, [use]);
-  const killKey = (secret) => sha(text('bk-cancella:' + secret));
+  // Il link ha una lettera (tipo e durata) e un codice di 16 caratteri. Dal codice nascono la chiave per
+  // decifrare e quella usa e getta con cui il file e' stato caricato: il sito dice quale file le appartiene,
+  // cosi' il link resta corto.
+  const TYPES = { u: ['image', 'u'], s: ['image', 's'], m: ['image', 'm'], h: ['image', 'h'], a: ['audio', 'u'], b: ['audio', 'h'] };
+  const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  function newCode() {
+    let c = '';
+    while (c.length < 16) for (const n of crypto.getRandomValues(new Uint8Array(24))) if (n < 248 && c.length < 16) c += ABC[n % 62];
+    return c;
+  }
+  const aes = async (code, use) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', text('bk-chiave:' + code)), 'AES-GCM', false, [use]);
+  const ownKey = (code) => sha(text('bk-cancella:' + code));
   const IV = new Uint8Array(12); // ogni file ha la sua chiave, mai riusata
   async function seal(blob, kind, life) {
-    const secret = hex(crypto.getRandomValues(new Uint8Array(16)));
+    const code = newCode();
     const type = text((blob.type || '').split(';')[0].slice(0, 100));
     const plain = new Uint8Array(await new Blob([new Uint8Array([type.length]), type, blob]).arrayBuffer());
-    const body = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: IV }, await aes(secret, 'encrypt'), plain);
-    const hash = await sha(body);
-    return { host: HOST, hash, key: await killKey(secret), body: new Blob([body], { type: 'application/octet-stream' }), url: `${VIEW}#${kind === 'audio' ? 'a' : 'i'}${life}.${hash}.${secret}` };
+    const body = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: IV }, await aes(code, 'encrypt'), plain);
+    const letter = Object.keys(TYPES).find((k) => TYPES[k][0] === kind && TYPES[k][1] === life);
+    return { host: HOST, hash: await sha(body), key: await ownKey(code), body: new Blob([body], { type: 'application/octet-stream' }), url: `${VIEW}#${letter}${code}` };
   }
   function parse(url) {
     let u;
     try { u = new URL(url); } catch (e) { return null; }
     if ((u.host !== new URL(VIEW).host && u.host !== location.host) || !u.pathname.endsWith('/v/')) return null;
-    const m = /^#([ia])([usm])\.([0-9a-f]{64})\.([0-9a-f]{32})$/.exec(u.hash);
-    return m ? { kind: m[1] === 'a' ? 'audio' : 'image', life: m[2], hash: m[3], secret: m[4], file: `https://${HOST}/${m[3]}`, url: u.href } : null;
+    const m = /^#([usmhab])([A-Za-z0-9]{16})$/.exec(u.hash);
+    return m ? { kind: TYPES[m[1]][0], life: TYPES[m[1]][1], code: m[2], url: u.href } : null;
   }
-  const name = (it) => (it.kind === 'audio' ? 'Audio ' : 'Foto ') + (LIFE[it.life][it.kind] || LIFE.u[it.kind]);
+  const GONE = 'non c\'è più: è già stata aperta, cancellata o è scaduta';
+  // chiede al sito quale file corrisponde al codice; '' se non c'e' piu'
+  const found = new Map();
+  async function locate(it) {
+    if (found.has(it.code)) return found.get(it.code);
+    const key = await ownKey(it.code);
+    const { schnorr } = await import(new URL('bk/lib/secp256k1.js', document.baseURI).href);
+    let r;
+    try {
+      r = await fetch(`https://${HOST}/list/${hex(schnorr.getPublicKey(bytes(key)))}`, { headers: { Authorization: await permit('list', '', key) }, credentials: 'omit', cache: 'no-store' });
+    } catch (e) { throw new Error('il sito non è raggiungibile, riprova'); }
+    if (r.status === 404) return '';
+    if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
+    const f = (await r.json())[0];
+    if (!f || !/^[0-9a-f]{64}$/.test(f.sha256)) return '';
+    found.set(it.code, f.sha256);
+    return f.sha256;
+  }
+  const fileUrl = (hash) => `https://${HOST}/${hash}`;
+  const name = (it) => ((it.kind === 'audio' ? 'Audio ' : 'Foto ') + LIFE[it.life][it.kind]).trim();
 
   // ---------------------------------------------------------------- che fine ha fatto ogni file (solo su questo dispositivo)
   let mem = null;
@@ -1349,28 +1379,30 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   }
   function mark(it, state, del) {
     const b = book();
-    b[it.hash] = { s: state, t: Date.now() };
-    if (del) b[it.hash].del = it.secret; // finche' il sito non conferma la cancellazione
+    b[it.code] = { s: state, t: Date.now() };
+    if (del) b[it.code].del = 1; // finche' il sito non conferma la cancellazione
     const rows = Object.entries(b).sort((x, y) => y[1].t - x[1].t).slice(0, 400);
     const cut = Object.fromEntries(rows);
     try { localStorage.setItem(STORE, JSON.stringify(cut)); } catch (e) { mem = cut; }
-    watchers.forEach((f) => f(it.hash, state));
+    watchers.forEach((f) => f(it.code, state));
   }
-  const stateOf = (it) => (book()[it.hash] || {}).s || '';
+  const stateOf = (it) => (book()[it.code] || {}).s || '';
 
   // ---------------------------------------------------------------- lettura e cancellazione
   async function fetchFile(it) {
+    const hash = await locate(it);
+    if (!hash) throw new Error(GONE);
     let r;
     try {
-      r = await fetch(it.file, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+      r = await fetch(fileUrl(hash), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
     } catch (e) { throw new Error('il sito non è raggiungibile, riprova'); }
-    if (r.status === 404 || r.status === 410) throw new Error('non c\'è più: è già stata aperta, cancellata o è scaduta');
+    if (r.status === 404 || r.status === 410) throw new Error(GONE);
     if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
     const body = await r.arrayBuffer();
-    if (await sha(body) !== it.hash) throw new Error('il file è rovinato');
+    if (await sha(body) !== hash) throw new Error('il file è rovinato');
     let plain;
     try {
-      plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: IV }, await aes(it.secret, 'decrypt'), body));
+      plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: IV }, await aes(it.code, 'decrypt'), body));
     } catch (e) { throw new Error('il link non è completo'); }
     const type = new TextDecoder().decode(plain.subarray(1, 1 + plain[0]));
     const good = it.kind === 'audio' ? /^audio\/[\w.+-]+$/ : /^image\/(?:jpeg|png|webp|gif|avif)$/;
@@ -1378,10 +1410,12 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     const data = plain.slice(1 + plain[0]);
     return { blob: new Blob([data], { type }), hash: await sha(data) };
   }
-  const wipe = (it, auth) => fetch(it.file, { method: 'DELETE', headers: { Authorization: auth }, credentials: 'omit', keepalive: true });
+  const wipe = (hash, auth) => fetch(fileUrl(hash), { method: 'DELETE', headers: { Authorization: auth }, credentials: 'omit', keepalive: true });
   // 'ok' = cancellato adesso, 'gone' = non c'era gia' piu'
   async function remove(it, auth) {
-    const r = await wipe(it, auth || await permit('delete', it.hash, await killKey(it.secret)));
+    const hash = await locate(it);
+    if (!hash) return 'gone';
+    const r = await wipe(hash, auth || await permit('delete', hash, await ownKey(it.code)));
     if (r.status === 404) return 'gone';
     if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
     return 'ok';
@@ -1389,15 +1423,16 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   async function erase(it, auth) {
     try {
       await remove(it, auth);
-      const b = book()[it.hash];
+      const b = book()[it.code];
       if (b && b.del) mark(it, b.s);
     } catch (e) { /* ci riprova retry() */ }
   }
   let current = null;
+  let shown = null;
   function retry() {
-    for (const [hash, r] of Object.entries(book())) {
-      if (!r.del || (current && current.hash === hash) || Date.now() - r.t < (LOOK + DECIDE + 30) * 1000) continue;
-      erase({ hash, secret: r.del, file: `https://${HOST}/${hash}` });
+    for (const [code, r] of Object.entries(book())) {
+      if (!r.del || (current && current.code === code) || Date.now() - r.t < (LOOK + DECIDE + 30) * 1000) continue;
+      erase({ code });
     }
   }
   setTimeout(retry, 6000);
@@ -1412,18 +1447,21 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   };
   const btn = (cls, t, run) => { const b = el('button', cls, t); b.type = 'button'; b.onclick = run; return b; };
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  // opts: { save(blob, nome) -> false se annullato, report(dati), check(blob) -> motivo per non mostrarlo }
+  // opts: { into: elemento della chat dove aprirla (senza, a tutto schermo),
+  //         save(blob, nome) -> false se annullato, report(dati), check(blob) -> motivo per non mostrarlo }
   async function open(it, opts) {
     if (current) throw new Error('chiudi prima quella aperta');
     if (stateOf(it)) throw new Error('l\'hai già aperta');
     current = it;
     let got;
     let auth;
+    let hash;
     try {
       got = await fetchFile(it);
       const no = opts.check && await opts.check(got.blob);
       if (no) throw new Error(no);
-      auth = await permit('delete', it.hash, await killKey(it.secret));
+      hash = await locate(it);
+      auth = await permit('delete', hash, await ownKey(it.code));
     } catch (e) {
       current = null;
       throw e;
@@ -1436,7 +1474,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     const box = el('div');
     box.id = 'bk-once';
     box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-modal', 'true');
+    if (opts.into) box.className = 'bk-inline';
+    else box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-label', name(it));
     const time = el('span', 'bk-once-time');
     const head = el('header');
@@ -1455,7 +1494,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       stage.append(el('p', 'bk-once-over', why));
       end = Date.now() + DECIDE * 1000;
     };
-    const away = () => { if (stateOf(it) === 'aperta') wipe(it, auth).catch(() => {}); };
+    const away = () => { if (stateOf(it) === 'aperta') wipe(hash, auth).catch(() => {}); };
     function finish(state) {
       clearInterval(timer);
       removeEventListener('pagehide', away);
@@ -1464,6 +1503,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       box.remove();
       URL.revokeObjectURL(local);
       current = null;
+      shown = null;
       const info = { hash: got.hash, size: got.blob.size, type: got.blob.type };
       got = null;
       if (state === 'segnalata') {
@@ -1473,7 +1513,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
         mark(it, state, true);
         erase(it, auth);
       }
-      if (back && back.focus) back.focus();
+      if (!opts.into && back && back.focus) back.focus();
     }
     const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); finish('scartata'); } };
     const keep = btn('bk-once-keep', 'Tieni', async () => {
@@ -1489,7 +1529,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       const img = el('img');
       img.alt = 'Foto ricevuta';
       img.draggable = false;
-      img.onload = () => { if (!over) end = Date.now() + (LIFE[it.life].secs || LOOK) * 1000; };
+      img.onload = () => { if (opts.fit) opts.fit(); if (!over) end = Date.now() + (LIFE[it.life].secs || LOOK) * 1000; };
       img.onerror = () => { if (!over) hide('Il browser non riesce a mostrare questa foto.'); };
       img.src = local;
       stage.append(img);
@@ -1515,15 +1555,20 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     }, 200);
     box.append(head, stage, note, row);
     addEventListener('pagehide', away);
-    document.addEventListener('keydown', esc);
-    document.body.append(box);
-    drop.focus();
+    shown = box;
+    if (opts.into) opts.into.append(box);
+    else {
+      document.addEventListener('keydown', esc);
+      document.body.append(box);
+      drop.focus();
+    }
   }
 
   window.BKOnce = {
-    HOST, LIFE, WARN, sha, hex, bytes, permit, seal, parse, name, stateOf, mark, open, remove,
+    HOST, LIFE, WARN, GONE, sha, hex, permit, seal, parse, name, stateOf, mark, open, remove, locate, fileUrl, read: fetchFile,
     watch(f) { watchers.add(f); return () => watchers.delete(f); },
-    busy: () => !!current,
+    // il riquadro aperto torna nel suo messaggio quando si rientra nella chat
+    adopt(it, into) { if (current && current.code === it.code && shown) into.append(shown); },
   };
 })();
 
