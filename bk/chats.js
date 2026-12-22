@@ -237,6 +237,65 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     later(n, [n.nick]);
   });
 
+  // ================================================================ amici in linea
+  // ISON: il server risponde solo coi nick presenti, senza che gli amici lo sappiano.
+  const lists = Vue.observable({ friends: 0, online: 0, blocked: 0, ready: false });
+  const friends = { online: new Set(), ready: false, changed: null };
+  BK.friends = friends;
+  let heard = null;
+  let asked = 0;
+  const known = () => KBLC.sanitizeState(BK.read(KBLC.KEYS.STATE));
+  function refresh(now, ready) {
+    const s = known();
+    const mine = new Set(s.friends.map((f) => f.nick.toLowerCase()));
+    friends.online = new Set([...now].filter((x) => mine.has(x)));
+    friends.ready = ready;
+    Object.assign(lists, { friends: mine.size, online: friends.online.size, blocked: s.entries.length, ready });
+    if (friends.changed) friends.changed();
+  }
+  function ask() {
+    const n = network();
+    if (!n || n.state !== 'connected') { refresh([], false); return; }
+    const nicks = known().friends.map((f) => f.nick);
+    if (!nicks.length) { refresh([], true); return; }
+    heard = new Set();
+    asked = 0;
+    for (let i = 0; i < nicks.length; i += 15) {
+      asked += 1;
+      n.ircClient.raw('ISON', ...nicks.slice(i, i + 15));
+    }
+  }
+  kiwi.on('irc.raw.303', (cmd, ev) => {
+    if (!heard) return;
+    ev.handled = true;
+    ev.params.slice(1).join(' ').split(/\s+/).filter(Boolean).forEach((x) => heard.add(x.toLowerCase()));
+    asked -= 1;
+    if (asked > 0) return;
+    refresh(heard, true);
+    heard = null;
+  });
+  let soon = null;
+  const askSoon = (ms) => { clearTimeout(soon); soon = setTimeout(ask, ms); };
+  kiwi.on('irc.connected', () => askSoon(6000));
+  setInterval(ask, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) askSoon(1500); });
+  let seen = '';
+  BK.storage.onChanged.addListener((changes) => {
+    if (!changes[KBLC.KEYS.STATE]) return;
+    refresh(friends.online, friends.ready);
+    const names = known().friends.map((f) => f.nick).join();
+    if (names !== seen) askSoon(800);
+    seen = names;
+  });
+  refresh([], false);
+  kiwi.addUi('browser', {
+    data: () => ({ lists }),
+    template: `<div class="bk-lists">
+      <button type="button" @click="open('amici')"><i class="fa fa-heart" aria-hidden="true"></i> Amici <b v-if="lists.friends">{{ lists.ready ? lists.online + '/' + lists.friends : lists.friends }}</b></button>
+      <button type="button" @click="open('bloccati')"><i class="fa fa-ban" aria-hidden="true"></i> Bloccati <b v-if="lists.blocked">{{ lists.blocked }}</b></button></div>`,
+    methods: { open: (tab) => BK.openPanel(tab) },
+  });
+
   // ================================================================ blocchi
   // "Ignora utente" di Kiwi nasconde soltanto, senza bloccare ne' avvisare: qui diventa un vero blocco.
   document.addEventListener('click', (e) => {

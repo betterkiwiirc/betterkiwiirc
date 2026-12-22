@@ -164,7 +164,7 @@
   async function friendClick(nick) {
     const key = nick.toLowerCase();
     friendStatus.set(key, { text: 'Cerco ' + nick + '...', cls: '' });
-    if (current === 'bloccati') renderBloccati();
+    if (current === 'amici') renderAmici();
     const r = await pageRequest('friend-info', { nick });
     let text;
     let cls = '';
@@ -195,7 +195,7 @@
       }
     }
     friendStatus.set(key, { text, cls, at: Date.now() });
-    if (current === 'bloccati') renderBloccati();
+    if (current === 'amici') renderAmici();
   }
 
   // Pulsanti con i tipi di file suggeriti: un tocco aggiunge o toglie il tipo dal campo.
@@ -274,8 +274,8 @@
     root.textContent = '';
     if (!state.myNick) {
       root.appendChild(
-        h('div', { class: 'banner' }, 'Non hai ancora indicato il tuo nick registrato. ',
-          h('a', { href: '#', onclick: (e) => { e.preventDefault(); show('impostazioni'); }, text: 'Impostalo qui' }),
+        h('div', { class: 'banner' }, 'Stai usando un nick non registrato: va bene così. Se ne hai uno registrato, ',
+          h('a', { href: '#', onclick: (e) => { e.preventDefault(); show('impostazioni'); }, text: 'impostalo qui' }),
           ' per il recupero automatico dopo le disconnessioni.')
       );
     }
@@ -398,7 +398,22 @@
     }
     renderList();
 
-    // amici
+    root.appendChild(whereKept());
+  }
+
+  function whereKept() {
+    return h('div', { class: 'card' },
+      h('b', { text: 'Dove resta questa lista' }),
+      h('p', { class: 'hint', text: 'Solo in questo browser, su questo dispositivo. Non dipende dal nick: funziona anche se non è registrato, e registrarlo non la salva altrove.' }),
+      h('p', { class: 'hint', text: 'In una finestra in incognito, o se cancelli i dati del browser, la lista sparisce. Per tenerla o portarla su un altro dispositivo salva un backup.' }),
+      h('button', { class: 'btn', text: 'Vai al backup', onclick: () => show('backup') }));
+  }
+
+  // ------------------------------------------------------------ scheda Amici
+  function renderAmici() {
+    const root = document.getElementById('tab-amici');
+    if (root.contains(document.activeElement) && document.activeElement.tagName !== 'BUTTON') return; // non disturbare chi scrive
+    root.textContent = '';
     const fnick = h('input', { type: 'text', placeholder: 'nick dell\'amico' });
     const friendsAdd = (
       h('div', { class: 'row' },
@@ -419,12 +434,14 @@
     );
     const fbox = h('div', { style: 'margin-top:6px' });
     if (!state.friends.length) fbox.appendChild(h('div', { class: 'empty', text: 'Nessun amico in lista.' }));
-    for (const f of state.friends) {
+    const isOn = (f) => parent.BK.friends.online.has(f.nick.toLowerCase());
+    for (const f of state.friends.slice().sort((a, b) => isOn(b) - isOn(a) || a.nick.localeCompare(b.nick))) {
       const fs = friendStatus.get(f.nick.toLowerCase());
       fbox.appendChild(
         h('div', { class: 'item' },
           h('div', { class: 'top' },
             h('button', { class: 'nick grow linkish', title: 'Dove si trova e chat privata', text: f.nick, onclick: () => friendClick(f.nick) }),
+            parent.BK.friends.ready ? h('span', { class: 'badge ' + (isOn(f) ? 'ok' : ''), text: isOn(f) ? 'in linea' : 'non in linea' }) : null,
             h('button', { class: 'btn', text: 'Togli', onclick: () => saveState((s) => { s.friends = s.friends.filter((x) => x.nick.toLowerCase() !== f.nick.toLowerCase()); }) })),
           f.host ? h('div', { class: 'mask', text: f.host }) : null,
           fs ? h('div', { class: 'meta where ' + (fs.cls || ''), text: fs.text }) : null,
@@ -435,10 +452,12 @@
         )
       );
     }
-    root.appendChild(foldSection('amici', `Amici (${state.friends.length})`,
-      h('div', { class: 'hint', style: 'margin-bottom:6px', text: 'Gli amici non vengono mai bloccati in automatico (parole, gif, file). Clicca sul nick per sapere in quali canali si trova e aprire la chat privata.' }),
+    const live = parent.BK.friends;
+    root.append(h('h2', { text: live.ready ? `Amici: ${live.online.size} in linea su ${state.friends.length}` : `Amici (${state.friends.length})` }),
+      h('div', { class: 'hint', style: 'margin-bottom:6px', text: 'Gli amici non vengono mai bloccati in automatico (parole, gif, file). Tocca il nick per sapere in quali canali si trova e aprire la chat privata. Per aggiungere qualcuno usa anche il cuore in alto nella chat.' }),
       friendsAdd,
-      fbox));
+      fbox,
+      whereKept());
   }
 
   function blockItem(e, server) {
@@ -910,6 +929,7 @@
   // ------------------------------------------------------------ navigazione e aggiornamenti
   const renderers = {
     stato: renderStato,
+    amici: renderAmici,
     bloccati: renderBloccati,
     file: renderFile,
     impostazioni: () => renderImpostazioni(false),
@@ -945,12 +965,16 @@
   // il tempo rimasto dei blocchi e lo stato di Kiwi cambiano anche senza modifiche
   setInterval(async () => {
     kiwiOpen = (await kiwiTabs()).length > 0;
-    if (current === 'stato' || current === 'bloccati') renderers[current]();
+    if (['stato', 'amici', 'bloccati'].includes(current)) renderers[current]();
   }, 30000);
 
   loadAll().then(() => {
     if (!settings.setupDone || /[?&]setup=1/.test(location.search)) startSetup();
     else show('stato');
+    const want = parent.BK.panelTab; // aperto da Amici o Bloccati nella lista delle chat
+    parent.BK.showTab = (tab) => { document.body.classList.remove('setup'); show(tab); };
+    parent.BK.friends.changed = () => { if (current === 'amici') renderAmici(); };
+    if (want) parent.BK.showTab(want);
   });
 })();
 

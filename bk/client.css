@@ -188,3 +188,10 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 @media (max-width: 769px) { .kiwi-appsettings .u-tabbed-view-tabs { display: flex; overflow-x: auto; margin-right: 52px; scrollbar-width: none; } .kiwi-appsettings .u-tabbed-view-tab { flex: none; padding: 10px 12px; } }
 .bk-look label > select, .bk-look label > input[type=range] { height: 36px; margin-left: 10px; font-size: 15px; }
 @media (pointer: coarse), (max-width: 769px) { .kiwi-statebrowser-buffers[data-name="queries"] .kiwi-statebrowser-buffer-actions { display: flex; align-items: center; } }
+.bk-lists { display: flex !important; gap: 6px; width: 100%; padding: 0 10px 8px; box-sizing: border-box; }
+.bk-lists button { flex: 1; min-height: 38px; padding: 0 4px; border: 1px solid rgba(128, 128, 128, .5); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.bk-lists button:hover { background: rgba(128, 128, 128, .2); }
+.bk-why { margin: 0 0 10px; font-size: 14px; color: #c0bda9; }
+.bk-why summary { padding: 6px 0; cursor: pointer; color: #f2c55c; }
+.bk-why p { margin: 0 0 8px; }
+.bk-list { margin: 0 0 12px; padding-left: 20px; }

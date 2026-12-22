@@ -410,7 +410,10 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         <button type="button" :class="{ on: step === 'login' }" @click="step = 'login'; reply = ''">È già mio</button></div>
       <p v-if="reply" class="bk-info" role="status">NickServ: {{ reply }}</p>
       <form v-if="step === 'new'" @submit.prevent="register">
-        <p>Registrando <b>{{ name }}</b> nessun altro potrà usarlo. Per cambiarlo, prima di registrarlo tocca il nick accanto al campo di scrittura.</p>
+        <p>Registrare <b>{{ name }}</b> è facoltativo. Ti serve per:</p>
+        <ul class="bk-list"><li>essere l'unica persona che può usarlo;</li><li>ritrovarlo dopo una disconnessione;</li><li>scrivere a chi accetta messaggi solo da nick registrati.</li></ul>
+        <p>Non serve per foto, audio, file e videochiamate, né per amici e bloccati: quelle liste restano in questo browser, e in incognito spariscono quando chiudi la finestra.</p>
+        <p>Vuoi un altro nick? Cambialo prima, toccandolo accanto al campo di scrittura.</p>
         <label>Email <span>ci arriva il codice di conferma</span><input v-model.trim="mail" type="email" autocomplete="email" required></label>
         <label>Password<input v-model="pass" type="password" autocomplete="new-password" minlength="5" required></label>
         <label>Ripeti la password<input v-model="again" type="password" autocomplete="new-password" required></label>

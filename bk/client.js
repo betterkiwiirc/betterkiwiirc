@@ -362,6 +362,13 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           <label>Canali <span>separati da virgola</span><input v-model.trim="channels" autocapitalize="off" spellcheck="false"></label>
           <label class="bk-check"><input v-model="keep" type="checkbox"><span>Ricordami su questo dispositivo
             <small>Conserva questi dati, la password e le chat private degli ultimi 14 giorni. Lascialo spento sui dispositivi condivisi.</small></span></label>
+          <details class="bk-why"><summary>Cosa resta su questo dispositivo?</summary>
+            <p>Amici, bloccati e impostazioni restano in questo browser anche senza "Ricordami" e senza nick registrato.</p>
+            <p>In una finestra in incognito spariscono quando la chiudi. Per conservarli usa Backup, nel pannello Better KiwiIrc.</p>
+            <p>Su un dispositivo non tuo scegli "Esci e cancella tutto da qui".</p></details>
+          <details class="bk-why"><summary>Serve registrare il nick?</summary>
+            <p>No: chat, amici, bloccati, foto, audio, file e videochiamate funzionano anche senza.</p>
+            <p>Registrarlo serve a tenerlo tuo: nessun altro può usarlo e lo ritrovi dopo una disconnessione.</p></details>
           <button class="bk-go" :disabled="working || !ready">{{ working ? 'Mi collego…' : 'Entra in chat' }}</button>
           <footer>Nessun nick registrato? Entra senza password e registralo dalla chat.<br><a href="CREDITI.txt" target="_blank">Crediti e licenze</a></footer>
         </form>
@@ -519,6 +526,11 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     window.dispatchEvent(new Event('resize'));
     if (on && phone()) state.$emit('statebrowser.hide');
   }
+  BK.openPanel = (tab) => {
+    BK.panelTab = tab; // letto dal pannello alla prima apertura
+    if (BK.showTab) BK.showTab(tab);
+    togglePanel(true);
+  };
   BK.closePanelOnPhone = () => { if (phone()) togglePanel(false); };
   document.addEventListener('keydown', (e) => {
     if (e.altKey && e.shiftKey && e.code === 'KeyK' && inChat) {
