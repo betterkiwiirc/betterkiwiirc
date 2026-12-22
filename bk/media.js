@@ -145,7 +145,13 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     const m = LINK.exec(text);
     if (m) return m[0].replace(/[.,;:!?)]+$/, '');
     const b = BARE.exec(text);
-    return b ? 'https://' + b[2].replace(/[.,;:!?)]+$/, '') : '';
+    if (b) return 'https://' + b[2].replace(/[.,;:!?)]+$/, '');
+    // "Foto su ibb, codice: XXXX" dell'addon: la pagina di ImgBB non si legge ne' si incornicia da un altro sito
+    const sure = /\bFoto su ibb, codice: ([A-Za-z0-9]{4,20})\b/.exec(text); // frase esatta: vale anche un codice senza cifre
+    if (sure) return 'https://ibb.co/' + sure[1];
+    const c = KBLC.IMG_CODE_RE.exec(text);
+    KBLC.IMG_CODE_RE.lastIndex = 0;
+    return (c && KBLC.codeToUrl(c[1], c[2].replace(/[.,;:!?]+$/, ''))) || '';
   }
   // Chi non e' registrato manda i link senza https:// (altrimenti vengono respinti): qui restano cliccabili.
   // Se sotto c'e' gia' il lettore o la foto, l'indirizzo lungo diventa "apri".
@@ -161,6 +167,8 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       i += 1;
     }
     if (!ev.message.bodyTemplate) return;
+    // sotto c'e' gia' il pulsante che la apre
+    for (const b of ev.blocks) if (typeof b.content === 'string') b.content = b.content.replace(/ - per vederla scrivi nel browser ibb\.co\/ seguito dal codice/, '');
     for (const b of ev.blocks) {
       const w = b.type === 'url' && b.meta ? what(b.meta.url) : null;
       if (w && w.once) Object.assign(b, { type: 'text', content: '', containsContent: false, meta: {} }); // si apre solo dal pulsante
@@ -324,7 +332,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       <a v-else class="bk-pill" :href="item.url" target="_blank" rel="noopener noreferrer"><i class="fa" :class="icon" aria-hidden="true"></i> {{ text }}</a>
       <small v-if="error" class="bk-gone">{{ error }}</small>
       <div v-if="!own && !gone && file_" class="bk-acts">
-        <button v-if="item.kind !== 'once' && item.kind !== 'file' && !error" type="button" class="bk-link" @click="save">Tieni</button>
+        <button v-if="!['once', 'file', 'page'].includes(item.kind) && !error" type="button" class="bk-link" @click="save">Tieni</button>
         <button v-if="item.kind !== 'once'" type="button" class="bk-link" @click="drop('Scartata')">Scarta</button>
         <button type="button" class="bk-link" @click="report()">Segnala</button></div></div>`,
     data: () => ({ img: '', busy: false, error: '', gone: '' }),
@@ -372,7 +380,8 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         this.error = '';
         try {
           if (this.item.read) await BK.saveBlob((await load(this.item.src)).blob, this.file());
-          else window.open(this.item.url, '_blank', 'noopener');
+          else if (this.item.kind === 'image') BK.viewer(this.item.src, this.file()); // SimosNap la mostra ma non la fa leggere: come ingrandirla
+          else window.open(this.item.src || this.item.url, '_blank', 'noopener');
         } catch (e) {
           this.error = why(e);
         }
