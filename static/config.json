@@ -1,0 +1,78 @@
+{
+    "windowTitle": "Better KiwiIrc - chat SimosNap",
+    "startupScreen": "better-kiwi",
+    "kiwiServer": "https://kiwi-sock-01.simosnap.com/webirc/kiwiirc/",
+    "restricted": true,
+    "language": "it-it",
+    "theme": "Default",
+    "themes": [
+        { "name": "Default", "url": "static/themes/default" },
+        { "name": "Dark", "url": "static/themes/dark" },
+        { "name": "Coffee", "url": "static/themes/coffee" },
+        { "name": "GrayFox", "url": "static/themes/grayfox" },
+        { "name": "Nightswatch", "url": "static/themes/nightswatch" },
+        { "name": "Osprey", "url": "static/themes/osprey" },
+        { "name": "Radioactive", "url": "static/themes/radioactive" },
+        { "name": "Sky", "url": "static/themes/sky" },
+        { "name": "Elite", "url": "static/themes/elite" }
+    ],
+    "plugins": [
+        { "name": "asl", "url": "static/plugins/plugin-asl.js" },
+        { "name": "better-kiwi", "url": "bk/client.js?v=0c69a7ba" },
+        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=0c69a7ba" }
+    ],
+    "startupOptions": {
+        "server": "kiwi-sock-01.simosnap.com",
+        "port": 7002,
+        "tls": true,
+        "direct": true,
+        "channel": "#chatitaly",
+        "nick": "",
+        "state_key": "bk-kiwi",
+        "remember_buffers": false
+    },
+    "betterKiwi": {
+        "routes": [
+            { "name": "diretta", "direct": true, "server": "kiwi-sock-01.simosnap.com", "port": 7002, "tls": true },
+            { "name": "gateway", "direct": false, "server": "kiwi-sock-01.simosnap.com", "port": 7002, "tls": true }
+        ],
+        "routeTimeout": 15000
+    },
+    "plugin-asl": {
+        "gecosType": 1,
+        "showUserBrowser": true,
+        "userBrowserIcon": "fa-search",
+        "fallbackColour": "",
+        "allowedAge": { "min": 14, "max": 99 },
+        "sexes": [
+            { "name": "_male", "chars": "M", "colour": "#3b82f6" },
+            { "name": "_female", "chars": "F", "colour": "#ec4899" },
+            { "name": "_other", "chars": "O", "colour": "#22c55e" },
+            { "name": "Non indicato", "chars": "U", "colour": "#6b7280" }
+        ]
+    },
+    "ircFramework": { "auto_reconnect_max_retries": 1000, "auto_reconnect_max_wait": 30000, "ping_interval": 30, "ping_timeout": 60 },
+    "autoReconnect": true,
+    "disconnectOnSaslFail": false,
+    "warnOnExit": false,
+    "quitMessage": "Pagina chiusa",
+    "showEmojiPicker": true,
+    "showColorPicker": true,
+    "showSendButton": true,
+    "skipHiddenMessages": true,
+    "sidebarDefault": "nicklist",
+    "buffers": {
+        "scrollback_size": 300,
+        "show_topics": false,
+        "show_topic_in_header": true,
+        "inline_link_auto_previews": false,
+        "inline_link_auto_previews_query": false,
+        "show_message_info": false,
+        "messageLayout": "modern",
+        "show_joinparts": false,
+        "show_mode_changes": false,
+        "nicklist_avatars": true,
+        "shared_input": false,
+        "share_typing": false
+    }
+}

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Better KiwiIrc</title>
+  <link rel="stylesheet" href="sidebar.css">
+</head>
+<body>
+  <nav id="tabs">
+    <button data-tab="stato" class="on">Stato</button>
+    <button data-tab="bloccati">Bloccati</button>
+    <button data-tab="file">File</button>
+    <button data-tab="impostazioni">Impostazioni</button>
+    <button data-tab="backup">Backup</button>
+  </nav>
+
+  <main>
+    <section id="tab-stato" class="tab on"></section>
+    <section id="tab-bloccati" class="tab"></section>
+    <section id="tab-file" class="tab"></section>
+    <section id="tab-impostazioni" class="tab"></section>
+    <section id="tab-backup" class="tab"></section>
+    <section id="tab-setup" class="tab"></section>
+  </main>
+
+  <div id="toast" hidden></div>
+
+  <script src="common.js?v=0.2.0"></script>
+  <script src="sidebar.js?v=0.2.0"></script>
+</body>
+</html>

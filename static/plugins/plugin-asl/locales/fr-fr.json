@@ -1,0 +1,14 @@
+{
+    "age": "Âge",
+    "sex": "Sexe",
+    "location": "Ville",
+    "info": "Info",
+    "all": "Tous",
+    "male": "Homme",
+    "female": "Femme",
+    "other": "Autre",
+    "select": "Choisir",
+    "global": "Tous Salons",
+    "range": "Tranche d'âge",
+    "filter": "Filtrer utilisateurs"
+}
