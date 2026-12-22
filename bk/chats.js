@@ -54,7 +54,12 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
       active() {
         this.$nextTick(() => {
           const on = this.$el.querySelector && this.$el.querySelector('.on');
-          if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          if (!on) return;
+          // solo la barra: scrollIntoView sposterebbe anche la pagina mentre la lista a sinistra si chiude
+          const bar = this.$el.getBoundingClientRect();
+          const r = on.getBoundingClientRect();
+          if (r.left < bar.left) this.$el.scrollLeft -= bar.left - r.left + 8;
+          else if (r.right > bar.right) this.$el.scrollLeft += r.right - bar.right + 8;
         });
       },
     },
@@ -78,6 +83,12 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     if (!strip) {
       strip = document.createElement('div');
       strip.className = 'bk-strip-box';
+      // la pagina non deve mai scorrere di lato (succede quando il browser insegue un campo o un pulsante)
+      const wrap = document.querySelector('.kiwi-wrap');
+      if (wrap && !wrap.bkStill) {
+        wrap.bkStill = true;
+        wrap.addEventListener('scroll', () => { if (wrap.scrollLeft) wrap.scrollLeft = 0; });
+      }
       const at = document.createElement('div');
       strip.appendChild(at);
       new Strip({ el: at }); // eslint-disable-line no-new

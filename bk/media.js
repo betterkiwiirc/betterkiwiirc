@@ -276,7 +276,12 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         try {
           await BKOnce.open(this.item.once, {
             into: this.$refs.place,
-            fit: () => { if (this.$refs.place) this.$refs.place.scrollIntoView({ block: 'nearest' }); },
+            fit: () => {
+              const list = this.$el.closest('.kiwi-messagelist');
+              if (!list) return;
+              const below = this.$refs.place.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
+              if (below > 0) list.scrollTop += below + 8;
+            },
             save: BK.saveBlob,
             report: (info) => this.$emit('report', info),
             check: async (blob) => (noGif().includes('gif') && await isGif(blob) ? 'gif non mostrata' : ''),
