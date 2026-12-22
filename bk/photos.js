@@ -105,10 +105,12 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     if (!stay) toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
   }
 
-  function target() {
+  BK.toast = toast;
+
+  function target(what) {
     const b = state.getActiveBuffer();
     if (!b || !(b.isQuery() || b.isChannel())) {
-      toast('Apri prima la chat a cui vuoi mandare la foto.');
+      toast('Apri prima la chat a cui vuoi mandare ' + (what || 'la foto') + '.');
       return null;
     }
     if (b.getNetwork().state !== 'connected') {
@@ -118,9 +120,11 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     return b;
   }
 
-  function deliver(b, url) {
+  BK.target = target;
+
+  function deliver(b, url, before, what) {
     // chi non e' registrato non puo' mandare link: senza https:// passa, e Better KiwiIrc lo riconosce lo stesso
-    const text = BK.isKnown() ? url : url.replace(/^https:\/\//, '');
+    const text = (before || '') + (BK.isKnown() ? url : url.replace(/^https:\/\//, ''));
     if (b.isQuery()) {
       b.say(text);
       return true;
@@ -131,9 +135,10 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
       ed.focus();
       document.execCommand('insertText', false, text + ' ');
       toast('Link pronto nel campo di scrittura: premi Invio per mandarlo nel canale.');
-    } else toast('Foto pronta nello storico: torna nel canale e toccala.');
+    } else toast(what ? 'Hai cambiato chat: ' + what + ' non è partita. Link: ' + text : 'Foto pronta nello storico: torna nel canale e toccala.', !!what);
     return false;
   }
+  BK.deliver = deliver;
 
   let busy = Promise.resolve();
   function queue(fn) {
@@ -142,9 +147,23 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     return run;
   }
 
+  // chi e' registrato usa SimosNap, quando accetta il nostro sito (vedi simosnap.js)
+  async function uploadSimos(b, blob, name, old) {
+    const clean = (name || 'foto').replace(/\.[^.]*$/, '').replace(/[^\w.-]+/g, '_').slice(0, 60) + '.' + ((blob.type || 'image/jpeg').split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+    const res = await BK.simos.upload(blob, clean);
+    BK.simos.say(b, res);
+    toast('Foto mandata a ' + b.name + '.');
+    const id = (old && old.id) || await hash(blob);
+    const was = ((old || (await all()).find((x) => x.id === id) || {}).to || []).filter((x) => x !== b.name);
+    await put({ id, blob, name: name || clean, url: res.url, info: res.info, expires: res.info.expires * 1000, at: Date.now(), to: was.concat(b.name).slice(-20) });
+    if (box) draw();
+  }
+
   async function upload(b, blob, name, old) {
     toast('Carico la foto\u2026', true);
     try {
+      if (BK.simos.on()) return await uploadSimos(b, blob, name, old);
+      if (!hasKey()) throw new Error('per SimosNap serve un nick riconosciuto, altrimenti una chiave ImgBB');
       const r = await BK.background({ type: 'upload-image', dataUrl: await dataUrl(blob), name: name || 'foto.jpg' });
       if (!r || !r.ok) throw new Error((r && r.error) || 'nessuna risposta');
       const id = (old && old.id) || await hash(blob);
@@ -165,7 +184,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     if (!list.length) return false;
     const b = target();
     if (!b) return true;
-    if (!hasKey()) {
+    if (!hasKey() && !BK.simos.on()) {
       waiting = list;
       openBox();
       return true;
@@ -185,8 +204,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   function resend(row) {
     const b = target();
     if (!b) return;
-    if (!row.expires || row.expires - Date.now() > 10 * 60000) {
-      const sent = deliver(b, row.url);
+    if ((!row.expires || row.expires - Date.now() > 10 * 60000) && (!row.info || BK.isKnown())) {
+      const sent = row.info ? (BK.simos.say(b, { url: row.url, info: row.info }), true) : deliver(b, row.url);
       if (sent) toast('Foto rimandata a ' + b.name + '.');
       put(Object.assign({}, row, { at: Date.now(), to: row.to.filter((x) => x !== b.name).concat(b.name).slice(-20) })).then(() => box && draw());
     } else queue(() => upload(b, row.blob, row.name, row)); // scaduta online: la ricarico dalla copia
@@ -222,7 +241,9 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls = [];
   }
+  BK.closePhotos = closeBox;
   function openBox() {
+    if (BK.closePop) BK.closePop();
     if (!box) {
       box = el('div');
       box.id = 'bk-foto';
@@ -285,7 +306,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     x.onclick = closeBox;
     head.append(el('b', '', 'Foto'), x);
     box.appendChild(head);
-    if (!hasKey()) return box.appendChild(keyForm());
+    if (!hasKey() && !BK.simos.on()) return box.appendChild(keyForm());
     const p = el('button', 'bk-main', 'Scegli una foto');
     p.type = 'button';
     p.onclick = pick;

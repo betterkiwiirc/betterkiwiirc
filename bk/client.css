@@ -76,3 +76,76 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 #bk-foto .bk-cell .bk-x { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; border-radius: 6px; background: rgba(0, 0, 0, .6); font-size: 18px; line-height: 1; }
 #bk-foto :focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
 #bk-toast { position: fixed; z-index: 9600; left: 50%; transform: translateX(-50%); top: 60px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 10px 14px; background: #2a2d20; color: #f1efe6; border: 1px solid #5a5f45; border-radius: 8px; font: 14px system-ui, sans-serif; }
+
+/* ---- extra.js ---- */
+@font-face { font-family: "BK Inter"; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "BK Inter"; font-weight: 700; font-display: swap; src: url(fonts/inter-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "BK Atkinson"; font-weight: 400; font-display: swap; src: url(fonts/atkinson-hyperlegible-next-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "BK Atkinson"; font-weight: 700; font-display: swap; src: url(fonts/atkinson-hyperlegible-next-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "BK Comic"; font-weight: 400; font-display: swap; src: url(fonts/comic-relief-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "BK Comic"; font-weight: 700; font-display: swap; src: url(fonts/comic-relief-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "BK Mono"; font-weight: 400; font-display: swap; src: url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "BK Mono"; font-weight: 700; font-display: swap; src: url(fonts/ibm-plex-mono-latin-700-normal.woff2) format("woff2"); }
+
+/* barra laterale compatta, come nel Kiwi ufficiale */
+.kiwi-statebrowser { padding-bottom: 46px !important; }
+.kiwi-statebrowser-usermenu { box-sizing: border-box; height: 72px; padding: 14px 0 0 12px !important; }
+.kiwi-statebrowser-usermenu-avatar { width: 44px !important; height: 44px !important; margin: 0 !important; pointer-events: none; }
+.kiwi-statebrowser-usermenu-network { display: none; }
+.bk-me { position: absolute !important; top: 14px; left: 66px; right: 8px; padding: 3px 0 0 !important; text-align: left; line-height: 1.35; }
+.bk-me b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-me small { font-size: 12px; opacity: .85; }
+.bk-me a { cursor: pointer; text-decoration: underline; color: inherit; }
+.kiwi-statebrowser-appsettings { top: auto !important; bottom: calc(4px + env(safe-area-inset-bottom)); left: 4px !important; width: 38px !important; line-height: 38px !important; border-radius: 8px !important; }
+.bk-bar { position: absolute !important; left: 44px; right: 6px; bottom: calc(4px + env(safe-area-inset-bottom)); height: 38px; display: flex !important; align-items: center; gap: 4px; padding: 0 !important; }
+.bk-bar select { flex: 1; min-width: 0; height: 32px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: 13px system-ui, sans-serif; cursor: pointer; }
+.bk-bar option { color: #222; background: #fff; }
+.bk-size { display: inline-flex; flex: none; }
+.bk-size button { min-width: 30px; height: 32px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: 13px system-ui, sans-serif; cursor: pointer; }
+.bk-size button:hover, .bk-bar select:hover { background: rgba(128, 128, 128, .25); }
+.bk-size button:disabled { opacity: .4; cursor: default; }
+.kiwi-statebrowser-buffer { margin: 2px 6px; border-radius: 6px; overflow: hidden; }
+
+.bk-head a { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; cursor: pointer; }
+.bk-head span { font-size: 13px; font-weight: 600; }
+@media (max-width: 769px) { .bk-head span { display: none; } }
+
+/* impostazioni a schede affiancate */
+@media (min-width: 1000px) { .kiwi-appsettings .u-tabbed-content { columns: 2; column-gap: 24px; max-width: 900px; margin: 0 auto; padding: 8px 20px; } .kiwi-appsettings-block { break-inside: avoid; max-width: none; margin: 12px 0; } .kiwi-appsettings .u-tabbed-content > :only-child { column-span: all; max-width: 480px; margin: 12px auto; } }
+.kiwi-appsettings-block { border: 1px solid rgba(128, 128, 128, .3); border-radius: 8px; }
+.bk-look .bk-line { display: flex; align-items: center; justify-content: space-between; margin: 10px 0; }
+.bk-look .bk-size button { border: 1px solid rgba(128, 128, 128, .5); margin-left: 4px; min-width: 44px; height: 36px; }
+.bk-look .bk-sample { padding: 12px; border: 1px dashed rgba(128, 128, 128, .5); border-radius: 8px; }
+.bk-look .bk-note { font-size: 13px; opacity: .8; }
+
+.bk-pop { position: fixed; z-index: 8900; right: 12px; bottom: calc(60px + env(safe-area-inset-bottom)); width: min(340px, calc(100vw - 24px)); max-height: 72vh; overflow-y: auto; box-sizing: border-box; padding: 12px; background: #2a2d20; color: #f1efe6; border: 1px solid #5a5f45; border-radius: 12px; font: 14px/1.4 system-ui, sans-serif; }
+.bk-wide { width: min(400px, calc(100vw - 24px)); }
+.bk-pop header { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+.bk-pop .bk-x, .bk-modal .bk-x { width: 36px; height: 36px; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
+.bk-pop .bk-main { width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: 8px; background: #f2b632; color: #221c08; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+.bk-pop .bk-main:disabled { opacity: .6; }
+.bk-pop .bk-hint { margin: 10px 0 0; color: #c0bda9; }
+.bk-pop audio { width: 100%; margin-top: 10px; }
+.bk-pop :focus-visible, .bk-modal :focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
+.bk-pop emoji-picker { width: 100%; height: min(380px, 52vh); margin-top: 6px; --background: #2a2d20; --border-size: 0; --border-color: #434733; --num-columns: 8; --emoji-size: 1.5rem; --input-font-color: #f1efe6; --input-border-color: #5a5f45; --indicator-color: #f2b632; --button-hover-background: #434733; --button-active-background: #5a5f45; }
+.bk-styles { display: flex; gap: 6px; margin: 8px 0; }
+.bk-styles button, .bk-plain { flex: 1; min-height: 38px; padding: 0 6px; border: 1px solid #7a7f62; border-radius: 8px; background: transparent; color: inherit; font: 14px system-ui, sans-serif; cursor: pointer; }
+.bk-plain { width: 100%; margin-top: 10px; }
+.bk-colours { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.bk-colours button { aspect-ratio: 1; min-width: 0; padding: 0; border: 1px solid #7a7f62; border-radius: 6px; cursor: pointer; }
+
+.bk-modal { position: fixed; inset: 0; z-index: 9400; display: flex; padding: 14px; box-sizing: border-box; overflow-y: auto; background: rgba(0, 0, 0, .6); color: #f1efe6; font: 16px/1.4 system-ui, sans-serif; }
+.bk-modal header { justify-content: space-between; }
+.bk-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+.bk-tabs button { min-height: 40px; border: 1px solid #5a5f45; background: transparent; color: inherit; }
+.bk-tabs .on { background: #434733; border-color: #f2b632; }
+
+#bk-viewer { position: fixed; inset: 0; z-index: 9700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px; box-sizing: border-box; background: rgba(0, 0, 0, .88); color: #fff; font: 16px/1.4 system-ui, sans-serif; text-align: center; }
+#bk-viewer p { margin: 0; }
+#bk-viewer img { max-width: 100%; max-height: calc(100vh - 150px); object-fit: contain; }
+#bk-viewer button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 8px; background: #f2b632; color: #221c08; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+/* temi di SimosNap (Discord, Telegram): la barra in fondo resta ancorata alla colonna, non al riquadro degli strumenti */
+.kiwi-statebrowser-tools { position: static !important; overflow: visible !important; }
+.kiwi-statebrowser .kiwi-statebrowser-usermenu { height: 72px !important; min-height: 72px !important; }
+[data-theme="telegram"] .bk-me { color: #fff; }
+.kiwi-statebrowser .kiwi-statebrowser-tools .bk-bar { z-index: 2; background: none !important; }

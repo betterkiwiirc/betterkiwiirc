@@ -112,7 +112,7 @@
   }
 
   // Su telefono il salvataggio parte solo da un tocco: mostro un riquadro con "Salva".
-  function saveCard(name, onSave) {
+  function saveCard(name, onSave, verb) {
     let box = document.getElementById('bk-saves');
     if (!box) {
       box = document.createElement('div');
@@ -125,7 +125,7 @@
     label.textContent = name;
     const ok = document.createElement('button');
     ok.type = 'button';
-    ok.textContent = 'Salva';
+    ok.textContent = verb || 'Salva';
     const no = document.createElement('button');
     no.type = 'button';
     no.className = 'bk-x';
@@ -136,6 +136,34 @@
     card.append(label, ok, no);
     box.appendChild(card);
     while (box.children.length > 6) box.firstChild.remove();
+  }
+
+  // Foto grande con le istruzioni per salvarla a mano (l'unico modo quando il sito non la fa leggere).
+  function viewer(url, name) {
+    const old = document.getElementById('bk-viewer');
+    if (old) old.remove();
+    const v = document.createElement('div');
+    v.id = 'bk-viewer';
+    v.setAttribute('role', 'dialog');
+    v.setAttribute('aria-label', 'Salva la foto');
+    const p = document.createElement('p');
+    p.textContent = touch()
+      ? 'Per salvarla tieni premuto sulla foto e scegli "Scarica immagine" o "Salva in Foto".'
+      : 'Per salvarla premi il tasto destro sulla foto e scegli "Salva immagine con nome…".';
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = name;
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = 'Chiudi';
+    const close = () => { v.remove(); document.removeEventListener('keydown', esc); };
+    const esc = (e) => { if (e.key === 'Escape') close(); };
+    x.onclick = close;
+    v.onclick = (e) => { if (e.target === v) close(); };
+    document.addEventListener('keydown', esc);
+    v.append(p, img, x);
+    document.body.appendChild(v);
+    x.focus();
   }
 
   async function saveBlob(blob, name) {
@@ -173,12 +201,16 @@
         await saveBlob(blob, name);
         return 'file';
       }
-      saveCard(name, () => {
-        if (blob) return saveBlob(blob, name);
-        clickLink(o.url, name, true); // si apre in una nuova scheda: da li' si salva
-        return true;
-      });
-      return 'scheda';
+      if (blob) {
+        saveCard(name, () => saveBlob(blob, name));
+        return 'scheda';
+      }
+      // SimosNap lascia vedere i file ma non leggerli da un altro sito: il salvataggio lo fa il browser
+      if (/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(name)) {
+        viewer(o.url, name);
+        saveCard(name, () => { viewer(o.url, name); return false; }, 'Apri');
+      } else saveCard(name, () => { clickLink(o.url, name, true); return true; }, 'Apri');
+      return 'a mano';
     },
     showDefaultFolder: () => {},
   };
@@ -208,7 +240,7 @@
   };
 
   const BK = {
-    version: '0.2.0',
+    version: '0.3.0',
     storage,
     downloads,
     saveCard,
@@ -253,11 +285,13 @@
       try {
         localStorage.removeItem(PREFIX + 'history_v1');
         indexedDB.deleteDatabase('bk-foto');
+        indexedDB.deleteDatabase('emoji-picker-element-it');
       } catch (e) { /* niente memoria */ }
     },
     wipe() {
       mem.clear();
-      try { indexedDB.deleteDatabase('bk-foto'); } catch (e) { /* niente memoria */ }
+      try { indexedDB.deleteDatabase('bk-foto');
+        indexedDB.deleteDatabase('emoji-picker-element-it'); } catch (e) { /* niente memoria */ }
       try {
         for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX) || /^kbl_/.test(k) || k === 'bk-kiwi') localStorage.removeItem(k);
         for (const k of Object.keys(sessionStorage)) if (k.startsWith(PREFIX)) sessionStorage.removeItem(k);
@@ -2366,8 +2400,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   async function download(f, nick) {
     const res = await bg({ type: 'download', url: f.url }, 30000);
     if (res && res.ok) {
-      say(res.id === 'scheda' ? `${res.name}${nick ? ' da ' + nick : ''}: tocca Salva nel riquadro per tenerlo.` : `Salvato nei download: ${res.name}${nick ? ' (da ' + nick + ')' : ''}`);
-      logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: res.id === 'scheda' ? 'da salvare' : 'salvato' });
+      say(res.id === 'a mano' ? `${res.name}: SimosNap non la lascia salvare da sola, segui le istruzioni sulla foto.` : res.id === 'scheda' ? `${res.name}${nick ? ' da ' + nick : ''}: tocca Salva nel riquadro per tenerlo.` : `Salvato nei download: ${res.name}${nick ? ' (da ' + nick + ')' : ''}`);
+      logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: /^(scheda|a mano)$/.test(res.id) ? 'da salvare' : 'salvato' });
       return true;
     }
     if (res && res.duplicate) return false;

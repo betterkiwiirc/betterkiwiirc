@@ -6,3 +6,6 @@ Contiene:
   Il programma e' quello originale compilato; sono stati cambiati index.html, la configurazione e l'icona.
 - kiwiirc-plugin-asl, https://github.com/ItsOnlyBinary/kiwiirc-plugin-asl (licenza Apache 2.0,
   file static/plugins/LICENSE-plugin-asl.txt), non modificato.
+- emoji-picker-element e emoji-picker-element-data (Apache 2.0, file bk/emoji/LICENSE), con dati emoji Unicode/CLDR.
+- Caratteri Inter, Atkinson Hyperlegible Next, Comic Relief, IBM Plex Mono (SIL Open Font License, bk/fonts/).
+- I temi Sunny, Doge, Discord e Telegram sono caricati direttamente dal sito di SimosNap.

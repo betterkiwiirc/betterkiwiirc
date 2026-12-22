@@ -14,12 +14,19 @@
         { "name": "Osprey", "url": "static/themes/osprey" },
         { "name": "Radioactive", "url": "static/themes/radioactive" },
         { "name": "Sky", "url": "static/themes/sky" },
-        { "name": "Elite", "url": "static/themes/elite" }
+        { "name": "Elite", "url": "static/themes/elite" },
+        { "name": "Sunny", "url": "https://kiwiirc.simosnap.com/static/themes/sunny" },
+        { "name": "Doge", "url": "https://kiwiirc.simosnap.com/static/themes/doge" },
+        { "name": "Discord", "url": "https://kiwiirc.simosnap.com/static/themes/discord" },
+        { "name": "Telegram", "url": "https://kiwiirc.simosnap.com/static/themes/telegram" },
+        { "name": "Telegram Night", "url": "https://kiwiirc.simosnap.com/static/themes/telegram-dark" }
     ],
     "plugins": [
         { "name": "asl", "url": "static/plugins/plugin-asl.js" },
-        { "name": "better-kiwi", "url": "bk/client.js?v=0c69a7ba" },
-        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=0c69a7ba" }
+        { "name": "better-kiwi", "url": "bk/client.js?v=791d9f63" },
+        { "name": "better-kiwi-simosnap", "url": "bk/simosnap.js?v=791d9f63" },
+        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=791d9f63" },
+        { "name": "better-kiwi-extra", "url": "bk/extra.js?v=791d9f63" }
     ],
     "startupOptions": {
         "server": "kiwi-sock-01.simosnap.com",
@@ -54,10 +61,11 @@
     "ircFramework": { "auto_reconnect_max_retries": 1000, "auto_reconnect_max_wait": 30000, "ping_interval": 30, "ping_timeout": 60 },
     "autoReconnect": true,
     "disconnectOnSaslFail": false,
+    "hide_advanced": true,
     "warnOnExit": false,
     "quitMessage": "Pagina chiusa",
-    "showEmojiPicker": true,
-    "showColorPicker": true,
+    "showEmojiPicker": false,
+    "showColorPicker": false,
     "showSendButton": true,
     "skipHiddenMessages": true,
     "sidebarDefault": "nicklist",

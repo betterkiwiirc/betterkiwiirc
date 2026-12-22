@@ -98,15 +98,36 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   // ci pensa questa parte, una volta per connessione.
   let known = false; // il server ci ha riconosciuti (900 o modo +r)
   BK.isKnown = () => known;
+  function setKnown(v) {
+    known = v;
+    if (BK.onKnown) BK.onKnown(v);
+  }
+  // nick appena registrato o riconosciuto dalla chat: la password serve al rientro automatico
+  BK.savePassword = (nick, password) => {
+    BK.storage.local.set({ [K.SECRET]: Object.assign({}, BK.read(K.SECRET) || {}, { password }) });
+    const st = KBLC.sanitizeState(BK.read(K.STATE));
+    st.myNick = nick;
+    BK.storage.local.set({ [K.STATE]: st });
+    if (net) net.password = password;
+    if (session) {
+      session.nick = nick;
+      if (!remember) session.password = password;
+      ss.set('session', session);
+    }
+    if (remember) {
+      login.nick = nick;
+      BK.write(LOGIN, login);
+    }
+  };
   let identTimer = null;
   function secret() {
     const s = BK.read(K.SECRET);
     return (s && s.password) || '';
   }
-  kiwi.on('irc.raw.900', () => { known = true; });
+  kiwi.on('irc.raw.900', () => setKnown(true));
   kiwi.on('irc.raw.MODE', (cmd, ev, n) => {
     const p = (ev && ev.params) || [];
-    if (n && low(p[0]) === low(n.nick) && /^\+[a-qs-zA-Z]*r/.test(p[1] || '')) known = true;
+    if (n && low(p[0]) === low(n.nick) && /^\+[a-qs-zA-Z]*r/.test(p[1] || '')) setKnown(true);
   });
   function identifySoon() {
     clearTimeout(identTimer);
@@ -320,7 +341,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           <label class="bk-check"><input v-model="keep" type="checkbox"><span>Ricordami su questo dispositivo
             <small>Conserva questi dati, la password e le chat private degli ultimi 14 giorni. Lascialo spento sui dispositivi condivisi.</small></span></label>
           <button class="bk-go" :disabled="working || !ready">{{ working ? 'Mi collego…' : 'Entra in chat' }}</button>
-          <footer><a href="https://www.simosnap.org/register" target="_blank" rel="noopener">Registra il nick</a> · <a href="CREDITI.txt" target="_blank">Crediti e licenze</a></footer>
+          <footer>Nessun nick registrato? Entra senza password e registralo dalla chat.<br><a href="CREDITI.txt" target="_blank">Crediti e licenze</a></footer>
         </form>
         <div v-else class="bk-card bk-auto" role="status">
           <img src="bk/icons/icon-192.png" alt="" width="72" height="72">
@@ -414,7 +435,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           net.ircClient.on('raw', (ev) => { if (ev && ev.from_server) lastLine = Date.now(); });
           net.ircClient.on('registered', () => { connectedAt = Date.now(); joining = 0; identifySoon(); });
           net.ircClient.on('close', onGivenUp);
-          net.ircClient.on('connecting', () => { known = false; joining = Date.now(); });
+          net.ircClient.on('connecting', () => { setKnown(false); joining = Date.now(); });
         }
         net.connection.nick = this.nick;
         net.password = this.password; // usata solo se il server offre SASL
