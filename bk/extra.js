@@ -1,6 +1,6 @@
 // Better KiwiIrc web - funzioni del Kiwi ufficiale rifatte qui: aspetto e carattere, faccine,
 // colori, note audio, registrazione del nick, elenco canali.
-/* global kiwi, BK, KBLC, MediaRecorder */
+/* global kiwi, BK, KBLC, BKOnce, MediaRecorder */
 kiwi.plugin('better-kiwi-extra', (kiwi) => {
   'use strict';
   const Vue = kiwi.Vue;
@@ -236,19 +236,21 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       const send = el('button', 'bk-main', 'Manda a ' + buffer.name);
       send.type = 'button';
       send.onclick = async () => {
-        if (p.busy) return;
+        if (p.busy || !(await BK.agree())) return;
         p.busy = true;
         send.disabled = true;
+        const life = BK.life('audio', buffer);
         send.textContent = 'Carico\u2026';
         try {
           let sent = true;
-          if (BK.simos.on()) { // nome che il Kiwi ufficiale riconosce come nota vocale
+          if (life === 'h' && BK.simos.on()) { // nome che il Kiwi ufficiale riconosce come nota vocale
             BK.simos.say(buffer, await BK.simos.upload(blob, `audio-${Date.now()}.${/mp4/.test(blob.type) ? 'mp4' : 'webm'}`));
           } else {
             const mp3 = await BK.toMp3(blob).catch(() => blob);
             const ext = /mpeg/.test(mp3.type) ? 'mp3' : /mp4/.test(mp3.type) ? 'm4a' : /ogg/.test(mp3.type) ? 'ogg' : 'webm';
-            const up = await BK.host.upload(mp3, { ext, hours: 48, onProgress: (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; } });
-            sent = BK.deliver(buffer, up.url, `Nota audio (${mmss(secs)}): `, 'la nota audio');
+            const onProgress = (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; };
+            const up = life === 'h' ? await BK.host.upload(mp3, { ext, hours: 2, onProgress }) : await BK.host.once(mp3, { kind: 'audio', life, onProgress });
+            sent = BK.deliver(buffer, up.url, `Nota audio${life === 'h' ? '' : ' ' + BKOnce.LIFE[life].audio} (${mmss(secs)}): `, 'la nota audio');
           }
           if (sent) toast('Nota audio mandata a ' + buffer.name + '.');
           p.busy = false;
@@ -260,7 +262,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
           info.textContent = 'Nota non mandata: ' + e.message + '. La registrazione è ancora qui.';
         }
       };
-      p.node.append(a, send, el('p', 'bk-hint', BK.simos.on() ? 'Viene caricata su SimosNap.' : 'Si ascolta direttamente in chat. Viene cancellata dopo 2 giorni.'));
+      p.node.append(a, BK.lifePicker('audio', buffer), BK.lifeWarn(), send);
     };
     p.node.appendChild(stop);
     rec.start(1000);
@@ -279,14 +281,15 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     const ext = (/\.([a-z0-9]{1,8})$/i.exec(file.name) || [])[1] || 'bin';
     const send = el('button', 'bk-main', 'Manda');
     send.type = 'button';
-    const info = el('p', 'bk-hint', file.size > 20e6 ? 'È troppo grande: il massimo è 20 MB.' : 'Viene cancellato dopo 2 giorni. Documenti e video possono contenere dati nascosti, come nome dell\'autore o luogo.');
+    const info = el('p', 'bk-hint', file.size > 20e6 ? 'È troppo grande: il massimo è 20 MB.' : 'Documenti e video possono contenere dati nascosti, come nome dell\'autore o luogo.');
     info.setAttribute('role', 'status');
     send.disabled = file.size > 20e6 || !file.size;
     send.onclick = async () => {
+      if (!(await BK.agree())) return;
       send.disabled = true;
       p.busy = true;
       try {
-        const up = await BK.host.upload(file, { ext: ext.toLowerCase(), hours: 48, onProgress: (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; } });
+        const up = await BK.host.upload(file, { ext: ext.toLowerCase(), hours: Number(BK.life('file')), onProgress: (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; } });
         const name = file.name.replace(/[\x00-\x1f()]/g, ' ').replace(/^(.{50}).*(\.[^.]{1,8})$/, '$1$2').slice(0, 70);
         if (BK.deliver(buffer, up.url, `File ${name} (${size}): `, 'il file')) toast('File mandato a ' + buffer.name + '.');
         if (pop === p) closePop();
@@ -297,7 +300,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       }
       p.busy = false;
     };
-    p.node.append(el('p', 'bk-file', file.name + ' · ' + size), send, info);
+    p.node.append(el('p', 'bk-file', file.name + ' · ' + size), BK.lifePicker('file'), BK.lifeWarn(), send, info);
   }
   BK.askFile = askFile;
   tool('fa-paperclip', 'Manda un file', () => {

@@ -685,8 +685,8 @@
     root.appendChild(h('div', { class: 'card' },
       chk('imgPreview', 'Immagini: anteprima con Tieni e Scarta', 'Se disattivato, il salvataggio parte subito.'),
       field('Minuti prima di scartare un\'immagine senza risposta', f.previewMinutes),
-      chk('dlVideo', 'Video: proponi subito il salvataggio'),
-      chk('dlAudio', 'Audio: proponi subito il salvataggio'),
+      chk('dlVideo', 'Video: chiedi se tenerlo'),
+      chk('dlAudio', 'Audio: chiedi se tenerlo'),
       h('div', { class: 'hint', text: 'Dai canali non si scarica mai nulla. I file finiscono nella cartella dei download; da telefono compare un riquadro con il pulsante Salva.' })
     ));
 

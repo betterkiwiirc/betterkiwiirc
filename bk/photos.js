@@ -1,7 +1,7 @@
 // Better KiwiIrc web - foto rapide: incolla, trascina o scegli una foto e parte subito nella chat aperta.
 // SimosNap accetta caricamenti solo dal proprio sito, quindi la foto va su un server gratuito (vedi media.js).
 // Lo storico tiene una copia sul dispositivo: se la foto online e' scaduta, si ricarica da sola.
-/* global kiwi, BK, KBLC */
+/* global kiwi, BK, KBLC, BKOnce */
 kiwi.plugin('better-kiwi-foto', (kiwi) => {
   'use strict';
   const SECRET = KBLC.KEYS.SECRET;
@@ -170,11 +170,13 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   }
 
   // ImgBB serve solo di riserva, a chi ha gia' salvato la chiave
-  async function online(blob, name) {
+  async function online(blob, name, life) {
+    const onProgress = (n) => toast('Carico la foto\u2026 ' + n + '%', true);
+    if (life !== 'h') return BK.host.once(blob, { kind: 'image', life, onProgress });
     try {
       const { uploadHours } = KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS));
       const ext = ((blob.type || 'image/jpeg').split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-      return await BK.host.upload(blob, { ext, hours: uploadHours, onProgress: (n) => toast('Carico la foto\u2026 ' + n + '%', true) });
+      return await BK.host.upload(blob, { ext, hours: uploadHours, onProgress });
     } catch (e) {
       if (!hasKey()) throw e;
       const r = await BK.background({ type: 'upload-image', dataUrl: await dataUrl(blob), name: name || 'foto.jpg' });
@@ -186,14 +188,15 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   async function upload(b, blob, name, old) {
     toast('Carico la foto\u2026', true);
     try {
-      if (BK.simos.on()) return await uploadSimos(b, blob, name, old);
-      const r = await online(blob, name);
+      const life = BK.life('photo', b);
+      if (life === 'h' && BK.simos.on()) return await uploadSimos(b, blob, name, old);
+      const r = await online(blob, name, life);
       const id = (old && old.id) || await hash(blob);
       const before = old || (await all()).find((x) => x.id === id);
       const row = { id, blob, name: name || 'foto.jpg', url: r.url, expires: r.expires || 0, at: Date.now(), to: (before && before.to) || [] };
       if (!row.to.includes(b.name)) row.to = row.to.concat(b.name).slice(-20);
-      const sent = deliver(b, r.url);
-      if (sent) toast('Foto mandata a ' + b.name + '.');
+      const sent = deliver(b, r.url, life === 'h' ? '' : `Foto ${BKOnce.LIFE[life].image}: `);
+      if (sent) toast('Foto mandata a ' + b.name + (life === 'h' ? '.' : ': si apre una volta sola. Chi la riceve può tenerla o segnalarla.'));
       await put(row);
       if (box) draw();
     } catch (e) {
@@ -209,24 +212,27 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     }
     const b = target();
     if (!b) return true;
-    for (const f of list.slice(0, 10)) {
-      queue(async () => {
-        try {
-          await upload(b, await prepare(f), f.name);
-        } catch (e) {
-          toast('Foto non mandata: ' + e.message);
-        }
-      });
-    }
+    BK.agree().then((yes) => {
+      if (!yes) return;
+      for (const f of list.slice(0, 10)) {
+        queue(async () => {
+          try {
+            await upload(b, await prepare(f), f.name);
+          } catch (e) {
+            toast('Foto non mandata: ' + e.message);
+          }
+        });
+      }
+    });
     return true;
   }
 
   BK.sendPhotos = send;
 
-  function resend(row) {
+  async function resend(row) {
     const b = target();
-    if (!b) return;
-    if ((!row.expires || row.expires - Date.now() > 10 * 60000) && (!row.info || BK.isKnown())) {
+    if (!b || !(await BK.agree())) return;
+    if (BK.life('photo', b) === 'h' && (!row.expires || row.expires - Date.now() > 10 * 60000) && (!row.info || BK.isKnown())) {
       const sent = row.info ? (BK.simos.say(b, { url: row.url, info: row.info }), true) : deliver(b, row.url);
       if (sent) toast('Foto rimandata a ' + b.name + '.');
       put(Object.assign({}, row, { at: Date.now(), to: row.to.filter((x) => x !== b.name).concat(b.name).slice(-20) })).then(() => box && draw());
@@ -298,10 +304,10 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     const p = el('button', 'bk-main', 'Scegli una foto');
     p.type = 'button';
     p.onclick = pick;
-    box.appendChild(p);
+    box.append(BK.lifePicker('photo', state.getActiveBuffer()), BK.lifeWarn(), p);
     box.appendChild(el('p', 'bk-hint', rows.length
       ? 'Tocca una foto per rimandarla alla chat aperta.'
-      : 'Puoi anche incollare una foto nel campo di scrittura. Quelle mandate restano qui, pronte da rimandare.'));
+      : 'Puoi anche incollare una foto nel campo di scrittura. Una copia di quelle mandate resta su questo dispositivo, pronta da rimandare.'));
     const grid = el('div', 'bk-grid');
     for (const r of rows) {
       const cell = el('div', 'bk-cell');

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f2118">
+<title>Better KiwiIrc - file a tempo</title>
+<link rel="icon" type="image/png" href="bk/icons/icon-48.png">
+<link rel="stylesheet" href="bk/client.css?v=bb8fbdde">
+<script src="bk/once.js?v=bb8fbdde"></script>
+</head>
+<body>
+<div class="bk-start"><main class="bk-card" id="card">
+  <header><img src="bk/icons/icon-192.png" alt="" width="72" height="72"><div><h1 id="title">File a tempo</h1><p>Mandato dalla chat SimosNap</p></div></header>
+  <div id="body"><p>Per aprirlo serve JavaScript.</p></div>
+</main></div>
+<script>
+(function () {
+  'use strict';
+  const body = document.getElementById('body');
+  const it = BKOnce.parse(location.href);
+  const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; body.append(e); return e; };
+  const link = (href, text) => { const a = document.createElement('a'); a.href = href; a.textContent = text; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
+  function save(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return true;
+  }
+  function report(info) {
+    body.textContent = '';
+    add('p', 'bk-info', 'Il file non è stato salvato ed è ancora sul sito.');
+    const label = add('label', '', 'Nick di chi te l\'ha mandato');
+    const nick = document.createElement('input');
+    nick.maxLength = 40;
+    label.append(nick);
+    const go = add('button', 'bk-go', 'Salva la segnalazione');
+    go.onclick = () => {
+      const t = new Date();
+      const rows = ['SEGNALAZIONE DI CONTENUTO ILLEGALE - chat IRC SimosNap', '', 'Il file segnalato NON è allegato.', '',
+        'Inviato da: ' + (nick.value.trim() || 'non indicato'), 'Segnalazione preparata: ' + t.toLocaleString('it-IT') + ' (UTC ' + t.toISOString().slice(0, 19).replace('T', ' ') + ')',
+        'Link: ' + it.url, 'Indirizzo del file cifrato: ' + it.file, 'Impronta SHA-256 del file cifrato: ' + it.hash,
+        'Attenzione: aprire il link dal browser cancella il file dal sito dopo la visione.',
+        'Per decifrare senza cancellare: scaricare dall\'indirizzo qui sopra; AES-256-GCM, IV di 12 byte a zero, chiave = SHA-256 del testo "bk-chiave:' + it.secret + '"; il primo byte dice quanto è lungo il tipo, che precede il file.',
+        info ? 'Contenuto visto: ' + info.type + ', ' + info.size + ' byte, impronta SHA-256 ' + info.hash : '', '', 'Testo della chat (incollalo qui sotto):', ''];
+      save(new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/plain' }), 'segnalazione_' + t.toISOString().slice(0, 10) + '.txt');
+    };
+    const p = add('p', '', 'Copia anche il testo della chat, poi fai subito la segnalazione alla ');
+    p.append(link('https://www.commissariatodips.it/segnalazioni/index.html', 'Polizia Postale'), '. Non inoltrare il file e non farne copie. Se c\'è un pericolo immediato chiama il 112.');
+  }
+  function draw(message) {
+    body.textContent = '';
+    if (!it) { add('p', 'bk-error', 'Il link non è completo: copialo per intero dalla chat.'); return; }
+    document.getElementById('title').textContent = BKOnce.name(it);
+    const state = BKOnce.stateOf(it);
+    if (message) add('p', 'bk-error', message);
+    if (state) { add('p', 'bk-info', state === 'segnalata' ? 'L\'hai segnalato.' : 'L\'hai già aperto: ora non c\'è più.'); return; }
+    add('p', '', 'Si apre una volta sola. Dopo viene cancellato dal sito.');
+    const go = add('button', 'bk-go', it.kind === 'audio' ? 'Apri l\'audio' : 'Apri la foto');
+    go.onclick = async () => {
+      go.disabled = true;
+      go.textContent = 'Carico…';
+      try { await BKOnce.open(it, { save, report }); } catch (e) { draw('Non si apre: ' + e.message + '.'); }
+    };
+    if (!message) { const r = add('button', 'bk-plain', 'Segnala senza aprirlo'); r.onclick = () => { BKOnce.mark(it, 'segnalata'); report(null); }; }
+  }
+  if (it) BKOnce.watch((hash, s) => { if (hash === it.hash && s !== 'aperta' && s !== 'segnalata') draw(); });
+  addEventListener('hashchange', () => location.reload());
+  draw();
+})();
+</script>
+</body>
+</html>

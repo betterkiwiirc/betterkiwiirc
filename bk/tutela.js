@@ -1,0 +1,226 @@
+// Better KiwiIrc web - responsabilita' e tutela: durata scelta da chi invia, avviso chiaro,
+// segnalazione di contenuti illegali senza conservare il file.
+/* global kiwi, BK, KBLC, BKOnce */
+kiwi.plugin('better-kiwi-tutela', (kiwi) => {
+  'use strict';
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
+  const button = (cls, text, run) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = run; return b; };
+
+  function dialog(title, onClose) {
+    const back = document.activeElement;
+    const modal = el('div', 'bk-modal bk-over');
+    const card = el('div', 'bk-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-label', title);
+    const head = el('header');
+    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    const close = (quiet) => {
+      modal.remove();
+      document.removeEventListener('keydown', esc, true);
+      if (back && back.focus) back.focus();
+      if (quiet !== true && onClose) onClose();
+    };
+    const x = button('bk-x', '\u00d7', () => close());
+    x.setAttribute('aria-label', 'Chiudi');
+    head.append(el('h1', '', title), x);
+    card.append(head);
+    modal.append(card);
+    document.addEventListener('keydown', esc, true);
+    document.body.append(modal);
+    return { card, close };
+  }
+
+  // ================================================================ durata
+  const LIFE = 'life_v1';
+  const hours = () => { const h = KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).uploadHours; return h ? (h === 1 ? '1 ora' : h + ' ore') : 'Sempre'; };
+  const OPTIONS = {
+    photo: () => [
+      ['u', 'Una visualizzazione', 'Si apre una volta sola, poi viene cancellata dal sito.'],
+      ['s', '10 secondi', 'Si apre una volta sola e sparisce dopo 10 secondi.'],
+      ['m', '1 minuto', 'Si apre una volta sola e sparisce dopo 1 minuto.'],
+      ['h', hours(), hours() === 'Sempre' ? 'Resta visibile finché non la cancelli.' : `Si può rivedere per ${hours()}.`],
+    ],
+    audio: () => [
+      ['u', 'Un ascolto', 'Si ascolta una volta sola, poi viene cancellato dal sito.'],
+      ['h', '2 ore', 'Si può riascoltare per 2 ore.'],
+    ],
+    file: () => [
+      ['2', '2 ore', 'Si può scaricare per 2 ore.'],
+      ['48', '2 giorni', 'Si può scaricare per 2 giorni.'],
+    ],
+  };
+  const FIRST = { photo: 'u', audio: 'u', file: '48' };
+  function life(what, buffer) {
+    if (what !== 'file' && buffer && !buffer.isQuery()) return 'h'; // in un canale la vedrebbe solo chi arriva per primo
+    const v = (BK.read(LIFE) || {})[what];
+    return OPTIONS[what]().some((o) => o[0] === v) ? v : FIRST[what];
+  }
+  function lifePicker(what, buffer) {
+    const box = el('fieldset', 'bk-life');
+    box.append(el('legend', '', 'Quanto dura'));
+    if (what !== 'file' && buffer && !buffer.isQuery()) {
+      box.append(el('p', 'bk-hint', `Nei canali vale "${OPTIONS[what]().pop()[1]}". Le altre durate sono per le chat private.`));
+      return box;
+    }
+    const hint = el('p', 'bk-hint');
+    const now = life(what);
+    const row = el('div');
+    for (const [id, name, info] of OPTIONS[what]()) {
+      const label = el('label');
+      const r = el('input');
+      r.type = 'radio';
+      r.name = 'bk-life-' + what;
+      r.value = id;
+      r.checked = id === now;
+      if (r.checked) hint.textContent = info;
+      r.onchange = () => {
+        BK.write(LIFE, Object.assign({}, BK.read(LIFE), { [what]: id }));
+        hint.textContent = info;
+      };
+      label.append(r, el('span', '', name));
+      row.append(label);
+    }
+    box.append(row, hint);
+    return box;
+  }
+  BK.life = life;
+  BK.lifePicker = lifePicker;
+  BK.lifeWarn = () => el('p', 'bk-warn', BKOnce.WARN);
+
+  // ================================================================ avviso prima del primo invio
+  const AGREED = 'avviso_v1';
+  let asking = null;
+  BK.agree = () => {
+    if (BK.read(AGREED)) return Promise.resolve(true);
+    if (asking) return asking;
+    asking = new Promise((resolve) => {
+      const done = (v) => { asking = null; resolve(v); };
+      const d = dialog('Prima di mandare', () => done(false));
+      const list = el('ul', 'bk-list');
+      list.append(
+        el('li', '', 'Chi riceve può tenere foto, audio e file, anche quelli a una visualizzazione. Può anche fotografare lo schermo.'),
+        el('li', '', 'Chi riceve può segnalarli alla polizia con nick, data, ora e testo della chat.'),
+        el('li', '', 'Rispondi di ciò che invii, anche in anonimato.'),
+      );
+      const yes = button('bk-go', 'Ho capito, manda', () => { BK.write(AGREED, Date.now()); d.close(true); done(true); });
+      d.card.append(el('p', '', 'Una visualizzazione non vuol dire senza traccia.'), list, yes, button('bk-plain', 'Non mandare', () => d.close()));
+      yes.focus();
+    });
+    return asking;
+  };
+
+  // ================================================================ segnalazione
+  const KINDS = [
+    ['minori', 'Nudità o sesso con possibili minori'],
+    ['animali', 'Sesso con animali o crudeltà'],
+    ['intime', 'Foto intime diffuse senza consenso'],
+    ['minacce', 'Minacce, ricatti o molestie'],
+    ['altro', 'Altro contenuto illegale'],
+  ];
+  const when = (t) => `${new Date(t).toLocaleString('it-IT')} (UTC ${new Date(t).toISOString().slice(0, 19).replace('T', ' ')})`;
+  const link = (href, text) => { const a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
+
+  async function build(ctx, kind) {
+    const { message, buffer, item, info } = ctx;
+    const nick = message.nick;
+    const n = buffer.getNetwork();
+    const who = await BK.page.findHost(n, nick) || { ident: '', host: '' };
+    const whois = await BK.page.whoisReport(nick);
+    const out = [
+      'SEGNALAZIONE DI CONTENUTO ILLEGALE - chat IRC SimosNap',
+      '======================================================',
+      'Il file segnalato NON è allegato e non è stato salvato da Better KiwiIrc con questa segnalazione.',
+      '',
+      `Motivo indicato: ${kind}`,
+      `Inviato da: ${nick}`,
+      `Ident e host (identificativo SimosNap): ${who.ident || '?'}@${who.host || '?'}`,
+      `Dove: ${buffer.isQuery() ? 'chat privata' : 'canale ' + buffer.name}`,
+      `Ricevuto: ${when(Number(message.time) || Date.now())}`,
+      `Segnalazione preparata: ${when(Date.now())}`,
+      `Nick di chi segnala: ${n.nick}`,
+      '',
+      'FILE',
+      '----',
+      `Messaggio: ${message.message}`,
+      `Link: ${item.url}`,
+    ];
+    if (item.once) {
+      out.push(
+        `Indirizzo del file cifrato: ${item.once.file}`,
+        `Impronta SHA-256 del file cifrato: ${item.once.hash}`,
+        'Attenzione: aprire il link dal browser cancella il file dal sito dopo la visione.',
+        `Per decifrare senza cancellare: scaricare dall'indirizzo qui sopra; AES-256-GCM, IV di 12 byte a zero, chiave = SHA-256 del testo "bk-chiave:${item.once.secret}"; il primo byte dice quanto è lungo il tipo, che precede il file.`,
+      );
+    } else if (/\/[0-9a-f]{64}\./.test(item.src || '')) out.push(`Impronta SHA-256 del file: ${/\/([0-9a-f]{64})\./.exec(item.src)[1]}`);
+    if (info) out.push(`Contenuto visto: ${info.type}, ${info.size} byte, impronta SHA-256 ${info.hash}`);
+    out.push('Chi l\'ha inviato può cancellarlo, e il sito può toglierlo in qualsiasi momento.', '');
+    if (!buffer.isQuery()) {
+      out.push(`ULTIMI MESSAGGI DEL CANALE ${buffer.name}`, '-----------------------------');
+      for (const m of buffer.getMessages().slice(-50)) if (m.nick && ['privmsg', 'action'].includes(m.type)) out.push(`[${when(Number(m.time))}] <${m.nick}> ${m.message}`);
+      out.push('');
+    } else out.push(BK.page.transcriptOf(n, nick, who, 'export'), '');
+    out.push(whois, '');
+    return out.join('\n');
+  }
+
+  // ctx: { message, buffer, item, info, hide() }
+  BK.report = (ctx) => {
+    if (ctx.hide) ctx.hide();
+    const nick = ctx.message.nick;
+    const d = dialog('Segnala ' + nick);
+    const body = el('div');
+    d.card.append(body);
+    body.append(el('p', '', 'Il file non viene salvato. Che cosa mostra?'));
+    for (const [id, name] of KINDS) body.append(button('bk-plain', name, () => step(id, name)));
+
+    async function step(id, name) {
+      body.textContent = '';
+      body.append(el('p', 'bk-info', 'Raccolgo nick, WHOIS, data e testo della chat\u2026'));
+      let text;
+      try {
+        text = await build(ctx, name);
+      } catch (e) {
+        body.textContent = '';
+        body.append(el('p', 'bk-bad', 'Non riesco a preparare la segnalazione: ' + e.message + '.'), button('bk-go', 'Riprova', () => step(id, name)));
+        return;
+      }
+      const t = new Date();
+      const p = (x) => String(x).padStart(2, '0');
+      const file = `segnalazione_${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}_${p(t.getHours())}-${p(t.getMinutes())}_${nick.replace(/[^\w-]/g, '_')}.txt`;
+      const blob = new Blob(['\ufeff' + text], { type: 'text/plain' });
+      body.textContent = '';
+      const save = button('bk-go', 'Salva la segnalazione', async () => {
+        if (await BK.saveBlob(blob, file) !== false) save.textContent = 'Salvata. Salva di nuovo';
+      });
+      const steps = el('ol', 'bk-list');
+      const one = el('li');
+      one.append('Salva il testo qui sopra. Non contiene il file.');
+      const two = el('li');
+      two.append('Fai subito la segnalazione alla ', link('https://www.commissariatodips.it/segnalazioni/index.html', 'Polizia Postale'), ': chi ha inviato il file può ancora cancellarlo.');
+      const three = el('li');
+      three.append(id === 'minacce' ? 'Se c\'è un pericolo immediato chiama il 112.' : 'Non inoltrare il file a nessuno e non farne copie, nemmeno per mostrarlo.');
+      steps.append(one, two, three);
+      if (id === 'minori') {
+        const li = el('li');
+        li.append('Se un minore è in pericolo adesso chiama il 112.');
+        steps.append(li);
+      }
+      body.append(save, steps);
+      if (!BK.isBlocked(nick)) {
+        const block = button('bk-plain', 'Blocca ' + nick, async () => {
+          block.disabled = true;
+          await BK.page.blockTarget(ctx.buffer.getNetwork(), nick, { kind: 'molestia', reason: 'contenuto illegale segnalato' });
+          block.textContent = nick + ': richiesta di blocco inviata';
+        });
+        body.append(block);
+      }
+      save.focus();
+    }
+  };
+});

@@ -1,0 +1,242 @@
+// Better KiwiIrc web - foto e audio a tempo: una visualizzazione, 10 secondi, 1 minuto.
+// Il file viene cifrato qui prima di partire (AES-GCM). La chiave sta solo nel link, dopo il #,
+// e non arriva mai al sito che ospita il file. Dallo stesso segreto nasce il permesso di cancellarlo,
+// cosi' lo cancella chi lo apre, anche se chi l'ha mandato e' uscito.
+// Usato dalla chat (media.js) e dalla pagina v/ per chi ha un altro programma.
+(function () {
+  'use strict';
+  const HOST = 'nostr.download'; // l'unico provato che accetta file cifrati (gli altri li rifiutano)
+  const VIEW = 'https://betterkiwiirc.github.io/betterkiwiirc/v/';
+  const STORE = 'bk:once_v1';
+  const LOOK = 5 * 60; // "una visualizzazione" lasciata aperta si chiude da sola
+  const DECIDE = 2 * 60; // tempo per tenere o segnalare dopo la scadenza
+  const LIFE = {
+    u: { secs: 0, image: 'a una visualizzazione', audio: 'a un ascolto' },
+    s: { secs: 10, image: 'da 10 secondi' },
+    m: { secs: 60, image: 'da 1 minuto' },
+  };
+  const WARN = 'Una visualizzazione non vuol dire senza traccia. Chi riceve può salvare o segnalare ciò che mandi, per tutelarsi. Rispondi di ciò che invii, anche in anonimato.';
+
+  const hex = (u) => Array.from(new Uint8Array(u), (b) => b.toString(16).padStart(2, '0')).join('');
+  const bytes = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
+  const text = (s) => new TextEncoder().encode(s);
+  const sha = async (data) => hex(await crypto.subtle.digest('SHA-256', data));
+
+  // permesso firmato, come chiedono i server Blossom
+  async function permit(what, hash, key) {
+    const { schnorr } = await import(new URL('bk/lib/secp256k1.js', document.baseURI).href);
+    const pubkey = hex(schnorr.getPublicKey(bytes(key)));
+    const at = Math.floor(Date.now() / 1000) - 30; // orologi un po' avanti
+    const tags = [['t', what], ['x', hash], ['expiration', String(at + 900)]];
+    const id = await sha(text(JSON.stringify([0, pubkey, at, 24242, tags, 'file'])));
+    const sig = hex(await schnorr.signAsync(bytes(id), bytes(key)));
+    return 'Nostr ' + btoa(JSON.stringify({ id, pubkey, created_at: at, kind: 24242, tags, content: 'file', sig }));
+  }
+
+  // ---------------------------------------------------------------- cifra e link
+  const aes = async (secret, use) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', text('bk-chiave:' + secret)), 'AES-GCM', false, [use]);
+  const killKey = (secret) => sha(text('bk-cancella:' + secret));
+  const IV = new Uint8Array(12); // ogni file ha la sua chiave, mai riusata
+  async function seal(blob, kind, life) {
+    const secret = hex(crypto.getRandomValues(new Uint8Array(16)));
+    const type = text((blob.type || '').split(';')[0].slice(0, 100));
+    const plain = new Uint8Array(await new Blob([new Uint8Array([type.length]), type, blob]).arrayBuffer());
+    const body = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: IV }, await aes(secret, 'encrypt'), plain);
+    const hash = await sha(body);
+    return { host: HOST, hash, key: await killKey(secret), body: new Blob([body], { type: 'application/octet-stream' }), url: `${VIEW}#${kind === 'audio' ? 'a' : 'i'}${life}.${hash}.${secret}` };
+  }
+  function parse(url) {
+    let u;
+    try { u = new URL(url); } catch (e) { return null; }
+    if ((u.host !== new URL(VIEW).host && u.host !== location.host) || !u.pathname.endsWith('/v/')) return null;
+    const m = /^#([ia])([usm])\.([0-9a-f]{64})\.([0-9a-f]{32})$/.exec(u.hash);
+    return m ? { kind: m[1] === 'a' ? 'audio' : 'image', life: m[2], hash: m[3], secret: m[4], file: `https://${HOST}/${m[3]}`, url: u.href } : null;
+  }
+  const name = (it) => (it.kind === 'audio' ? 'Audio ' : 'Foto ') + (LIFE[it.life][it.kind] || LIFE.u[it.kind]);
+
+  // ---------------------------------------------------------------- che fine ha fatto ogni file (solo su questo dispositivo)
+  let mem = null;
+  const watchers = new Set();
+  function book() {
+    if (mem) return mem;
+    try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; }
+  }
+  function mark(it, state, del) {
+    const b = book();
+    b[it.hash] = { s: state, t: Date.now() };
+    if (del) b[it.hash].del = it.secret; // finche' il sito non conferma la cancellazione
+    const rows = Object.entries(b).sort((x, y) => y[1].t - x[1].t).slice(0, 400);
+    const cut = Object.fromEntries(rows);
+    try { localStorage.setItem(STORE, JSON.stringify(cut)); } catch (e) { mem = cut; }
+    watchers.forEach((f) => f(it.hash, state));
+  }
+  const stateOf = (it) => (book()[it.hash] || {}).s || '';
+
+  // ---------------------------------------------------------------- lettura e cancellazione
+  async function fetchFile(it) {
+    let r;
+    try {
+      r = await fetch(it.file, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+    } catch (e) { throw new Error('il sito non è raggiungibile, riprova'); }
+    if (r.status === 404 || r.status === 410) throw new Error('non c\'è più: è già stata aperta, cancellata o è scaduta');
+    if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
+    const body = await r.arrayBuffer();
+    if (await sha(body) !== it.hash) throw new Error('il file è rovinato');
+    let plain;
+    try {
+      plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: IV }, await aes(it.secret, 'decrypt'), body));
+    } catch (e) { throw new Error('il link non è completo'); }
+    const type = new TextDecoder().decode(plain.subarray(1, 1 + plain[0]));
+    const good = it.kind === 'audio' ? /^audio\/[\w.+-]+$/ : /^image\/(?:jpeg|png|webp|gif|avif)$/;
+    if (!good.test(type)) throw new Error('il contenuto non è quello annunciato');
+    const data = plain.slice(1 + plain[0]);
+    return { blob: new Blob([data], { type }), hash: await sha(data) };
+  }
+  const wipe = (it, auth) => fetch(it.file, { method: 'DELETE', headers: { Authorization: auth }, credentials: 'omit', keepalive: true });
+  // 'ok' = cancellato adesso, 'gone' = non c'era gia' piu'
+  async function remove(it, auth) {
+    const r = await wipe(it, auth || await permit('delete', it.hash, await killKey(it.secret)));
+    if (r.status === 404) return 'gone';
+    if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
+    return 'ok';
+  }
+  async function erase(it, auth) {
+    try {
+      await remove(it, auth);
+      const b = book()[it.hash];
+      if (b && b.del) mark(it, b.s);
+    } catch (e) { /* ci riprova retry() */ }
+  }
+  let current = null;
+  function retry() {
+    for (const [hash, r] of Object.entries(book())) {
+      if (!r.del || (current && current.hash === hash) || Date.now() - r.t < (LOOK + DECIDE + 30) * 1000) continue;
+      erase({ hash, secret: r.del, file: `https://${HOST}/${hash}` });
+    }
+  }
+  setTimeout(retry, 6000);
+  setInterval(retry, 5 * 60000);
+
+  // ---------------------------------------------------------------- apertura
+  const el = (tag, cls, t) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (t !== undefined) e.textContent = t;
+    return e;
+  };
+  const btn = (cls, t, run) => { const b = el('button', cls, t); b.type = 'button'; b.onclick = run; return b; };
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  // opts: { save(blob, nome) -> false se annullato, report(dati), check(blob) -> motivo per non mostrarlo }
+  async function open(it, opts) {
+    if (current) throw new Error('chiudi prima quella aperta');
+    if (stateOf(it)) throw new Error('l\'hai già aperta');
+    current = it;
+    let got;
+    let auth;
+    try {
+      got = await fetchFile(it);
+      const no = opts.check && await opts.check(got.blob);
+      if (no) throw new Error(no);
+      auth = await permit('delete', it.hash, await killKey(it.secret));
+    } catch (e) {
+      current = null;
+      throw e;
+    }
+    mark(it, 'aperta', true);
+    const local = URL.createObjectURL(got.blob);
+    const ext = { 'image/jpeg': 'jpg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a' }[got.blob.type] || got.blob.type.split('/')[1];
+    const fileName = (it.kind === 'audio' ? 'audio-' : 'foto-') + new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-') + '.' + ext;
+    const back = document.activeElement;
+    const box = el('div');
+    box.id = 'bk-once';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', name(it));
+    const time = el('span', 'bk-once-time');
+    const head = el('header');
+    head.append(el('b', '', name(it)), time);
+    const stage = el('div', 'bk-once-stage');
+    const row = el('div', 'bk-once-row');
+    const note = el('p', '', 'Tienila solo se ti serve per tutelarti. Se mostra abusi su minori, sesso con animali o altro materiale illegale non tenerla: tocca Segnala.');
+    let over = false; // non si vede piu', si puo' ancora decidere
+    let end = Infinity;
+    let timer = null;
+    let audio = null;
+    const hide = (why) => {
+      over = true;
+      if (audio) audio.pause();
+      stage.textContent = '';
+      stage.append(el('p', 'bk-once-over', why));
+      end = Date.now() + DECIDE * 1000;
+    };
+    const away = () => { if (stateOf(it) === 'aperta') wipe(it, auth).catch(() => {}); };
+    function finish(state) {
+      clearInterval(timer);
+      removeEventListener('pagehide', away);
+      document.removeEventListener('keydown', esc);
+      if (audio) audio.pause();
+      box.remove();
+      URL.revokeObjectURL(local);
+      current = null;
+      const info = { hash: got.hash, size: got.blob.size, type: got.blob.type };
+      got = null;
+      if (state === 'segnalata') {
+        mark(it, state); // il file resta sul sito: puo' servire a chi indaga
+        opts.report(info);
+      } else {
+        mark(it, state, true);
+        erase(it, auth);
+      }
+      if (back && back.focus) back.focus();
+    }
+    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); finish('scartata'); } };
+    const keep = btn('bk-once-keep', 'Tieni', async () => {
+      keep.disabled = true;
+      let ok = false;
+      try { ok = await opts.save(got.blob, fileName); } catch (e) { note.textContent = 'Non riesco a salvarla: ' + e.message + '.'; }
+      keep.disabled = false;
+      if (ok !== false && got) finish('tenuta');
+    });
+    const drop = btn('bk-once-drop', 'Scarta', () => finish('scartata'));
+    row.append(keep, drop, btn('bk-once-report', 'Segnala', () => finish('segnalata')));
+    if (it.kind === 'image') {
+      const img = el('img');
+      img.alt = 'Foto ricevuta';
+      img.draggable = false;
+      img.onload = () => { if (!over) end = Date.now() + (LIFE[it.life].secs || LOOK) * 1000; };
+      img.onerror = () => { if (!over) hide('Il browser non riesce a mostrare questa foto.'); };
+      img.src = local;
+      stage.append(img);
+    } else {
+      end = Date.now() + LOOK * 1000;
+      audio = new Audio(local);
+      const bar = el('progress');
+      bar.max = 1;
+      bar.value = 0;
+      const play = btn('bk-once-play', 'Ascolta', () => { if (audio.paused) audio.play().catch(() => hide('Il browser non riesce a leggere questo audio.')); else audio.pause(); });
+      audio.onplay = () => { play.textContent = 'Pausa'; };
+      audio.onpause = () => { play.textContent = 'Continua'; };
+      audio.ontimeupdate = () => { if (audio.duration > 0) bar.value = audio.currentTime / audio.duration; };
+      audio.onended = () => hide('Ascolto finito.');
+      stage.append(play, bar);
+    }
+    timer = setInterval(() => {
+      const left = (end - Date.now()) / 1000;
+      time.textContent = !Number.isFinite(left) ? '' : (over ? 'decidi entro ' : '') + clock(Math.max(0, Math.ceil(left)));
+      if (left > 0) return;
+      if (over) finish('scartata');
+      else hide('Tempo scaduto: non si può più vedere.');
+    }, 200);
+    box.append(head, stage, note, row);
+    addEventListener('pagehide', away);
+    document.addEventListener('keydown', esc);
+    document.body.append(box);
+    drop.focus();
+  }
+
+  window.BKOnce = {
+    HOST, LIFE, WARN, sha, hex, bytes, permit, seal, parse, name, stateOf, mark, open, remove,
+    watch(f) { watchers.add(f); return () => watchers.delete(f); },
+    busy: () => !!current,
+  };
+})();

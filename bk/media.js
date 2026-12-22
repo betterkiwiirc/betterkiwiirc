@@ -2,7 +2,7 @@
 // Caricamento: server Blossom gratuiti (protocollo aperto, https://github.com/hzrd149/blossom).
 // Non vogliono un account: ogni invio e' firmato con una chiave usa e getta, che poi serve a cancellarlo.
 // In chat i file si aprono sul posto: lettore audio, foto, video, scarica.
-/* global kiwi, BK, KBLC */
+/* global kiwi, BK, KBLC, BKOnce */
 kiwi.plugin('better-kiwi-media', (kiwi) => {
   'use strict';
   const state = kiwi.state;
@@ -15,18 +15,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   const lib = (f) => import(new URL('bk/lib/' + f, document.baseURI).href);
 
   // ================================================================ caricamento e cancellazione
-  const hex = (u) => Array.from(new Uint8Array(u), (b) => b.toString(16).padStart(2, '0')).join('');
-  const bytes = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
-  const sha = async (data) => hex(await crypto.subtle.digest('SHA-256', data));
-  async function permit(what, hash, key) {
-    const { schnorr } = await lib('secp256k1.js');
-    const pubkey = hex(schnorr.getPublicKey(bytes(key)));
-    const at = Math.floor(Date.now() / 1000) - 30; // orologi un po' avanti
-    const tags = [['t', what], ['x', hash], ['expiration', String(at + 900)]];
-    const id = await sha(new TextEncoder().encode(JSON.stringify([0, pubkey, at, 24242, tags, 'file'])));
-    const sig = hex(await schnorr.signAsync(bytes(id), bytes(key)));
-    return 'Nostr ' + btoa(JSON.stringify({ id, pubkey, created_at: at, kind: 24242, tags, content: 'file', sig }));
-  }
+  const { sha, hex, permit } = BKOnce;
   function put(host, blob, type, auth, onProgress) {
     return new Promise((done, fail) => {
       const x = new XMLHttpRequest();
@@ -61,6 +50,18 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     }
     throw last;
   }
+  // foto o audio a tempo, cifrati (vedi once.js). Se nessuno li apre, dopo un giorno li cancella chi li ha mandati.
+  async function once(blob, { kind, life, onProgress }) {
+    const f = await BKOnce.seal(blob, kind, life);
+    if (f.body.size > MAX) throw new Error('il file supera i 20 MB');
+    try {
+      await put(f.host, f.body, f.body.type, await permit('upload', f.hash, f.key), onProgress);
+    } catch (e) {
+      throw new Error(e.message + '. Per ora le durate brevi non sono disponibili: riprova o scegli una durata in ore');
+    }
+    BK.write(SENT, sent().concat({ host: f.host, hash: f.hash, key: f.key, expires: Date.now() + 24 * HOUR }).slice(-300));
+    return { url: f.url, expires: 1 }; // non si riusa: ogni invio ha il suo file
+  }
   let cleaning = false;
   async function clean(everything) {
     if (cleaning) return;
@@ -85,7 +86,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   }
   setTimeout(clean, 8000);
   setInterval(clean, 5 * 60000);
-  BK.host = { upload, clean, count: () => sent().length, hosts: HOSTS };
+  BK.host = { upload, once, clean, count: () => sent().length, hosts: HOSTS };
 
   // Il microfono registra in formati diversi da browser a browser: l'MP3 si sente ovunque.
   async function toMp3(blob) {
@@ -122,6 +123,8 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     let u;
     try { u = new URL(url); } catch (e) { return null; }
     if (u.protocol !== 'https:' || u.pathname.length < 2) return null;
+    const o = BKOnce.parse(u.href);
+    if (o) return { kind: 'once', url: u.href, once: o };
     const host = u.hostname.toLowerCase();
     if (CALLS.test(host)) return { kind: 'call', url: u.href };
     if (CHATS.test(host)) return { kind: 'chat', url: u.href, app: host === 't.me' ? 'Telegram' : 'Teams' };
@@ -135,7 +138,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     const kind = { immagine: 'image', audio: 'audio', video: 'video' }[cat] || 'file';
     return { kind, url: m ? m.viewer : u.href, src, ext, name: m ? m.name : '', read: !m };
   }
-  const BARE = /(^|[\s(])((?:filebin\.net|(?:www\.)?sylaps\.com|meet\.ffmuc\.net|t\.me|teams\.live\.com|teams\.microsoft\.com|(?:i\.)?ibb\.co|i\.postimg\.cc|nostr\.download|blossom\.primal\.net|24242\.io)\/[^\s<>"']+)/i;
+  const BARE = /(^|[\s(])((?:betterkiwiirc\.github\.io\/betterkiwiirc\/v|filebin\.net|(?:www\.)?sylaps\.com|meet\.ffmuc\.net|t\.me|teams\.live\.com|teams\.microsoft\.com|(?:i\.)?ibb\.co|i\.postimg\.cc|nostr\.download|blossom\.primal\.net|24242\.io)\/[^\s<>"']+)/i;
   const LINK = /https:\/\/[^\s<>"']+/i;
   function firstLink(text) {
     const m = LINK.exec(text);
@@ -157,7 +160,11 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       i += 1;
     }
     if (!ev.message.bodyTemplate) return;
-    for (const b of ev.blocks) if (b.type === 'url' && b.meta && what(b.meta.url)) b.content = 'apri';
+    for (const b of ev.blocks) {
+      const w = b.type === 'url' && b.meta ? what(b.meta.url) : null;
+      if (w && w.kind === 'once') Object.assign(b, { type: 'text', content: '', containsContent: false, meta: {} }); // si apre solo dal pulsante
+      else if (w) b.content = 'apri';
+    }
   });
 
   // ================================================================ lettura dei file
@@ -238,11 +245,59 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     },
   };
 
+  // foto o audio a tempo
+  const Once = {
+    props: ['item', 'own'],
+    template: `<div class="bk-once-card">
+      <template v-if="own">
+        <span class="bk-gone">{{ state === 'ritirata' ? 'Cancellata: non si può più aprire' : note || 'Mandata' }}</span>
+        <button v-if="state !== 'ritirata' && !over" type="button" class="bk-link" :disabled="busy" @click="undo">{{ busy ? 'Cancello…' : 'Cancella ora' }}</button></template>
+      <template v-else>
+        <button v-if="!state && !over" type="button" class="bk-pill" :disabled="busy" @click="open"><i class="fa" :class="item.once.kind === 'audio' ? 'fa-volume-up' : 'fa-eye'" aria-hidden="true"></i> {{ busy ? 'Carico…' : item.once.kind === 'audio' ? 'Ascolta' : 'Apri la foto' }}</button>
+        <span v-else-if="state" class="bk-gone">{{ said }}</span>
+        <small v-if="note" class="bk-gone">{{ note }}</small></template></div>`,
+    data() { return { state: BKOnce.stateOf(this.item.once), busy: false, note: '', over: false }; },
+    computed: {
+      said() { return { tenuta: 'Aperta e tenuta', segnalata: 'Segnalata', scartata: 'Aperta e scartata' }[this.state] || 'Già aperta'; },
+    },
+    created() { this.off = BKOnce.watch((hash, s) => { if (hash === this.item.once.hash) this.state = s; }); },
+    beforeDestroy() { this.off(); },
+    methods: {
+      async open() {
+        this.busy = true;
+        this.note = '';
+        try {
+          await BKOnce.open(this.item.once, {
+            save: BK.saveBlob,
+            report: (info) => this.$emit('report', info),
+            check: async (blob) => (noGif().includes('gif') && await isGif(blob) ? 'gif non mostrata' : ''),
+          });
+        } catch (e) {
+          this.note = e.message;
+          this.over = /^non c'è più/.test(e.message);
+        }
+        this.busy = false;
+      },
+      async undo() {
+        this.busy = true;
+        try {
+          if (await BKOnce.remove(this.item.once) === 'ok') BKOnce.mark(this.item.once, 'ritirata');
+          else { this.note = 'Già aperta o scaduta: sul sito non c\'è più'; this.over = true; }
+        } catch (e) {
+          this.note = 'Non cancellata: sito non raggiungibile, riprova';
+        }
+        this.busy = false;
+      },
+    },
+  };
+
   const Card = {
-    components: { Player },
-    props: ['item', 'auto', 'label', 'secs'],
+    components: { Player, Once },
+    props: ['item', 'auto', 'label', 'secs', 'own', 'message', 'buffer'],
     template: `<div class="bk-media">
-      <player v-if="item.kind === 'audio'" :item="item" :secs="secs"/>
+      <small v-if="gone" class="bk-gone">{{ gone }}</small>
+      <once v-else-if="item.kind === 'once'" :item="item" :own="own" @report="report"/>
+      <player v-else-if="item.kind === 'audio'" :item="item" :secs="secs"/>
       <template v-else-if="item.kind === 'image'">
         <button v-if="img" type="button" class="bk-thumb" aria-label="Ingrandisci la foto" @click="big"><img :src="img" alt="Foto" @load="fit" @error="error = 'foto non più disponibile'; img = ''"></button>
         <button v-else-if="!error" type="button" class="bk-pill" :disabled="busy" @click="show"><i class="fa fa-picture-o" aria-hidden="true"></i> {{ busy ? 'Carico…' : 'Mostra la foto' }}</button>
@@ -253,14 +308,29 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       </template>
       <button v-else-if="item.kind === 'file'" type="button" class="bk-pill" :disabled="busy" @click="save"><i class="fa fa-download" aria-hidden="true"></i> {{ busy ? 'Scarico…' : 'Scarica' + (item.ext ? ' .' + item.ext : '') }}</button>
       <a v-else class="bk-pill" :href="item.url" target="_blank" rel="noopener noreferrer"><i class="fa" :class="icon" aria-hidden="true"></i> {{ text }}</a>
-      <small v-if="error" class="bk-gone">{{ error }}</small></div>`,
-    data: () => ({ img: '', busy: false, error: '' }),
+      <small v-if="error" class="bk-gone">{{ error }}</small>
+      <div v-if="!own && !gone && file_" class="bk-acts">
+        <button v-if="item.kind !== 'once' && item.kind !== 'file' && !error" type="button" class="bk-link" @click="save">Tieni</button>
+        <button v-if="item.kind !== 'once'" type="button" class="bk-link" @click="drop('Scartata')">Scarta</button>
+        <button type="button" class="bk-link" @click="report()">Segnala</button></div></div>`,
+    data: () => ({ img: '', busy: false, error: '', gone: '' }),
     computed: {
+      file_() { return ['once', 'image', 'audio', 'video', 'file', 'page'].includes(this.item.kind); },
       icon() { return { call: 'fa-video-camera', chat: 'fa-comments', page: 'fa-picture-o' }[this.item.kind]; },
       text() { return { call: 'Entra nella videochiamata', chat: 'Continua su ' + this.item.app, page: 'Apri la foto su ImgBB' }[this.item.kind]; },
     },
     created() { if (this.auto && this.item.kind === 'image') this.show(); },
     methods: {
+      drop(why) { // via dallo schermo e dalla memoria di questa pagina
+        this.img = '';
+        this.gone = why;
+        const old = cache.get(this.item.src);
+        cache.delete(this.item.src);
+        if (old) old.then((o) => URL.revokeObjectURL(o.local), () => {});
+      },
+      report(info) {
+        BK.report({ message: this.message, buffer: this.buffer, item: this.item, info, hide: () => { if (this.item.kind !== 'once') this.drop('Segnalata'); else if (!info) BKOnce.mark(this.item.once, 'segnalata'); } });
+      },
       async show() {
         if (!this.item.read) { this.img = this.item.src; return; }
         this.busy = true;
@@ -299,8 +369,8 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
 
   const Body = kiwi.Vue.extend({
     components: { Card },
-    props: ['buffer', 'message', 'idx', 'ml', 'item', 'auto', 'label', 'secs'],
-    template: '<div><span v-html="ml.formatMessage(message)"></span><card :item="item" :auto="auto" :label="label" :secs="secs"/></div>',
+    props: ['buffer', 'message', 'idx', 'ml', 'item', 'auto', 'label', 'secs', 'own'],
+    template: '<div><span v-html="ml.formatMessage(message)"></span><card :item="item" :auto="auto" :label="label" :secs="secs" :own="own" :message="message" :buffer="buffer"/></div>',
   });
   kiwi.on('message.new', (ev) => {
     const m = ev && ev.message;
@@ -315,6 +385,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     const label = /^File (.{1,80}?) \(/.exec(m.message);
     m.bodyTemplateProps = {
       item,
+      own: !!own,
       auto: own || (b.isQuery() && !BK.isBlocked(m.nick)), // nei canali si apre solo se la tocchi
       label: label ? label[1] : '',
       secs: time ? Number(time[1]) * 60 + Number(time[2]) : 0,
