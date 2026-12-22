@@ -202,6 +202,22 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     }
     return cache.get(src);
   }
+  // Le pagine ibb.co non si leggono da un altro sito. Microlink (gratuito, senza chiave) dice qual e' la foto;
+  // la foto poi arriva da ImgBB. Poche richieste al giorno per connessione: solo quando si tocca il pulsante.
+  async function photoOf(page) {
+    const key = 'bk:ibb:' + page;
+    let src = null;
+    try { src = sessionStorage.getItem(key); } catch (e) { /* niente memoria */ }
+    if (!src) {
+      const r = await fetch('https://api.microlink.io/?filter=image&url=' + encodeURIComponent(page), { credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (r.status === 429) throw new Error('anteprime finite per oggi: aprila su ImgBB');
+      const j = await r.json().catch(() => null);
+      src = (j && j.data && j.data.image && j.data.image.url) || '';
+      if (!r.ok || !/^https:\/\/i\.ibb\.co\/[^\s"'<>]+$/.test(src)) throw new Error('foto non trovata: forse è scaduta');
+      try { sessionStorage.setItem(key, src); } catch (e) { /* niente memoria */ }
+    }
+    return what(src);
+  }
   const why = (e) => (e instanceof TypeError ? 'sito non raggiungibile' : e.message);
   const noGif = () => KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).blockExts;
   async function isGif(blob) {
@@ -314,10 +330,12 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   };
 
   const Card = {
+    name: 'card',
     components: { Player, Once },
     props: ['item', 'auto', 'label', 'secs', 'own', 'message', 'buffer'],
     template: `<div class="bk-media">
       <small v-if="gone" class="bk-gone">{{ gone }}</small>
+      <card v-else-if="got" :item="got" :auto="true" :label="label" :own="own" :message="message" :buffer="buffer"/>
       <once v-else-if="item.kind === 'once'" :item="item" :own="own" @report="report"/>
       <player v-else-if="item.kind === 'audio'" :item="item" :secs="secs"/>
       <template v-else-if="item.kind === 'image'">
@@ -329,20 +347,29 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         <button v-else-if="!error" type="button" class="bk-pill" :disabled="busy" @click="show"><i class="fa fa-play" aria-hidden="true"></i> {{ busy ? 'Carico…' : 'Guarda il video' }}</button>
       </template>
       <button v-else-if="item.kind === 'file'" type="button" class="bk-pill" :disabled="busy" @click="save"><i class="fa fa-download" aria-hidden="true"></i> {{ busy ? 'Scarico…' : 'Scarica' + (item.ext ? ' .' + item.ext : '') }}</button>
+      <template v-else-if="item.kind === 'page'">
+        <button type="button" class="bk-pill" :disabled="busy" @click="find"><i class="fa fa-picture-o" aria-hidden="true"></i> {{ busy ? 'Cerco la foto…' : 'Mostra la foto' }}</button>
+        <a class="bk-link" :href="item.url" target="_blank" rel="noopener noreferrer">Apri su ImgBB</a></template>
       <a v-else class="bk-pill" :href="item.url" target="_blank" rel="noopener noreferrer"><i class="fa" :class="icon" aria-hidden="true"></i> {{ text }}</a>
       <small v-if="error" class="bk-gone">{{ error }}</small>
-      <div v-if="!own && !gone && file_" class="bk-acts">
+      <div v-if="!own && !gone && !got && file_" class="bk-acts">
         <button v-if="!['once', 'file', 'page'].includes(item.kind) && !error" type="button" class="bk-link" @click="save">Tieni</button>
         <button v-if="item.kind !== 'once'" type="button" class="bk-link" @click="drop('Scartata')">Scarta</button>
         <button type="button" class="bk-link" @click="report()">Segnala</button></div></div>`,
-    data: () => ({ img: '', busy: false, error: '', gone: '' }),
+    data: () => ({ img: '', busy: false, error: '', gone: '', got: null }),
     computed: {
       file_() { return ['once', 'image', 'audio', 'video', 'file', 'page'].includes(this.item.kind); },
-      icon() { return { call: 'fa-video-camera', chat: 'fa-comments', page: 'fa-picture-o' }[this.item.kind]; },
-      text() { return { call: 'Entra nella videochiamata', chat: 'Continua su ' + this.item.app, page: 'Apri la foto su ImgBB' }[this.item.kind]; },
+      icon() { return { call: 'fa-video-camera', chat: 'fa-comments' }[this.item.kind]; },
+      text() { return { call: 'Entra nella videochiamata', chat: 'Continua su ' + this.item.app }[this.item.kind]; },
     },
     created() { if (this.auto && this.item.kind === 'image') this.show(); },
     methods: {
+      async find() {
+        this.busy = true;
+        this.error = '';
+        try { this.got = await photoOf(this.item.url); } catch (e) { this.error = why(e); }
+        this.busy = false;
+      },
       drop(why) { // via dallo schermo e dalla memoria di questa pagina
         this.img = '';
         this.gone = why;
