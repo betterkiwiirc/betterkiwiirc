@@ -35,6 +35,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   async function upload(blob, { ext, hours, onProgress }) {
     if (blob.size > MAX) throw new Error('il file supera i 20 MB');
     const type = (blob.type || 'application/octet-stream').split(';')[0];
+    await BK.linksOk();
     const hash = await sha(await blob.arrayBuffer());
     let last = null;
     for (const host of HOSTS) {
@@ -52,6 +53,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   }
   // foto o audio a tempo, cifrati (vedi once.js). Se nessuno li apre, dopo un giorno (o alla scadenza) li cancella chi li ha mandati.
   async function once(blob, { kind, life, hours, onProgress }) {
+    const links = BK.linksOk(); // intanto controllo se i link passano: serve a deliver()
     const f = await BKOnce.seal(blob, kind, life);
     if (f.body.size > MAX) throw new Error('il file supera i 20 MB');
     try {
@@ -61,6 +63,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     }
     const expires = Date.now() + (life === 'h' ? hours : 24) * HOUR;
     BK.write(SENT, sent().concat({ host: f.host, hash: f.hash, key: f.key, expires }).slice(-300));
+    await links;
     return { url: f.url, expires: life === 'h' ? expires : 1 }; // a tempo: ogni invio ha il suo file
   }
   let cleaning = false;

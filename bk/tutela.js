@@ -92,7 +92,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
   BK.life = life;
   BK.lifePicker = lifePicker;
   // dove finisce il file: detto prima di mandarlo
-  BK.lifeWhere = (what) => el('p', 'bk-hint', `Dove va: su ${BKOnce.HOST}, un sito gratuito esterno${what === 'file' ? '' : ', cifrato. Il link apre la nostra pagina, che lo mostra senza conservarne copie'}.`);
+  BK.lifeWhere = (what) => el('p', 'bk-hint', `Dove va: su ${BKOnce.HOST}, un sito gratuito esterno${what === 'file' ? '. Chi ha il link può scaricarlo' : `. Le durate brevi sono cifrate e si aprono da una nostra pagina, che non conserva copie. Con "${OPTIONS[what]().pop()[1]}" può vederlo chiunque abbia il link`}.`);
   BK.lifeWarn = () => el('p', 'bk-warn', BKOnce.WARN);
 
   // ================================================================ avviso prima del primo invio

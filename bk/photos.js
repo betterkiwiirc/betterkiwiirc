@@ -101,8 +101,11 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
       t.id = 'bk-toast';
       t.setAttribute('role', 'status');
       document.body.appendChild(t);
+      // si chiude toccando in qualunque altro punto; il tocco fa comunque il suo effetto
+      document.addEventListener('pointerdown', (e) => { if (!t.contains(e.target)) t.hidden = true; }, true);
     }
     t.textContent = text;
+    t.className = act ? 'bk-low' : ''; // con un pulsante sta in basso, per non coprire le chat aperte
     if (act) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -112,7 +115,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     }
     t.hidden = !text;
     clearTimeout(toastTimer);
-    if (!stay) toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
+    if (!stay) toastTimer = setTimeout(() => { t.hidden = true; }, act ? 3500 : 5000);
   }
 
   BK.toast = toast;
@@ -133,8 +136,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   BK.target = target;
 
   function deliver(b, url, before, what) {
-    // chi non e' registrato non puo' mandare link: senza https:// passa, e Better KiwiIrc lo riconosce lo stesso
-    const text = (before || '') + (BK.isKnown() ? url : url.replace(/^https:\/\//, ''));
+    // se il server respinge i link di chi non e' registrato, senza https:// passano e Better KiwiIrc li riconosce lo stesso
+    const text = (before || '') + (BK.isKnown() || (b.isQuery() && BK.linksNow()) ? url : url.replace(/^https:\/\//, ''));
     if (b.isQuery()) {
       b.say(text);
       return true;
@@ -174,8 +177,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     const onProgress = (n) => toast('Carico la foto\u2026 ' + n + '%', true);
     const { uploadHours } = KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS));
     if (life !== 'h') return BK.host.once(blob, { kind: 'image', life, onProgress });
-    // link corto; chi e' registrato manda invece quello diretto, che il Kiwi di SimosNap sa aprire
-    if (!BK.isKnown() && uploadHours) {
+    // se i link passano mando quello diretto, che il Kiwi di SimosNap sa aprire; altrimenti quello corto
+    if (uploadHours && !(await BK.linksOk())) {
       try { return await BK.host.once(blob, { kind: 'image', life, hours: uploadHours, onProgress }); } catch (e) { /* passo agli altri siti */ }
     }
     try {
@@ -239,6 +242,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     if (!b) return;
     closeBox(); // un tocco, un invio
     if (!(await BK.agree())) return;
+    await BK.linksOk();
     if (BK.life('photo', b) === 'h' && (!row.expires || row.expires - Date.now() > 10 * 60000) && (!row.info || BK.isKnown())) {
       const sent = row.info ? (BK.simos.say(b, { url: row.url, info: row.info }), true) : deliver(b, row.url, BKOnce.parse(row.url) ? 'Foto: ' : '');
       if (sent) toast('Foto rimandata a ' + b.name + '.');

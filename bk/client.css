@@ -164,6 +164,7 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 .bk-chip.news { border-color: #f2b632; }
 @media (max-width: 769px) { .bk-strip-box { display: block; } }
 @media (pointer: coarse), (max-width: 769px) { .kiwi-statebrowser-buffers[data-name="queries"] .kiwi-statebrowser-channel-leave { display: block !important; } }
+#bk-toast.bk-low { top: auto; bottom: calc(64px + env(safe-area-inset-bottom)); }
 #bk-toast button { margin-left: 12px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: #f2b632; color: #221c08; font: 600 14px system-ui, sans-serif; cursor: pointer; }
 
 /* ---- media.js ---- */

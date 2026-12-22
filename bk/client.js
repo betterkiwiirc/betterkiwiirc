@@ -118,6 +118,46 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   // ci pensa questa parte, una volta per connessione.
   let known = false; // il server ci ha riconosciuti (900 o modo +r)
   BK.isKnown = () => known;
+  // Kiwi rende cliccabile solo un indirizzo completo di https://, ma a chi non e' registrato il server
+  // potrebbe non lasciar passare i link, anche senza dirlo. Per saperlo ne mando uno a me: se torna, passano.
+  // Una prova per collegamento, prima del primo invio; in chat non si vede.
+  let links = null; // promessa della prova
+  let linksNow = false;
+  BK.linksNow = () => known || linksNow;
+  BK.linksOk = () => {
+    if (known) return Promise.resolve(true);
+    if (!net || net.state !== 'connected') return Promise.resolve(false);
+    if (!links) {
+      const mine = net.nick;
+      const text = 'https://betterkiwiirc.github.io/betterkiwiirc/ prova ' + Math.random().toString(36).slice(2);
+      const test = new Promise((resolve) => {
+        const no = ['404', '408', '477', '531', '936', '937'];
+        const done = (v) => {
+          clearTimeout(timer);
+          kiwi.off('irc.raw.PRIVMSG', back);
+          for (const c of no) kiwi.off('irc.raw.' + c, refused);
+          resolve(v);
+        };
+        const back = (cmd, ev, n) => {
+          if (n !== net || !ev.params || ev.params[1] !== text) return;
+          ev.handled = true;
+          done(true);
+        };
+        const refused = (cmd, ev, n) => {
+          if (n !== net || low((ev.params || [])[1]) !== low(mine)) return;
+          ev.handled = true;
+          done(false);
+        };
+        const timer = setTimeout(() => done(false), 3000);
+        kiwi.on('irc.raw.PRIVMSG', back);
+        for (const c of no) kiwi.on('irc.raw.' + c, refused);
+        net.ircClient.raw('PRIVMSG', mine, text);
+      });
+      links = test;
+      test.then((v) => { if (links === test) linksNow = v; });
+    }
+    return links;
+  };
   function setKnown(v) {
     known = v;
     if (BK.onKnown) BK.onKnown(v);
@@ -464,7 +504,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           net.ircClient.on('raw', (ev) => { if (ev && ev.from_server) lastLine = Date.now(); });
           net.ircClient.on('registered', () => { connectedAt = Date.now(); joining = 0; identifySoon(); });
           net.ircClient.on('close', onGivenUp);
-          net.ircClient.on('connecting', () => { setKnown(false); joining = Date.now(); });
+          net.ircClient.on('connecting', () => { links = null; linksNow = false; setKnown(false); joining = Date.now(); });
         }
         net.connection.nick = this.nick;
         net.password = this.password; // usata solo se il server offre SASL
