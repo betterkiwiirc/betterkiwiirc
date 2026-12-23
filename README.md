@@ -9,7 +9,7 @@ Dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.6.1
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.7.0
 
 <img src="immagini/computer-foto.png" width="820" alt="Una chat privata al computer, con una foto a una visualizzazione aperta e i pulsanti Tieni, Scarta e Segnala">
 
@@ -31,11 +31,14 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 **Protezione dalle molestie**
 - Blocchi che restano anche dopo una disconnessione, con avviso a chi viene bloccato.
 - Blocco automatico per le parole e i tipi di file che scegli.
+- Scheda utente che dice subito se il nick è registrato.
+- Controllo rapido di una foto sospetta con Google Lens o TinEye.
 - Esportazione della chat come prova e guida alla segnalazione alla Polizia Postale.
 
 **Comodità**
 - Chat private aperte sempre a portata di dito, con contatori solo per privati e menzioni.
 - Rientro in chat dopo una caduta della connessione.
+- Tris nelle chat private, con tempo e punteggio.
 - Avatar per chi ha il nick registrato.
 - Lista amici, videochiamate, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
 

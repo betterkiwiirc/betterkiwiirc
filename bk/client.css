@@ -128,7 +128,16 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 @media (max-width: 769px) { .bk-head span { display: none; } }
 
 /* impostazioni a schede affiancate */
-@media (min-width: 1000px) { .kiwi-appsettings .u-tabbed-content { columns: 2; column-gap: 24px; max-width: 900px; margin: 0 auto; padding: 8px 20px; } .kiwi-appsettings-block { break-inside: avoid; max-width: none; margin: 12px 0; } .kiwi-appsettings .u-tabbed-content > :only-child { column-span: all; max-width: 480px; margin: 12px auto; } }
+/* le caselle partono tutte dalla stessa riga; una scheda con una casella sola la usa per intero */
+.kiwi-appsettings .kiwi-appsettings-block { width: auto; max-width: none; margin: 0 0 20px; }
+.kiwi-appsettings .u-tabbed-content { box-sizing: border-box; width: 100%; max-width: 1240px; margin: 0 auto; padding: 16px; }
+@media (min-width: 900px) {
+  .kiwi-appsettings .u-tabbed-content { columns: 2; column-gap: 20px; padding: 20px; }
+  .kiwi-appsettings .kiwi-appsettings-block { break-inside: avoid; }
+  .kiwi-appsettings .u-tabbed-content > :only-child { column-span: all; }
+  .bk-look > .kiwi-appsettings-section { columns: 2; column-gap: 40px; }
+  .bk-look > .kiwi-appsettings-section > * { break-inside: avoid; }
+}
 .kiwi-appsettings-block { border: 1px solid rgba(128, 128, 128, .3); border-radius: 8px; }
 .bk-look .bk-line { display: flex; align-items: center; justify-content: space-between; margin: 10px 0; }
 .bk-look .bk-size button { border: 1px solid rgba(128, 128, 128, .5); margin-left: 4px; min-width: 44px; height: 36px; }
@@ -295,3 +304,66 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 /* avatar */
 .bk-ava { display: block; width: 200px; height: 200px; margin: 0 auto 12px; border-radius: 50%; background: #191b13; cursor: grab; touch-action: none; }
 .bk-ava:active { cursor: grabbing; }
+
+/* ---- userbox.js ---- */
+.kiwi-userbox .kiwi-userbox-basicinfo:not(.bk-user), .kiwi-userbox-ignoreuser, .kiwi-userbox > .kiwi-userbox-actions > .kiwi-userbox-action .fa-question-circle { display: none !important; }
+.bk-user { padding: 0 16px 8px; }
+.bk-reg { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(128, 128, 128, .5); line-height: 1.35; }
+.bk-reg i { font-size: 22px; line-height: 1.1; }
+.bk-reg b { display: block; font-size: 16px; }
+.bk-reg small { display: block; font-size: 13px; }
+.bk-reg.si { background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
+.bk-reg.no { background: #f1f1ef; border-color: #8a8a84; color: #2c2c29; }
+.bk-reg.altro { background: #ffe2a8; border-color: #b87800; color: #3a2700; }
+.bk-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; line-height: 1.35; }
+.bk-facts dt { font-weight: 700; }
+.bk-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.bk-facts .none { opacity: .7; font-style: italic; }
+.kiwi-userbox-whois .bk-facts { padding: 4px 0; }
+.kiwi-header-options { align-items: center; }
+.kiwi-header-option.bk-tag i { float: none; font-size: 14px; line-height: 1; }
+.kiwi-header-option.bk-tag i + span { margin: 0; }
+.bk-tag { align-self: center; box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; margin: 0 6px; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.bk-tag.si { background: #1b7a3d; color: #fff; }
+.bk-tag.no, .bk-tag.altro { border: 1px solid currentColor; }
+@media (max-width: 769px) { .bk-tag span { display: none; } .bk-tag { margin: 0 2px; padding: 5px 6px; } .bk-head.query { display: none !important; } }
+
+/* azioni in fila, tutte larghe uguali */
+.kiwi-userbox-plugin-actions { width: 100%; box-sizing: border-box; padding: 0 16px 8px !important; }
+.kiwi-userbox .kiwi-userbox-actions { display: block; }
+.kiwi-userbox > .kiwi-userbox-actions { padding: 12px 0 0; }
+.kiwi-userbox > .kiwi-userbox-actions > .kiwi-userbox-action { display: block; margin: 0 16px 8px; padding: 11px 8px; line-height: 1.2; }
+.bk-useracts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.kiwi-userbox .kiwi-userbox-actions .bk-useracts .kiwi-userbox-action { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; width: auto; max-width: none; min-height: 42px; margin: 0; padding: 6px 8px; line-height: 1.2; }
+.bk-useracts .bk-act-friend { grid-column: 1 / -1; }
+.kiwi-userbox-whois .bk-link { margin: 0; padding: 0; min-height: 0; font: inherit; }
+
+/* pagina delle foto e controllo foto */
+.bk-enter { display: block; box-sizing: border-box; min-height: 48px; margin-top: 10px; padding: 12px; border-radius: 8px; background: #f2b632; color: #221c08 !important; font: 600 16px/24px system-ui, sans-serif; text-align: center; text-decoration: none; }
+.bk-invite { margin-top: 20px; padding-top: 16px; border-top: 1px solid #5a5f45; }
+.bk-invite h2 { margin: 0 0 8px; font-size: 18px; }
+.bk-invite p { margin: 0 0 8px; }
+.bk-invite .bk-enter { margin-top: 16px; }
+.bk-invite ul { margin: 0; padding-left: 20px; }
+.bk-card:not(.bk-over) .bk-invite .bk-enter { background: transparent; border: 1px solid #f2b632; color: inherit !important; }
+
+/* ---- tris.js ---- */
+#bk-tris { position: fixed; z-index: 8800; right: 12px; bottom: calc(60px + env(safe-area-inset-bottom)); width: min(300px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 12px 12px; background: #2a2d20; color: #f1efe6; border: 1px solid #5a5f45; border-radius: 12px; font: 15px/1.4 system-ui, sans-serif; }
+#bk-tris header { display: flex; align-items: center; gap: 4px; }
+#bk-tris header b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bk-tris header button { width: 40px; height: 40px; border: 0; background: none; color: inherit; font-size: 20px; cursor: pointer; }
+#bk-tris p { margin: 6px 0; }
+.bk-score { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.bk-score b { font-size: 18px; }
+.bk-cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+.bk-cells button { aspect-ratio: 1; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: #191b13; color: #f1efe6; font: 700 44px/1 system-ui, sans-serif; cursor: pointer; }
+.bk-cells button:disabled { cursor: default; opacity: 1; }
+.bk-cells button.o { color: #f2c55c; }
+.bk-cells button.won { background: #4d5a2a; }
+.bk-cells button:not(:disabled):hover { background: #3a3f2b; }
+.bk-clock { height: 6px; border-radius: 3px; background: #191b13; overflow: hidden; }
+.bk-clock i { display: block; height: 100%; background: #f2b632; }
+#bk-tris .bk-plain { width: 100%; margin-top: 6px; }
+#bk-tris .bk-enter { width: 100%; border: 0; cursor: pointer; }
+#bk-tris :focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
+.bk-enter + .bk-list { margin-top: 14px; }

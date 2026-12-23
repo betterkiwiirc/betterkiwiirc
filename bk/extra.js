@@ -523,7 +523,8 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     methods: { go: openAccount },
   };
   kiwi.addUi('header_channel', Who);
-  kiwi.addUi('header_query', Who);
+  // nelle chat private da telefono lo spazio serve al resto: per registrarsi c'e' il menu a sinistra
+  kiwi.addUi('header_query', Object.assign({}, Who, { template: Who.template.replace('"bk-head"', '"bk-head query"') }));
   kiwi.addUi('header_channel', {
     template: '<div class="bk-head"><a title="Tutti i canali" aria-label="Tutti i canali" @click="go"><i class="fa fa-list" aria-hidden="true"></i></a></div>',
     methods: {

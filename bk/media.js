@@ -367,6 +367,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       <div v-if="!own && !gone && !got && file_" class="bk-acts">
         <button v-if="!['once', 'file', 'page'].includes(item.kind) && !error" type="button" class="bk-link" @click="save">Tieni</button>
         <button v-if="item.kind !== 'once'" type="button" class="bk-link" @click="drop('Scartata')">Scarta</button>
+        <button v-if="item.kind === 'image' && !item.once && !error" type="button" class="bk-link" @click="verify">Verifica</button>
         <button type="button" class="bk-link" @click="report()">Segnala</button></div></div>`,
     data: () => ({ img: '', busy: false, error: '', gone: '', got: null }),
     computed: {
@@ -389,6 +390,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         cache.delete(this.item.src);
         if (old) old.then((o) => URL.revokeObjectURL(o.local), () => {});
       },
+      verify() { BK.verify(this.item.src); },
       report(info) {
         BK.report({ message: this.message, buffer: this.buffer, item: this.item, info, hide: () => { if (this.item.kind !== 'once') this.drop('Segnalata'); else if (!info) BKOnce.mark(this.item.once, 'segnalata'); } });
       },

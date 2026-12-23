@@ -117,6 +117,30 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
     return asking;
   };
 
+  // ================================================================ foto vera o presa dal web?
+  // Solo ricerca della stessa immagine. Niente riconoscimento dei volti: darebbe nome e profili di una persona
+  // che in questa chat ha scelto l'anonimato. Le foto a tempo sono cifrate e un motore non puo' leggerle.
+  const ENGINES = [
+    ['Cerca con Google Lens', 'https://lens.google.com/uploadbyurl?url='],
+    ['Cerca con TinEye', 'https://tineye.com/search?url='],
+  ];
+  BK.verify = (url) => {
+    const d = dialog('Controlla questa foto');
+    d.card.append(el('p', '', 'Se la stessa foto è già su altri siti, forse non è di chi te l\'ha mandata.'));
+    for (const [name, base] of ENGINES) {
+      const a = link(base + encodeURIComponent(url), name);
+      a.className = 'bk-enter';
+      d.card.append(a);
+    }
+    const list = el('ul', 'bk-list');
+    list.append(
+      el('li', '', 'La foto viene letta dal sito che scegli. Non farlo con foto intime.'),
+      el('li', '', 'Se non trovi nulla non vuol dire che sia autentica: può essere ritagliata, privata o creata al computer.'),
+      el('li', '', 'La prova migliore è chiedere una foto con un gesto scelto da te, o una breve videochiamata.'),
+    );
+    d.card.append(list);
+  };
+
   // ================================================================ segnalazione
   const KINDS = [
     ['minori', 'Nudità o sesso con possibili minori'],

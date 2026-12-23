@@ -297,6 +297,7 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     return [a0, b0, c0, d0].map((n) => [0, 8, 16, 24].map((k) => ((n >>> k) & 255).toString(16).padStart(2, '0')).join('')).join('');
   }
   BK.md5 = md5;
+  BK.AVATARS = AVATARS;
   const photo = new Map(); // account -> Promise(indirizzo, o '' se non ha una foto)
   function findPhoto(account) {
     if (!photo.has(account)) {
@@ -402,19 +403,13 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
   });
 
   // ================================================================ blocchi
-  // "Ignora utente" di Kiwi nasconde soltanto, senza bloccare ne' avvisare: qui diventa un vero blocco.
-  document.addEventListener('click', (e) => {
-    const box = e.target.closest && e.target.closest('.kiwi-userbox-ignoreuser');
-    if (!box) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const root = box.closest('.kiwi-userbox');
-    const vm = root && root.__vue__;
-    const nick = vm && vm.user && vm.user.nick;
-    if (!nick) return;
-    if (BK.isBlocked(nick)) state.$emit('input.raw', '/sblocca ' + nick);
-    else if (window.confirm('Bloccare ' + nick + '? Riceverà il messaggio di avviso.')) state.$emit('input.raw', '/blocca ' + nick);
-  }, true);
+  // L'"Ignora" di Kiwi nasconde soltanto, senza bloccare ne' avvisare: nella scheda utente (userbox.js) c'e' questo.
+  BK.askBlock = (nick) => {
+    if (BK.isBlocked(nick)) { state.$emit('input.raw', '/sblocca ' + nick); return; }
+    const u = network() && state.getUser(network().id, nick);
+    const guest = u && !u.account ? '\n\nNon risulta registrato: il blocco vale per la sua connessione, ma potrebbe tornare da un\'altra con un nome diverso.' : '';
+    if (window.confirm('Bloccare ' + nick + '? Riceverà il messaggio di avviso.' + guest)) state.$emit('input.raw', '/blocca ' + nick);
+  };
 
   // L'avviso non da' conferma: se il server lo respinge lo dice con un codice. Lo aspetto e lo riferisco.
   const REFUSED = {

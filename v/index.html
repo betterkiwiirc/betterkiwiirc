@@ -12,13 +12,23 @@
 <meta property="og:image" content="https://betterkiwiirc.github.io/betterkiwiirc/bk/icons/icon-192.png">
 <title>Better KiwiIrc - file a tempo</title>
 <link rel="icon" type="image/png" href="bk/icons/icon-48.png">
-<link rel="stylesheet" href="bk/client.css?v=36eeeb12">
-<script src="bk/once.js?v=36eeeb12"></script>
+<link rel="stylesheet" href="bk/client.css?v=3fc42569">
+<script src="bk/once.js?v=3fc42569"></script>
 </head>
 <body>
 <div class="bk-start"><main class="bk-card" id="card">
   <header><img src="bk/icons/icon-192.png" alt="" width="72" height="72"><div><h1 id="title">File a tempo</h1><p>Mandato dalla chat SimosNap</p></div></header>
   <div id="body"><p>Per aprirlo serve JavaScript.</p></div>
+  <section id="invite" class="bk-invite">
+    <h2>Ti piacciono le foto che si cancellano da sole?</h2>
+    <p>Si mandano da Better KiwiIrc, una chat anonima e gratuita per conoscere gente nuova. Non serve registrarsi.</p>
+    <ul>
+      <li>Foto e audio a una visualizzazione o a tempo</li>
+      <li>Videochiamate e giochi nelle chat private</li>
+      <li>Decidi tu con chi parlare: blocchi chi disturba</li>
+    </ul>
+    <a class="bk-enter" href="./" target="_blank" rel="noopener">Entra in chat</a>
+  </section>
   <footer>Il file sta su nostr.download, cifrato. Questa pagina lo apre e non ne conserva copie.</footer>
 </main></div>
 <script>
@@ -72,13 +82,24 @@
       add('button', 'bk-plain', 'Segnala').onclick = () => report({ type: f.blob.type, size: f.blob.size, hash: f.hash });
     } catch (e) { wait.textContent = 'Non si apre: ' + e.message + '.'; }
   }
+  // a cose fatte resta l'invito, in evidenza
+  const over = () => { document.getElementById('card').classList.add('bk-over'); };
   function draw(message) {
     body.textContent = '';
-    if (!it) { add('p', 'bk-error', 'Il link non è completo: copialo per intero dalla chat.'); return; }
+    if (!it) { over(); add('p', 'bk-error', 'Il link non è completo: copialo per intero dalla chat.'); return; }
     document.getElementById('title').textContent = BKOnce.name(it);
     const state = BKOnce.stateOf(it);
+    if (message && message.includes(BKOnce.GONE)) {
+      over();
+      add('p', 'bk-info', 'Questo file si è già cancellato da solo: era a tempo.');
+      return;
+    }
     if (message) add('p', 'bk-error', message);
-    if (state) { add('p', 'bk-info', state === 'segnalata' ? 'L\'hai segnalato.' : 'L\'hai già aperto: ora non c\'è più.'); return; }
+    if (state) {
+      over();
+      add('p', 'bk-info', state === 'segnalata' ? 'L\'hai segnalato.' : state === 'tenuta' ? 'L\'hai tenuto. Dal sito è stato cancellato.' : (it.kind === 'audio' ? 'Ascoltato' : 'Visto') + ' e cancellato dal sito, come promesso.');
+      return;
+    }
     if (it.life === 'h') { again(); return; }
     add('p', '', 'Si apre una volta sola. Dopo viene cancellato dal sito.');
     const go = add('button', 'bk-go', it.kind === 'audio' ? 'Apri l\'audio' : 'Apri la foto');

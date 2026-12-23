@@ -1,0 +1,239 @@
+// Better KiwiIrc web - scheda utente: nick registrato o no, dati sempre completi, blocco e amici.
+// E avatar: chi non ha caricato una foto ha sempre la sua iniziale.
+/* global kiwi, BK, KBLC */
+kiwi.plugin('better-kiwi-scheda', (kiwi) => {
+  'use strict';
+  const state = kiwi.state;
+  const Vue = kiwi.Vue;
+  const conf = state.settings.betterKiwi || {};
+  const CHECK = conf.checknick || 'https://www.simosnap.org/rest/service.php/checknick/';
+  const FRESH = 60000; // un WHOIS vale un minuto: riaprire la scheda non ne manda un altro
+  const low = (s) => String(s || '').toLowerCase();
+  const isService = (nick) => /^(?:nick|chan|memo|bot|host|oper|stat|help|group)serv$/i.test(nick);
+  BK.isService = isService;
+
+  // ================================================================ registrato o no
+  const store = Vue.observable({ seen: {} }); // nick -> { at, ev, taken }; dentro un oggetto, cosi' Vue si accorge dei nick nuovi
+  const key = (n, nick) => n.id + '/' + low(nick);
+  const taken = new Map(); // nick -> Promise: qualcuno l'ha registrato?
+  function isTaken(nick) {
+    if (!taken.has(low(nick))) {
+      const p = fetch(CHECK + encodeURIComponent(nick), { credentials: 'omit', referrerPolicy: 'no-referrer' })
+        .then((r) => (r.ok ? r.json() : {}))
+        .then((d) => d.registered || '', () => '');
+      taken.set(low(nick), p);
+      setTimeout(() => taken.delete(low(nick)), 5 * 60000);
+    }
+    return taken.get(low(nick));
+  }
+  kiwi.on('irc.whois', async (ev, n) => {
+    if (!ev || !ev.nick) return;
+    const k = key(n, ev.nick);
+    if (!ev.hostname && !ev.ident && store.seen[k] && store.seen[k].ev.error && Date.now() - store.seen[k].at < 5000) return; // fine del WHOIS di chi non c'e'
+    Vue.set(store.seen, k, { at: Date.now(), ev, taken: '' });
+    const u = state.getUser(n.id, ev.nick);
+    if (ev.error || ev.account || (u && u.account)) return;
+    const row = store.seen[k];
+    row.taken = await isTaken(ev.nick) || '?';
+  });
+  // WHOIS chiesti da qui: se la persona e' uscita lo dice la scheda, senza la riga rossa di errore in chat
+  const quiet = new Map();
+  const hush = (nick) => quiet.set(low(nick), Date.now());
+  kiwi.on('irc.raw.401', (cmd, ev, n) => {
+    const nick = (ev && ev.params && ev.params[1]) || '';
+    if (!(Date.now() - quiet.get(low(nick)) < 10000)) return;
+    quiet.delete(low(nick));
+    ev.handled = true;
+    Vue.set(store.seen, key(n, nick), { at: Date.now(), ev: { nick, error: 'not_found' }, taken: '' });
+  });
+  // si: accesso fatto; altro: il nick e' di qualcuno, ma chi lo usa ora non ha fatto l'accesso; no: libero; '': non ancora noto
+  function standing(n, user) {
+    if (!n || !user) return '';
+    const w = store.seen[key(n, user.nick)];
+    if (user.account || (w && w.ev.account)) return 'si';
+    if (!w || w.ev.error || !w.taken) return '';
+    if (w.ev.registered_nick) return 'si';
+    return w.taken === 'yes' ? 'altro' : 'no';
+  }
+  BK.standing = standing;
+  const accountOf = (n, user) => user.account || ((store.seen[key(n, user.nick)] || {}).ev || {}).account || '';
+
+  // ================================================================ scheda
+  const PROPS = ['pluginProps', 'network', 'buffer', 'user', 'sidebarState'];
+  const GENDER = { _male: 'Uomo', _female: 'Donna', _other: 'Altro' };
+  const lists = Vue.observable({ n: 0 });
+  BK.storage.onChanged.addListener((c) => { if (c[KBLC.KEYS.STATE]) lists.n += 1; });
+
+  kiwi.addUi('userbox_info', {
+    props: PROPS,
+    template: `<div class="kiwi-userbox-basicinfo bk-user">
+      <div class="bk-reg" :class="reg.kind" role="status"><i class="fa" :class="reg.icon" aria-hidden="true"></i><div><b>{{ reg.title }}</b><small v-if="reg.text">{{ reg.text }}</small></div></div>
+      <dl v-if="!service" class="bk-facts"><template v-for="f in facts"><dt :key="f[0]">{{ f[0] }}</dt><dd :key="f[0] + 1" :class="{ none: !f[1] }">{{ f[1] || 'non indicato' }}</dd></template></dl></div>`,
+    computed: {
+      service() { return isService(this.user.nick); },
+      reg() {
+        if (this.service) return { kind: 'si', icon: 'fa-cog', title: 'Servizio della rete', text: '' };
+        const who = accountOf(this.network, this.user);
+        const w = store.seen[key(this.network, this.user.nick)];
+        switch (standing(this.network, this.user)) {
+          case 'si': return { kind: 'si', icon: 'fa-check-circle', title: 'Nick registrato', text: who && low(who) !== low(this.user.nick) ? 'Accesso fatto con l\'account ' + who + '.' : 'Accesso fatto con password.' };
+          case 'altro': return { kind: 'altro', icon: 'fa-exclamation-triangle', title: 'Accesso non fatto', text: 'Il nick è registrato, ma chi lo usa ora non ha dato la password: potrebbe non essere la stessa persona.' };
+          case 'no': return { kind: 'no', icon: 'fa-user-o', title: 'Nick non registrato', text: 'Chiunque può usare questo nome quando è libero. Tienine conto per amici e blocchi.' };
+          default: return w && w.ev.error
+            ? { kind: 'no', icon: 'fa-power-off', title: 'Non è in linea', text: 'Ora non si può controllare se il nick è registrato.' }
+            : { kind: 'no', icon: 'fa-spinner fa-spin', title: 'Controllo il nick…', text: '' };
+        }
+      },
+      facts() {
+        const a = this.user.asl || {};
+        const sex = GENDER[a.s] || (a.s === 'Non indicato' ? '' : a.s);
+        return [['Età', a.a], ['Genere', sex], ['Città', a.l]];
+      },
+    },
+    watch: { 'user.nick': { immediate: true, handler: 'look' } },
+    methods: {
+      // informazioni generali subito aperte, senza toccare nulla
+      look() {
+        this.$nextTick(() => {
+          const box = this.pluginProps && this.pluginProps.userbox;
+          if (!box || box.whoisRequested || this.network.state !== 'connected') return;
+          const w = store.seen[key(this.network, this.user.nick)];
+          if (w && Date.now() - w.at < FRESH && this.user.hasWhois) box.whoisRequested = true;
+          else { hush(this.user.nick); box.updateWhoisData(); }
+        });
+      },
+    },
+  });
+
+  const ago = (s) => (s < 60 ? 'pochi secondi' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.floor(s / 3600) + ' h ' + Math.round((s % 3600) / 60) + ' min' : Math.floor(s / 86400) + ' giorni');
+  kiwi.addUi('userbox_whois', {
+    props: PROPS,
+    template: `<dl class="bk-facts"><template v-for="r in rows"><dt :key="r[0]">{{ r[0] }}</dt><dd v-if="r[2]" :key="r[0] + 1"><template v-for="(c, i) in r[2]">{{ i ? ', ' : '' }}<a :key="c" class="bk-link" role="button" tabindex="0" @click="join(c)" @keydown.enter="join(c)">{{ c }}</a></template></dd><dd v-else :key="r[0] + 1">{{ r[1] }}</dd></template></dl>`,
+    computed: {
+      rows() {
+        const w = this.user.whois || {};
+        const ev = (store.seen[key(this.network, this.user.nick)] || {}).ev || {};
+        if (ev.error) return [['Stato', 'Non è in linea']];
+        const out = [['Stato', this.user.away ? 'Assente: ' + this.user.away : 'In linea']];
+        const rooms = String(w.channels || '').split(/\s+/).map((c) => c.replace(/^[^#&]+/, '')).filter(Boolean).sort();
+        out.push(rooms.length ? ['Canali', '', rooms] : ['Canali', 'nessuno visibile']);
+        if (ev.idle !== undefined && ev.idle !== '') out.push(['Ultimo messaggio', ago(Number(ev.idle)) + ' fa']);
+        if (Number(ev.logon)) out.push(['In linea da', ago(Math.max(0, Date.now() / 1000 - Number(ev.logon)))]);
+        out.push(['Collegamento', w.secure ? 'cifrato' : 'cifratura non segnalata']);
+        if (w.server) out.push(['Server', w.server]);
+        const roles = [w.bot && 'bot', w.helpop && 'assistenza', w.operator && 'staff della rete'].filter(Boolean);
+        if (roles.length) out.push(['Ruolo', roles.join(', ')]);
+        return out;
+      },
+    },
+    methods: {
+      join(name) {
+        state.addBuffer(this.network.id, name);
+        this.network.ircClient.join(name);
+        state.setActiveBuffer(this.network.id, name);
+      },
+    },
+  });
+
+  kiwi.addUi('userbox_button', {
+    props: PROPS,
+    template: `<div v-if="show" class="bk-useracts"><a class="kiwi-userbox-action bk-act-friend" role="button" tabindex="0" @click="friend" @keydown.enter="friend"><i class="fa" :class="isFriend ? 'fa-heart' : 'fa-heart-o'" aria-hidden="true"></i> {{ isFriend ? 'Togli dagli amici' : 'Aggiungi agli amici' }}</a>
+      <a class="kiwi-userbox-action bk-act-tris" role="button" tabindex="0" @click="play" @keydown.enter="play"><i class="fa fa-gamepad" aria-hidden="true"></i> Sfida a tris</a>
+      <a class="kiwi-userbox-action bk-act-block" role="button" tabindex="0" @click="block" @keydown.enter="block"><i class="fa fa-ban" aria-hidden="true"></i> {{ blocked ? 'Sblocca' : 'Blocca' }}</a></div>`,
+    computed: {
+      show() { return this.user !== this.network.currentUser() && !isService(this.user.nick); },
+      blocked() { return lists.n >= 0 && BK.isBlocked(this.user.nick); },
+      isFriend() { return lists.n >= 0 && KBLC.sanitizeState(BK.read(KBLC.KEYS.STATE)).friends.some((f) => low(f.nick) === low(this.user.nick)); },
+    },
+    methods: {
+      friend() { state.$emit('input.raw', '/amico ' + this.user.nick); },
+      block() { BK.askBlock(this.user.nick); },
+      play() {
+        const b = state.addBuffer(this.network.id, this.user.nick);
+        state.setActiveBuffer(this.network.id, b.name);
+        if (state.ui.is_narrow) state.$emit('userbox.hide');
+        BK.tris(this.network, this.user.nick);
+      },
+    },
+  });
+
+  // ---------------------------------------------------------------- targhetta in cima alla chat privata
+  kiwi.addUi('header_query', {
+    template: '<div v-if="kind" class="bk-tag" :class="kind" :title="text"><i class="fa" :class="icon" aria-hidden="true"></i> <span>{{ text }}</span></div>',
+    computed: {
+      here() {
+        const b = state.getActiveBuffer();
+        const n = b && b.isQuery() && !isService(b.name) ? b.getNetwork() : null;
+        return n ? { n, nick: b.name, on: n.state === 'connected' } : null;
+      },
+      kind() { return this.here ? standing(this.here.n, state.getUser(this.here.n.id, this.here.nick)) : ''; },
+      text() { return { si: 'Registrato', no: 'Non registrato', altro: 'Accesso non fatto' }[this.kind] || ''; },
+      icon() { return { si: 'fa-check-circle', no: 'fa-user-o', altro: 'fa-exclamation-triangle' }[this.kind] || ''; },
+    },
+    watch: {
+      here: {
+        immediate: true,
+        handler(h) {
+          clearTimeout(this.t);
+          if (!h || !h.on) return;
+          const u = state.getUser(h.n.id, h.nick);
+          const w = store.seen[key(h.n, h.nick)];
+          if ((u && u.account) || (w && Date.now() - w.at < 10 * 60000)) return;
+          this.t = setTimeout(() => { if (!h.n.ircClient.connected) return; hush(h.nick); h.n.ircClient.whois(h.nick); }, 1500); // non a raffica, passando da una chat all'altra
+        },
+      },
+    },
+    beforeDestroy() { clearTimeout(this.t); },
+  });
+
+  // ================================================================ avatar
+  // A chi non ha caricato una foto SimosNap assegna una sagoma, scelta dalla prima cifra dell'indirizzo, e la
+  // pagina non puo' leggere le immagini di SimosNap per riconoscerla. Il disegno pero' si': la maschera
+  // sovrappone la foto in negativo, a meta', alla sagoma attesa. Se sono uguali viene grigio ovunque,
+  // la foto resta nascosta e si vede l'iniziale sotto.
+  const flat = Array.from({ length: 25 }, (_, i) => (i === 12 ? 0 : 1)).join(' ');
+  const NS = 'x="0" y="0" width="100%" height="100%"';
+  document.body.insertAdjacentHTML('beforeend', `<svg aria-hidden="true" style="position:absolute;width:0;height:0">
+    <filter id="bk-ava-neg" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix values="-1 0 0 0 1  0 -1 0 0 1  0 0 -1 0 1  0 0 0 .5 0"/></filter>
+    <filter id="bk-ava-diff" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
+      <feComponentTransfer x="10%" y="10%" width="80%" height="80%">${['R', 'G', 'B'].map((c) => `<feFunc${c} type="discrete" tableValues="${flat}"/>`).join('')}</feComponentTransfer>
+      <feColorMatrix ${NS} values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 1 1 0 0"/><feMorphology ${NS} operator="dilate" radius="60"/></filter></svg>`);
+  const common = kiwi.require('components/UserAvatarCommon');
+  let ids = 0;
+  kiwi.replaceModule('components/UserAvatar', {
+    name: 'UserAvatar',
+    props: { user: Object, message: Object, network: Object, size: { type: String, default: 'small' }, forceShowStatus: Boolean, allowToggle: Boolean },
+    data() { ids += 1; return { id: 'bk-ava-' + ids }; },
+    computed: {
+      nick() { return (this.message && this.message.nick) || (this.user && this.user.nick) || 'User'; },
+      initials() { return this.nick.substring(0, Math.min(2, Math.max(1, state.setting('avatars.initials_length') || 1))).toUpperCase(); },
+      image() { const a = this.user && this.user.avatar; return a ? a[this.size] || a.large || a.small : ''; },
+      blank() { const m = this.image.startsWith(BK.AVATARS) && /\/default\/([0-9a-f])[0-9a-f]{31}\.png/.exec(this.image); return m ? BK.AVATARS + 'default/' + m[1] + '0'.repeat(31) + '.png' : ''; },
+      colour() { return this.user ? this.user.getColour() : undefined; },
+      known() { return !!(this.user && this.user.account); },
+      status() {
+        if (!this.network || !this.user) return false;
+        if (this.forceShowStatus) return true;
+        if (this.network.state !== 'connected' || !state.setting('showAwayStatusIndicators')) return false;
+        return !!(state.setting('buffers.who_loop') || this.network.ircClient.network.cap.isEnabled('away-notify'));
+      },
+      turn: () => (common.getAvatarTransform ? common.getAvatarTransform() : 'rotate(45 50 50)'),
+    },
+    template: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="kiwi-avatar">
+      <mask v-if="blank" :id="id" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><g filter="url(#bk-ava-diff)"><image :href="blank" width="100" height="100"/><image :href="image" width="100" height="100" filter="url(#bk-ava-neg)"/></g></mask>
+      <g clip-path="url(#kiwi-avatar-clip)" :mask="status ? 'url(#kiwi-avatar-mask)' : null">
+        <rect width="100" height="100" class="kiwi-avatar-background" :style="{ fill: colour }"/>
+        <text :font-size="initials.length === 1 ? '64px' : '44px'" x="50" y="50" dy="0.36em" text-anchor="middle" class="kiwi-avatar-initials">{{ initials }}</text>
+        <image v-if="image" :href="image" :mask="blank ? 'url(#' + id + ')' : null" width="100" height="100" preserveAspectRatio="xMidYMid slice" class="kiwi-avatar-image" @error="failed"/>
+      </g>
+      <circle v-if="status" :transform="turn" r="12" cx="50" cy="0" class="kiwi-avatar-status" :class="{ 'kiwi-avatar-status--toggle': allowToggle, 'kiwi-avatar-status--away': user.isAway(), 'kiwi-avatar-status--offline': user.isOffline() }" @click.stop="toggle"/>
+      <g v-if="known" class="bk-ava-known"><title>Nick registrato</title><circle cx="82" cy="82" r="18" fill="#1b7a3d" stroke="#fff" stroke-width="4"/><path d="M73 82l7 7 12-13" fill="none" stroke="#fff" stroke-width="6"/></g></svg>`,
+    methods: {
+      failed() { const a = this.user && this.user.avatar; if (a) Object.assign(a, { small: '', large: '' }); },
+      toggle() {
+        if (!this.allowToggle || this.user.away === 'offline') return;
+        this.network.ircClient.raw('AWAY', this.user.isAway() ? '' : 'Currently away');
+      },
+    },
+  });
+});

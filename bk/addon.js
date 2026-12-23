@@ -273,7 +273,7 @@
   };
 
   const BK = {
-    version: '0.6.1',
+    version: '0.7.0',
     storage,
     downloads,
     saveCard,
@@ -1834,7 +1834,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     const { host } = userInfo(n.id, nick);
     state.friends.push({ nick, host, added: Date.now(), note: '' });
     save();
-    say(`${nick} aggiunto agli amici: niente blocchi automatici per lui o lei.`, true);
+    say(`${nick} aggiunto agli amici: niente blocchi automatici.`, true);
     return true;
   }
 
