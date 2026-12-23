@@ -1,0 +1,28 @@
+name: Segnala un problema
+description: Qualcosa non funziona o non si capisce
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Questa pagina è pubblica.** Non scrivere password, indirizzi IP, chat private o nick di altre persone. Per segnalare un utente usa **Segnala** dentro la chat."
+  - type: textarea
+    id: cosa
+    attributes:
+      label: Che cosa succede?
+      description: Racconta cosa stavi facendo e cosa ti aspettavi.
+    validations:
+      required: true
+  - type: input
+    id: dispositivo
+    attributes:
+      label: Browser e dispositivo
+      placeholder: Chrome su Android
+  - type: input
+    id: versione
+    attributes:
+      label: Versione di Better KiwiIrc
+  - type: textarea
+    id: schermata
+    attributes:
+      label: Schermata (facoltativa)
+      description: Copri nick, messaggi e foto di altre persone prima di allegarla.

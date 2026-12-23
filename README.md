@@ -9,9 +9,9 @@ Dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.12.0
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.13.0
 
-<img src="immagini/computer-foto.png" width="820" alt="Una chat privata al computer, con una foto a una visualizzazione aperta e i pulsanti Ingrandisci, Scarta e Segnala">
+<img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
 </div>
 
@@ -32,23 +32,30 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 **Protezione dalle molestie**
 - Blocchi che restano anche dopo una disconnessione, con avviso a chi viene bloccato.
 - Blocco automatico per le parole e i tipi di file che scegli.
-- Scheda utente che dice subito se il nick è registrato.
+- Scheda utente che dice subito se il nick è registrato e se la persona usa Better KiwiIrc.
 - Filtro sui privati: ti scrive solo chi approvi.
 - Segnalazione di un utente allo staff, a chi modera il canale o ai contatti del server.
 - Controllo rapido di una foto sospetta con Google Lens o TinEye.
 - Esportazione della chat come prova e guida alla segnalazione alla Polizia Postale.
 
 **Comodità**
-- Chat private a bolle, come nelle app di messaggistica: gli altri a sinistra, i tuoi messaggi a destra. Anche in versione scura.
+- Chat private a bolle, come nelle app di messaggistica: gli altri a sinistra, i tuoi messaggi a destra. Si parte dal tema scuro; dalle impostazioni si sceglie quello chiaro, con o senza disegni sullo sfondo.
 - Chat private aperte sempre a portata di dito, con contatori solo per privati e menzioni.
 - Rientro automatico dopo una caduta della connessione, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.
 - Scelta del server: SimosNap è il predefinito, le altre reti funzionano se accettano collegamenti da altri siti.
 - Risposta a un singolo messaggio, nei canali e in privato: si trascina di lato, col dito o col mouse.
 - Doppio tocco o doppio clic: cuoricino. Altre reazioni ed eliminazione dei propri messaggi: tocco lungo sul telefono, faccina passando col mouse.
 - "Sta scrivendo…" reciproco: lo vede solo chi lo tiene acceso per sé.
-- Tris nelle chat private, con tempo e punteggio.
+- Tris nelle chat private con chi usa Better KiwiIrc, con tempo e punteggio.
 - Avatar per chi ha il nick registrato.
-- Lista amici, videochiamate, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
+- Lista amici, videochiamate dal browser, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
+
+## Al computer
+
+<div align="center">
+<img src="immagini/computer-canale.png" width="410" alt="Un canale al computer col tema scuro">
+<img src="immagini/computer-chiaro.png" width="410" alt="Una chat privata al computer col tema chiaro">
+</div>
 
 ## Sul telefono
 
@@ -96,7 +103,10 @@ Se ricevi materiale che mostra abusi su minori, sesso con animali o altri conten
 
 ## Problemi e suggerimenti
 
-Scrivi nella pagina [Issues](https://github.com/betterkiwiirc/betterkiwiirc/issues). È pubblica e richiede un account GitHub: non inserire password, chat private o dati di altre persone.
+- [Segnala un problema](https://github.com/betterkiwiirc/betterkiwiirc/issues/new?template=problema.yml)
+- [Proponi un'idea](https://github.com/betterkiwiirc/betterkiwiirc/issues/new?template=idea.yml)
+
+Gli stessi collegamenti sono nella pagina di ingresso e in fondo al pannello Better KiwiIrc. Serve un account GitHub gratuito e quello che scrivi è pubblico: non inserire password, chat private o dati di altre persone.
 
 ## Crediti
 

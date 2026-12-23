@@ -81,7 +81,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         <label class="u-checkbox-wrapper"><span>Mostra messaggi tecnici del server</span><input v-model="raw" type="checkbox"></label>
         ${BK.home ? `<p class="bk-mine"><button type="button" @click="avatar">Il tuo avatar</button></p>
         <p class="bk-note">Per caricarlo serve un nick registrato.</p>` : ''}
-        <p class="bk-note">Il tema (Bolle, Bolle Notte, Discord…) si sceglie nella scheda Generali.</p>
+        <p class="bk-note">Il tema si sceglie nella scheda Generali: Bolle Notte è quello di partenza, Bolle è chiaro. Le versioni "sfumate" non hanno i disegni sullo sfondo.</p>
       </div></div>`,
     methods: { avatar: () => BK.openAvatar() },
     computed: { avatars: bind('buffers.nicklist_avatars'), joins: bind('buffers.show_joinparts'), raw: bind('buffers.show_raw') },

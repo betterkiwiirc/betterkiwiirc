@@ -37,3 +37,12 @@
 }
 
 .kiwi-messagelist:has(.bk-dm) { background-image: url(sfondo.svg), var(--bolle-sfondo); }
+
+/* i nick prendono il colore da qui (Kiwi legge i valori su .kiwi-wrap): piu' chiari, per leggerli sullo scuro */
+html .kiwi-wrap { --kiwi-nickcolour-saturation: 62; --kiwi-nickcolour-lightness: 72; }
+
+/* avvisi e menzioni nei canali: fondo scuro come il resto */
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message-notice:not(.bk-dm) { background: #2c2a1e; border-left-color: #b98a2c; color: var(--bolle-text); }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--highlight:not(.bk-dm) { background: #1d3642; color: var(--bolle-text); }
+/* iniziali scure sugli avatar, che qui sono chiari */
+.kiwi-avatar-initials { fill: #10181c; }

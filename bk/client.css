@@ -459,3 +459,12 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-report .bk-check { display: flex; }
 /* invio: una freccia, perche' l'aeroplanino ora vuol dire Telegram */
 .kiwi-controlinput-send.fa-paper-plane::before { content: "\f062"; }
+
+/* segnalazioni e idee: sotto le informazioni all'ingresso e in fondo al pannello */
+.bk-voice { margin: 0; font: 14px/1.5 system-ui, sans-serif; color: #c0bda9; }
+.bk-voice a { display: inline-block; padding: 4px 0; }
+.bk-voice small { display: block; font-size: 12.5px; }
+.bk-more-info + .bk-voice { margin-top: 18px; }
+#bk-panel .bk-voice { padding: 6px 14px 8px; border-top: 1px solid #3a3c42; color: #b9bbc1; }
+#bk-panel .bk-voice a { color: #f2c55c; }
+@media (max-width: 799px) { .bk-more-info + .bk-voice { order: 3; margin-top: 0; } .bk-voice a { padding: 10px 0; } }

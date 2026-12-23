@@ -1,0 +1,17 @@
+name: Proponi un'idea
+description: Una funzione nuova o un miglioramento
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "**Questa pagina è pubblica.** Non scrivere dati tuoi o di altre persone."
+  - type: textarea
+    id: idea
+    attributes:
+      label: Che cosa vorresti poter fare?
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Perché ti sarebbe utile?

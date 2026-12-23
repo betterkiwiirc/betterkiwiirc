@@ -1,0 +1,4 @@
+/* Better KiwiIrc - tema "Bolle Notte sfumate": come Bolle Notte, con la sola sfumatura e senza disegni. */
+@import '../bolle-notte/theme.css';
+
+.kiwi-messagelist:has(.bk-dm) { background-image: var(--bolle-sfondo); background-size: 100% 100%; }

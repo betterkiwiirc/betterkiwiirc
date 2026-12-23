@@ -570,6 +570,18 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <p>Il server predefinito è <a href="https://www.simosnap.org/" target="_blank" rel="noopener noreferrer">SimosNap</a>, rete IRC italiana. È un progetto indipendente: non siamo affiliati né approvati da SimosNap, dalle altre reti in elenco o dagli autori di KiwiIRC.</p>
       <p><a href="CREDITI.txt" target="_blank">Crediti e licenze</a> · <a href="https://github.com/betterkiwiirc/betterkiwiirc" target="_blank" rel="noopener noreferrer">Pagina del progetto</a></p>` },
   ];
+  // segnalazioni e idee: moduli pubblici su GitHub, con versione e browser gia' scritti (chi segnala li vede e li puo' togliere)
+  const PROJECT = 'https://github.com/betterkiwiirc/betterkiwiirc';
+  function voiceUrl(kind) {
+    const ua = navigator.userAgent;
+    const has = (list) => (list.find((x) => x[0].test(ua)) || [0, 'altro'])[1];
+    const browser = has([[/Firefox|FxiOS/, 'Firefox'], [/Edg/, 'Edge'], [/OPR/, 'Opera'], [/SamsungBrowser/, 'Samsung Internet'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']]);
+    const system = has([[/Android/, 'Android'], [/iPhone|iPad/, 'iPhone o iPad'], [/Windows/, 'Windows'], [/Mac OS/, 'Mac'], [/Linux/, 'Linux']]);
+    const q = kind === 'problema' ? { template: 'problema.yml', versione: BK.version, dispositivo: browser + ' su ' + system } : { template: 'idea.yml' };
+    return PROJECT + '/issues/new?' + new URLSearchParams(q);
+  }
+  const VOICE = `<a href="${voiceUrl('problema').replace(/&/g, '&amp;')}" target="_blank" rel="noopener noreferrer">Segnala un problema</a> · <a href="${voiceUrl('idea')}" target="_blank" rel="noopener noreferrer">Proponi un'idea</a>
+    <small>Si apre GitHub: serve un account gratuito, e quello che scrivi è pubblico.</small>`;
   const Start = {
     template: `
       <div class="bk-start">
@@ -594,6 +606,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
             ${INFO.map((x) => `<div role="tabpanel" id="bk-p-${x.id}" aria-labelledby="bk-t-${x.id}" :class="{ on: info === '${x.id}' }">${x.html}</div>`).join('')}
           </div>
         </section>
+        <p class="bk-voice">${VOICE}</p>
         </div>
         <form class="bk-card" @submit.prevent="go(false)">
           <p v-if="message" class="bk-info">{{ message }}</p>
@@ -828,7 +841,10 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       const frame = document.createElement('iframe');
       frame.title = 'Pannello Better KiwiIrc';
       frame.src = 'bk/panel/index.html';
-      panel.append(bar, frame);
+      const voice = document.createElement('p');
+      voice.className = 'bk-voice';
+      voice.innerHTML = VOICE;
+      panel.append(bar, frame, voice);
       document.body.appendChild(panel);
       show = true;
     }
