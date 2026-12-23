@@ -234,6 +234,9 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   async function isGif(blob) {
     return String.fromCharCode(...new Uint8Array(await blob.slice(0, 4).arrayBuffer())) === 'GIF8';
   }
+  // l'addon puo' farsi vivo a pagina gia' aperta: i pulsanti si aggiornano
+  const addon = kiwi.Vue.observable({ changes: 0 });
+  new MutationObserver(() => { addon.changes += 1; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bk-addon'] });
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   let playing = null;
 
@@ -365,12 +368,13 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       <small v-if="error" class="bk-gone">{{ error }}</small>
       <small v-if="item.small && !gone" class="bk-gone"><template v-if="img">Anteprima piccola. </template><a class="bk-link" :href="item.small" target="_blank" rel="noopener noreferrer">Apri quella grande su ImgBB</a></small>
       <div v-if="!own && !gone && !got && file_" class="bk-acts">
-        <button v-if="!['once', 'file', 'page'].includes(item.kind) && !error" type="button" class="bk-link" @click="save">Tieni</button>
+        <button v-if="!['once', 'file', 'page'].includes(item.kind) && !error" type="button" class="bk-link" @click="save">{{ keep }}</button>
         <button v-if="item.kind !== 'once'" type="button" class="bk-link" @click="drop('Scartata')">Scarta</button>
         <button v-if="item.kind === 'image' && !item.once && !error" type="button" class="bk-link" @click="verify">Verifica</button>
         <button type="button" class="bk-link" @click="report()">Segnala</button></div></div>`,
     data: () => ({ img: '', busy: false, error: '', gone: '', got: null }),
     computed: {
+      keep() { return addon.changes >= 0 && BK.canKeep(this.item.src, this.item.kind === 'image') ? 'Tieni' : this.item.kind === 'image' ? 'Ingrandisci' : 'Apri'; },
       file_() { return ['once', 'image', 'audio', 'video', 'file', 'page'].includes(this.item.kind); },
       icon() { return { call: 'fa-video-camera', chat: 'fa-comments' }[this.item.kind]; },
       text() { return { call: 'Entra nella videochiamata', chat: 'Continua su ' + this.item.app }[this.item.kind]; },

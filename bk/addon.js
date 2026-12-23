@@ -150,7 +150,7 @@
     const p = document.createElement('p');
     p.textContent = blob ? '' : touch()
       ? 'Per salvarla tieni premuto sulla foto e scegli "Scarica immagine" o "Salva in Foto".'
-      : 'Ultimo passo: tasto destro sulla foto, poi "Salva immagine con nome…". Le foto caricate su SimosNap non si possono salvare da sole da questo sito.';
+      : 'Per salvarla: tasto destro sulla foto, poi "Salva immagine con nome…".';
     const img = document.createElement('img');
     img.src = url;
     img.alt = name;
@@ -193,6 +193,8 @@
       window.postMessage({ __bk: 'page', type: 'save', id, url, name }, location.origin);
     });
   }
+  // "Tieni" si legge solo dove salva davvero: le foto di SimosNap senza addon si possono solo ingrandire
+  const canKeep = (url, image) => new URL(url, location.href).hostname !== 'media.simosnap.com' || (image && document.documentElement.dataset.bkAddon === '1');
   // Tieni su una foto che la pagina non puo' leggere: la salva l'addon, altrimenti si vede come farlo a mano
   async function saveForeign(url, name) {
     if (await addonSave(url, name)) return true;
@@ -273,13 +275,14 @@
   };
 
   const BK = {
-    version: '0.7.1',
+    version: '0.7.2',
     storage,
     downloads,
     saveCard,
     saveBlob,
     viewer,
     saveForeign,
+    canKeep,
     touch,
     background: (m) => toBackground.send(m, pageSender),
     keepsData: () => keepSecrets,
@@ -2802,7 +2805,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
         }
       } else if ((cat === 'video' && settings.dlVideo) || (cat === 'audio' && settings.dlAudio)) {
         logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'in attesa' });
-        BK.saveCard(`${nick}: ${f.name}`, async () => { download(f, nick); }, 'Tieni', 'Scarta');
+        BK.saveCard(`${nick}: ${f.name}`, async () => { if (BK.canKeep(f.url)) download(f, nick); else window.open(f.url, '_blank', 'noopener'); }, BK.canKeep(f.url) ? 'Tieni' : 'Apri', 'Scarta');
       } else {
         say(`File non scaricato (${f.ext || 'tipo sconosciuto'}): ${f.name} da ${nick}`);
         logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'non scaricato' });
@@ -2906,7 +2909,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     };
     const name = el('div', 'kbl-name', `${nick}: ${f.name}`);
     const row = el('div', 'kbl-row');
-    const keep = el('button', 'kbl-keep', 'Tieni');
+    const keep = el('button', 'kbl-keep', BK.canKeep(f.url, true) ? 'Tieni' : 'Ingrandisci');
     const drop = el('button', 'kbl-drop', 'Scarta');
     const time = el('span', 'kbl-time');
     row.appendChild(keep);
@@ -2927,6 +2930,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     item.timer = setInterval(tick, 1000);
     tick();
     keep.onclick = async () => {
+      if (!BK.canKeep(f.url, true)) { BK.viewer(f.url, f.name); return; }
       keep.disabled = true;
       drop.disabled = true;
       close(item, null);
