@@ -341,6 +341,37 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     },
   };
 
+  // "Scarta" vale per sempre su questo dispositivo: la scelta sta nel messaggio (bk/off) e client.js la conserva.
+  // Se il messaggio e' solo la foto o il file sparisce tutto; se c'e' anche altro testo, quello resta.
+  // Il messaggio non viene distrutto: esportazione e segnalazioni lo hanno ancora, per chi deve tutelarsi.
+  const LABEL = /^(?:foto(?: a [^:]{1,40})?:|foto su ibb, codice: \S+|nota audio(?: [^:(]{1,40})?(?: \([\d:]+\))?:|file .{1,80} \([^)]*\):|uploaded file:(?: \S+)?)?$/i;
+  function bare(m) {
+    const text = String(m.message || '').replace(/ - per vederla scrivi nel browser ibb\.co\/ seguito dal codice.*$/, '');
+    return LABEL.test(text.replace(LINK, ' ').replace(BARE, '$1 ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim());
+  }
+  function off(b, m, how) { // how: 'tutto', 'file', 'segnalata' oppure '' per tornare indietro
+    m.tags = Object.assign({}, m.tags);
+    if (how) m.tags['bk/off'] = how; else delete m.tags['bk/off'];
+    m.ignore = how === 'tutto'; // Kiwi non mostra i messaggi ignorati
+    b.message_count += 1; // fa rifare l'elenco
+    state.$emit('bk.extra', b, m);
+  }
+  const OFF = { file: 'Scartata', segnalata: 'Segnalata' };
+  function discard(b, m, undone) {
+    const { item } = m.bodyTemplateProps;
+    off(b, m, bare(m) ? 'tutto' : 'file');
+    if (BK.page && BK.page.closeCard) BK.page.closeCard([item.src, item.url]);
+    BK.toast({ image: 'Foto scartata.', page: 'Foto scartata.', audio: 'Audio scartato.', video: 'Video scartato.' }[item.kind] || 'File scartato.', false, { label: 'Annulla', run: () => { off(b, m, ''); if (undone) undone(); } });
+  }
+  // "Scarta" nell'anteprima in un angolo (page.js): vale anche per la foto in chat
+  BK.discardUrl = (url, nick) => {
+    for (const n of state.networks) {
+      const b = state.getBufferByName(n.id, nick);
+      const m = b && b.getMessages().slice().reverse().find((x) => x.bodyTemplateProps && x.bodyTemplateProps.item && !x.bodyTemplateProps.own && [x.bodyTemplateProps.item.src, x.bodyTemplateProps.item.url].includes(url));
+      if (m) { discard(b, m); return; }
+    }
+  };
+
   const Card = {
     name: 'card',
     components: { Player, Once },
@@ -368,7 +399,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       <small v-if="item.small && !gone" class="bk-gone"><template v-if="img">Anteprima piccola. </template><a class="bk-link" :href="item.small" target="_blank" rel="noopener noreferrer">Apri quella grande su ImgBB</a></small>
       <div v-if="!own && !gone && !got && file_" class="bk-acts">
         <button v-if="item.kind === 'image' && img" type="button" class="bk-link" @click="big">Ingrandisci</button>
-        <button v-if="item.kind !== 'once'" type="button" class="bk-link" @click="drop('Scartata')">Scarta</button>
+        <button v-if="item.kind !== 'once'" type="button" class="bk-link" @click="discard">Scarta</button>
         <button v-if="item.kind === 'image' && !item.once && !error" type="button" class="bk-link" @click="verify">Verifica</button>
         <button type="button" class="bk-link" @click="report()">Segnala</button></div></div>`,
     data: () => ({ img: '', busy: false, error: '', gone: '', got: null }),
@@ -377,8 +408,15 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       icon() { return this.item.kind === 'call' ? 'fa-video-camera' : this.item.app === 'Telegram' ? 'fa-telegram' : 'fa-users'; },
       text() { return { call: 'Entra nella videochiamata', chat: 'Continua su ' + this.item.app }[this.item.kind]; },
     },
-    created() { if (this.auto && this.item.kind === 'image') this.show(); },
+    created() {
+      this.gone = OFF[this.message.tags && this.message.tags['bk/off']] || '';
+      if (!this.gone && this.auto && this.item.kind === 'image') this.show();
+    },
     methods: {
+      discard() {
+        this.drop('Scartata');
+        discard(this.buffer, this.message, () => { this.gone = ''; if (this.auto && this.item.kind === 'image') this.show(); });
+      },
       async find() {
         this.busy = true;
         this.error = '';
@@ -394,7 +432,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       },
       verify() { BK.verify(this.item.src); },
       report(info) {
-        BK.report({ message: this.message, buffer: this.buffer, item: this.item, info, hide: () => { if (this.item.kind !== 'once') this.drop('Segnalata'); else if (!info) BKOnce.mark(this.item.once, 'segnalata'); } });
+        BK.report({ message: this.message, buffer: this.buffer, item: this.item, info, hide: () => { if (this.item.kind !== 'once') { this.drop('Segnalata'); off(this.buffer, this.message, 'segnalata'); } else if (!info) BKOnce.mark(this.item.once, 'segnalata'); } });
       },
       async show() {
         if (!this.item.read) { this.img = this.item.src; return; }
@@ -477,6 +515,11 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     };
     m.bodyTemplate = Body;
     m.hasRendered = false;
+    if (m.tags && m.tags['bk/off'] === 'tutto') { // scartata prima di un rientro
+      m.ignore = true;
+      b.message_count += 1;
+      return;
+    }
     if (BK.auto.on && !own && b.isQuery() && ['image', 'page'].includes(item.kind) && !(m.tags && m.tags['bk/saved']) && !BK.isBlocked(m.nick)) autosave(item, m).catch((e) => BK.auto.failed(why(e)));
   });
 });

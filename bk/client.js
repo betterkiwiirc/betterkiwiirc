@@ -85,9 +85,10 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     if (g['+reply'] || g['+draft/reply']) row.r = g['+reply'] || g['+draft/reply'];
     if (g['bk/react']) row.e = g['bk/react']; // reazioni e messaggi eliminati (react.js)
     if (g['bk/gone']) row.d = 1;
+    if (g['bk/off']) row.x = g['bk/off']; // foto o file scartato da chi lo ha ricevuto (media.js)
     return row;
   }
-  const unpack = (m) => ({ time: m.t, nick: m.n, message: m.m, type: m.y, tags: Object.assign({ 'bk/saved': '1' }, m.i && { msgid: m.i }, m.r && { '+reply': m.r }, m.e && { 'bk/react': m.e }, m.d && { 'bk/gone': '1' }) });
+  const unpack = (m) => ({ time: m.t, nick: m.n, message: m.m, type: m.y, tags: Object.assign({ 'bk/saved': '1' }, m.i && { msgid: m.i }, m.r && { '+reply': m.r }, m.e && { 'bk/react': m.e }, m.d && { 'bk/gone': '1' }, m.x && { 'bk/off': m.x }) });
   // il codice dei propri messaggi arriva un attimo dopo averli scritti
   kiwi.on('bk.msgid', (b, m) => {
     const list = b.isChannel() ? rooms[low(b.name)] : (hist[low(b.name)] || {}).msgs;
@@ -98,9 +99,10 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   });
   kiwi.on('bk.extra', (b, m) => {
     const list = b.isChannel() ? rooms[low(b.name)] : (hist[low(b.name)] || {}).msgs;
-    const row = (list || []).find((x) => x.i && x.i === (m.tags.msgid || m.tags['draft/msgid']));
+    const row = (list || []).find((x) => (x.i ? x.i === (m.tags.msgid || m.tags['draft/msgid']) : x.t === m.time && x.n === m.nick && x.m === m.message));
     if (!row) return;
     delete row.e;
+    delete row.x;
     Object.assign(row, pack(m));
     if (b.isQuery()) touchHistory(); else if (!roomTimer) roomTimer = setTimeout(saveRooms, 5000);
   });

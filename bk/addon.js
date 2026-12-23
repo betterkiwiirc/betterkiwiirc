@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.13.2',
+    version: '0.13.3',
     storage,
     downloads,
     saveCard,
@@ -2948,7 +2948,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       close(item, 'vista');
       BK.viewer(f.url, f.name);
     };
-    drop.onclick = () => close(item, 'scartato', 'scartato da te');
+    drop.onclick = () => { close(item, 'scartato', 'scartato da te'); BK.discardUrl(f.url, nick); };
   }
 
   function close(item, status, detail) {
@@ -2963,6 +2963,12 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       updateCounter();
       showPreview(next.f, next.nick);
     }
+  }
+
+  function closeCard(urls) {
+    for (let i = waiting.length - 1; i >= 0; i--) if (urls.includes(waiting[i].f.url)) waiting.splice(i, 1);
+    updateCounter();
+    cards.filter((c) => urls.includes(c.f.url)).forEach((c) => close(c, 'scartato', 'scartato da te'));
   }
 
   function zoom(url) {
@@ -3141,7 +3147,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
 
   // ================================================================ pulsanti nella chat privata
   const hbtn = {};
-  BK.page = { findHost, whoisReport, transcriptOf, blockTarget };
+  BK.page = { findHost, whoisReport, transcriptOf, blockTarget, closeCard };
 
   function activeQueryNick() {
     try {
