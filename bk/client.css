@@ -389,10 +389,16 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-cues { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* ---- reply.js ---- */
-.kiwi-messagelist-message.bk-can { position: relative; padding-right: 40px; }
-.bk-reply { position: absolute; top: 2px; right: 4px; width: 32px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; font-size: 14px; opacity: .45; cursor: pointer; }
-.kiwi-messagelist-message--authorrepeat .bk-reply { top: -4px; }
-.bk-reply:hover, .bk-reply:focus-visible { opacity: 1; background: rgba(128, 128, 128, .18); }
+.kiwi-messagelist-message.bk-can { position: relative; touch-action: pan-y pinch-zoom; }
+/* col mouse compare passando sul messaggio; col dito si trascina, e resta solo per i lettori di schermo */
+.bk-reply { position: absolute; top: 2px; right: 6px; width: 32px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: #2d2d26; color: #fff; font-size: 14px; opacity: 0; pointer-events: none; cursor: pointer; }
+.bk-reply:focus-visible { opacity: 1; }
+@media (hover: hover) { .bk-can:hover .bk-reply { opacity: .75; pointer-events: auto; } .bk-can .bk-reply:hover { opacity: 1; } }
+.bk-can { transition: transform .16s ease-out; }
+.bk-can.bk-pulled { transition: none; user-select: none; -webkit-user-select: none; }
+#bk-swipe { position: fixed; z-index: 50; width: 36px; height: 36px; border-radius: 50%; background: rgba(128, 128, 128, .35); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+#bk-swipe[hidden] { display: none; }
+#bk-swipe.ok { background: #42b992; color: #fff; }
 .bk-quote { box-sizing: border-box; width: fit-content; min-width: min(160px, 100%); max-width: min(480px, 100%); margin: 3px 0 4px; padding: 4px 10px; border-left: 3px solid #42b992; border-radius: 0 6px 6px 0; background: rgba(128, 128, 128, .14); font-size: 13px; line-height: 1.35; }
 .bk-quote.go { cursor: pointer; }
 .bk-quote.go:hover, .bk-quote.go:focus-visible { background: rgba(128, 128, 128, .24); }
@@ -403,4 +409,3 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-cite-bar > div { flex: 1; min-width: 0; padding-left: 10px; border-left: 3px solid #42b992; }
 .bk-cite-bar b, .bk-cite-bar span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bk-cite-bar button { flex: none; width: 44px; height: 40px; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
-@media (pointer: coarse) { .bk-reply { width: 38px; height: 38px; right: 0; opacity: .6; } }

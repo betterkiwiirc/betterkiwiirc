@@ -1,4 +1,5 @@
-// Better KiwiIrc web - rispondere a un singolo messaggio, nei canali e in privato.
+// Better KiwiIrc web - rispondere a un singolo messaggio, nei canali e in privato: trascinandolo col dito, con un
+// doppio clic, o con la freccetta che compare passando col mouse.
 // Stesso formato del Kiwi di SimosNap: il messaggio porta l'etichetta "+reply" col codice di quello citato e comincia
 // con "Nick: ". Cosi' la citazione si vede da entrambe le parti, chi e' citato in un canale riceve l'avviso, e con un
 // programma che non conosce le risposte si legge comunque a chi si parla.
@@ -113,6 +114,14 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
       }
       if (m.type === 'privmsg' && m.nick && idOf(m)) {
         root.data.staticClass += ' bk-can';
+        const twice = root.data.on.dblclick;
+        root.data.on.dblclick = (e) => {
+          twice(e);
+          // doppio clic su nick, link, foto e pulsanti: resta quello che facevano gia'
+          if (e.target.closest('a, button, input, img, video, audio, [data-nick]:not(.kiwi-messagelist-message)')) return;
+          getSelection().removeAllRanges(); // il doppio clic seleziona la parola
+          choose(b, m);
+        };
         root.children.push(h('button', {
           staticClass: 'bk-reply',
           attrs: { type: 'button', title: 'Rispondi', 'aria-label': 'Rispondi a ' + m.nick },
@@ -122,6 +131,73 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
       return root;
     };
   }
+
+  // ================================================================ col dito: messaggio trascinato di lato
+  // In su e in giu' scorre la lista (touch-action in client.css); vicino ai bordi c'e' il gesto "indietro" del telefono.
+  const EDGE = 24;
+  const ENOUGH = 56;
+  let drag = null;
+  const mark = document.createElement('div');
+  mark.id = 'bk-swipe';
+  mark.hidden = true;
+  mark.innerHTML = '<i class="fa fa-reply" aria-hidden="true"></i>';
+  document.body.appendChild(mark);
+  function release() {
+    const { row } = drag;
+    drag = null;
+    mark.hidden = true;
+    row.classList.remove('bk-pulled');
+    row.style.transform = '';
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (drag) release(); // secondo dito: niente risposta
+    else if (e.pointerType === 'touch' && e.isPrimary && e.clientX > EDGE && e.clientX < innerWidth - EDGE) {
+      const row = e.target.closest('.bk-can');
+      if (row && !e.target.closest('input, audio, video')) drag = { row, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
+    }
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.on) {
+      if (Math.abs(dx) < 10) return;
+      if (Math.abs(e.clientY - drag.y) > Math.abs(dx)) { drag = null; return; }
+      drag.on = true;
+      drag.row.classList.add('bk-pulled');
+      mark.hidden = false;
+    }
+    drag.dx = dx;
+    const go = Math.sign(dx) * Math.min(Math.abs(dx), ENOUGH + 16);
+    drag.row.style.transform = `translateX(${go}px)`;
+    const box = drag.row.parentElement.getBoundingClientRect();
+    const r = drag.row.getBoundingClientRect();
+    mark.style.top = r.top + Math.min(r.height, 80) / 2 - 18 + 'px';
+    mark.style.left = (dx > 0 ? box.left + 10 : box.right - 46) + 'px';
+    mark.style.opacity = Math.min(1, Math.abs(dx) / ENOUGH);
+    mark.classList.toggle('ok', Math.abs(dx) >= ENOUGH);
+  });
+  document.addEventListener('pointerup', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { row, dx, on } = drag;
+    release();
+    if (!on || Math.abs(dx) < ENOUGH) return;
+    const b = state.getActiveBuffer();
+    const m = b && b.getMessages().find((x) => String(x.id) === row.dataset.messageId);
+    if (m) choose(b, m);
+  });
+  document.addEventListener('pointercancel', () => { if (drag) release(); });
+
+  // il gesto non si vede: si dice una volta sola, al primo messaggio di un'altra persona
+  const HINT = 'kbl_hint_reply';
+  kiwi.on('message.new', ({ buffer: b, message: m }) => {
+    if (!m || m.type !== 'privmsg' || !idOf(m) || (m.tags && m.tags['bk/saved']) || b !== state.getActiveBuffer() || low(m.nick) === low(b.getNetwork().nick) || localStorage.getItem(HINT)) return;
+    setTimeout(() => {
+      const t = document.getElementById('bk-toast');
+      if ((t && !t.hidden) || document.hidden || localStorage.getItem(HINT)) return;
+      localStorage.setItem(HINT, '1');
+      BK.toast(BK.touch() ? 'Per rispondere a un messaggio trascinalo di lato.' : 'Per rispondere a un messaggio fai doppio clic.');
+    }, 1500);
+  });
 
   // ================================================================ campo di scrittura
   const Bar = {
