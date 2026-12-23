@@ -18,6 +18,7 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
   const strip = (s) => String(s || '').replace(/\x03(\d{1,2}(,\d{1,2})?)?|\x04[0-9a-f]{6}|[\x02\x0f\x11\x16\x1d\x1e\x1f]/gi, '');
   // cosa mostrare del messaggio citato: mai il link di una foto o di un audio
   function gist(m, cited) {
+    if (m.tags && m.tags['bk/gone']) return { icon: '', text: 'Messaggio eliminato' };
     let t = strip(m.message);
     if (cited && t.startsWith(cited.nick + ': ')) t = t.slice(cited.nick.length + 2);
     if (/^(?:nota )?audio\b.*(?:https?:|\/#)/i.test(t)) return { icon: 'fa-microphone', text: 'Nota audio' };
@@ -32,7 +33,7 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
   // ================================================================ codici dei propri messaggi
   // Il server da' a ogni messaggio un codice, ma chi scrive lo sa solo se si fa rimandare la copia (echo-message).
   // Kiwi 1.7.1 mostra gia' da se' quello che si scrive: la copia serve solo per il codice e non va mostrata.
-  BK.askEcho = (client) => client.requestCap('echo-message');
+  BK.askEcho = (client) => { client.requestCap('echo-message'); client.requestCap('draft/message-redaction'); };
   const echoOn = (n) => n.ircClient.network.cap.isEnabled('echo-message');
   function echoed(cmd, ev, n) {
     if (!n || !ev || low(ev.nick) !== low(n.nick) || !echoOn(n)) return;
@@ -71,7 +72,9 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     setTimeout(() => row.classList.remove('bk-found'), 1800);
   }
   const hasClass = (v, c) => !!v.data && String(v.data.staticClass || '').split(' ').includes(c);
-  const quiet = (f) => (e) => { e.stopPropagation(); e.preventDefault(); f(); };
+  const quiet = (f) => (e) => { e.stopPropagation(); e.preventDefault(); f(e); };
+  // quello che serve a react.js; menu e draw li mette lui
+  BK.msg = { idOf, find, quiet, choose, gist, strip, tagsOn, menu: null, draw: null };
   function quote(h, ml, m, id) {
     const c = find(ml.buffer, id);
     if (!c) {
@@ -97,6 +100,13 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     kids.splice(at, 0, cite);
     return true;
   }
+  function after(node, extra) {
+    const kids = node.children || [];
+    const at = kids.findIndex((v) => hasClass(v, 'kiwi-messagelist-body'));
+    if (at < 0) return kids.some((v) => after(v, extra));
+    kids.splice(at + 1, 0, extra);
+    return true;
+  }
   for (const name of ['Modern', 'Compact']) {
     const part = kiwi.require('components/MessageListMessage' + name);
     const draw = part.render;
@@ -107,12 +117,13 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
       const { ml, message: m } = ctx.props;
       const b = ml.buffer;
       if (bus.ids < 0 || !root || !root.children || !(b.isChannel() || b.isQuery())) return root;
-      const cited = ['privmsg', 'action'].includes(m.type) && replyOf(m);
+      const gone = !!(m.tags && m.tags['bk/gone']);
+      const cited = !gone && ['privmsg', 'action'].includes(m.type) && replyOf(m);
       if (cited) {
         const c = find(b, cited);
         place(root, quote(h, ml, m, cited), c ? c.nick : '');
       }
-      if (m.type === 'privmsg' && m.nick && idOf(m)) {
+      if (m.type === 'privmsg' && m.nick && idOf(m) && !gone) {
         root.data.staticClass += ' bk-can';
         const twice = root.data.on.dblclick;
         root.data.on.dblclick = (e) => {
@@ -128,6 +139,7 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
           on: { click: quiet(() => choose(b, m)), dblclick: (e) => e.stopPropagation() },
         }, [h('i', { staticClass: 'fa fa-reply', attrs: { 'aria-hidden': 'true' } }, [])]));
       }
+      if (BK.msg.draw) BK.msg.draw({ h, root, ml, m, after });
       return root;
     };
   }
@@ -137,6 +149,11 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
   const EDGE = 24;
   const ENOUGH = 56;
   let drag = null;
+  let held = 0; // tocco lungo: apre il menu del messaggio (react.js)
+  const byRow = (row) => { const b = state.getActiveBuffer(); return [b, b && b.getMessages().find((x) => String(x.id) === row.dataset.messageId)]; };
+  let swallow = false;
+  document.addEventListener('click', (e) => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('contextmenu', (e) => { if (BK.touch() && e.target.closest('.bk-can') && !e.target.closest('a, img')) e.preventDefault(); });
   const mark = document.createElement('div');
   mark.id = 'bk-swipe';
   mark.hidden = true;
@@ -150,15 +167,27 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     row.style.transform = '';
   }
   document.addEventListener('pointerdown', (e) => {
+    clearTimeout(held);
+    swallow = false;
     if (drag) release(); // secondo dito: niente risposta
     else if (e.pointerType === 'touch' && e.isPrimary && e.clientX > EDGE && e.clientX < innerWidth - EDGE) {
       const row = e.target.closest('.bk-can');
       if (row && !e.target.closest('input, audio, video')) drag = { row, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
+      if (drag && BK.msg.menu && !e.target.closest('a, button, img')) {
+        held = setTimeout(() => {
+          if (!drag || drag.on) return;
+          release();
+          swallow = true; // il dito che si alza non deve premere niente
+          const [b, m] = byRow(row);
+          if (m) BK.msg.menu(b, m, row);
+        }, 450);
+      }
     }
   });
   document.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x;
+    if (Math.hypot(dx, e.clientY - drag.y) > 8) clearTimeout(held);
     if (!drag.on) {
       if (Math.abs(dx) < 10) return;
       if (Math.abs(e.clientY - drag.y) > Math.abs(dx)) { drag = null; return; }
@@ -177,15 +206,15 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     mark.classList.toggle('ok', Math.abs(dx) >= ENOUGH);
   });
   document.addEventListener('pointerup', (e) => {
+    clearTimeout(held);
     if (!drag || e.pointerId !== drag.id) return;
     const { row, dx, on } = drag;
     release();
     if (!on || Math.abs(dx) < ENOUGH) return;
-    const b = state.getActiveBuffer();
-    const m = b && b.getMessages().find((x) => String(x.id) === row.dataset.messageId);
+    const [b, m] = byRow(row);
     if (m) choose(b, m);
   });
-  document.addEventListener('pointercancel', () => { if (drag) release(); });
+  document.addEventListener('pointercancel', () => { clearTimeout(held); if (drag) release(); });
 
   // il gesto non si vede: si dice una volta sola, al primo messaggio di un'altra persona
   const HINT = 'kbl_hint_reply';

@@ -660,6 +660,17 @@
       renderStato();
     }
 
+    const bk = parent.BK;
+    const live = (on, set, text, hint) => {
+      const box = h('input', { type: 'checkbox', checked: on, onchange: () => { set(box.checked); if (!settingsDirty) renderImpostazioni(true); } });
+      return h('label', { class: 'chk' }, box, h('span', {}, text, h('div', { class: 'hint', text: hint })));
+    };
+    root.appendChild(h('h2', { text: 'Chat private' }));
+    root.appendChild(h('div', { class: 'card', id: 'bk-private' },
+      live(bk.gate.on, bk.setGate, 'Ricevi messaggi privati solo da chi approvi', 'Chi non è in elenco manda una richiesta: accetti, rifiuti o blocchi. Passano sempre gli amici, le chat già aperte e le persone a cui scrivi tu. Vale su ogni server.'),
+      bk.gate.on ? h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Persone approvate: ' + (bk.gate.ok.length || 'nessuna') }),
+        ...bk.gate.ok.map((nick) => h('div', { class: 'row' }, h('span', { text: nick }), h('button', { class: 'btn', text: 'Togli', onclick: () => { bk.disapprove(nick); if (!settingsDirty) renderImpostazioni(true); } })))) : null,
+      live(bk.typing.on, bk.setTyping, 'Mostra "sta scrivendo…"', 'Come su WhatsApp: se lo spegni non lo mandi e non lo vedi.')));
     root.appendChild(h('h2', { text: 'Nick e password' }));
     root.appendChild(h('div', { class: 'card' },
       field('Nick registrato', f.myNick, 'Quello da recuperare dopo ogni disconnessione.'),

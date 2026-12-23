@@ -36,6 +36,8 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
     return { card, close };
   }
 
+  BK.dialog = dialog;
+
   // ================================================================ durata
   const LIFE = 'life_v1';
   const hours = () => { const h = KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).uploadHours; return h ? (h === 1 ? '1 ora' : h + ' ore') : 'Sempre'; };

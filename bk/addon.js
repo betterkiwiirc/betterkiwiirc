@@ -18,7 +18,7 @@
   // Un nick non e' la stessa persona su due reti: amici, bloccati, password e chat sono separati per server.
   // SimosNap usa i nomi di sempre, gli altri aggiungono "@server".
   const HOME = 'simosnap';
-  const OWN = new Set(['kbl_state_v2', 'kbl_state_v1', SECRET, 'history_v1']);
+  const OWN = new Set(['kbl_state_v2', 'kbl_state_v1', SECRET, 'history_v1', 'filtro_v1']);
   let server = null; // null = SimosNap, altrimenti { id, name, url }
   try { server = JSON.parse(sessionStorage.getItem(PREFIX + 'server') || localStorage.getItem(PREFIX + 'server')); } catch (e) { /* niente memoria */ }
   if (!server || !server.id || server.id === HOME || !/^wss?:\/\//.test(server.url)) server = null;
@@ -288,7 +288,7 @@
   };
 
   const BK = {
-    version: '0.9.1',
+    version: '0.10.0',
     storage,
     downloads,
     saveCard,

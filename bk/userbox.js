@@ -155,7 +155,8 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     props: PROPS,
     template: `<div v-if="show" class="bk-useracts"><a class="kiwi-userbox-action bk-act-friend" role="button" tabindex="0" @click="friend" @keydown.enter="friend"><i class="fa" :class="isFriend ? 'fa-heart' : 'fa-heart-o'" aria-hidden="true"></i> {{ isFriend ? 'Togli dagli amici' : 'Aggiungi agli amici' }}</a>
       <a class="kiwi-userbox-action bk-act-tris" role="button" tabindex="0" @click="play" @keydown.enter="play"><i class="fa fa-gamepad" aria-hidden="true"></i> Sfida a tris</a>
-      <a class="kiwi-userbox-action bk-act-block" role="button" tabindex="0" @click="block" @keydown.enter="block"><i class="fa fa-ban" aria-hidden="true"></i> {{ blocked ? 'Sblocca' : 'Blocca' }}</a></div>`,
+      <a class="kiwi-userbox-action bk-act-block" role="button" tabindex="0" @click="block" @keydown.enter="block"><i class="fa fa-ban" aria-hidden="true"></i> {{ blocked ? 'Sblocca' : 'Blocca' }}</a>
+      <a class="kiwi-userbox-action bk-act-report" role="button" tabindex="0" @click="report" @keydown.enter="report"><i class="fa fa-flag-o" aria-hidden="true"></i> Segnala</a></div>`,
     computed: {
       show() { return this.user !== this.network.currentUser() && !isService(this.user.nick); },
       blocked() { return lists.n >= 0 && BK.isBlocked(this.user.nick); },
@@ -164,6 +165,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     methods: {
       friend() { state.$emit('input.raw', '/amico ' + this.user.nick); },
       block() { BK.askBlock(this.user.nick); },
+      report() { BK.reportUser(this.network, this.user.nick); },
       play() {
         const b = state.addBuffer(this.network.id, this.user.nick);
         state.setActiveBuffer(this.network.id, b.name);

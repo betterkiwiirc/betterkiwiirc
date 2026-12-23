@@ -23,18 +23,21 @@
     ],
     "plugins": [
         { "name": "asl", "url": "static/plugins/plugin-asl.js" },
-        { "name": "better-kiwi", "url": "bk/client.js?v=c56db991" },
-        { "name": "better-kiwi-chats", "url": "bk/chats.js?v=c56db991" },
-        { "name": "better-kiwi-scheda", "url": "bk/userbox.js?v=c56db991" },
-        { "name": "better-kiwi-tris", "url": "bk/tris.js?v=c56db991" },
-        { "name": "better-kiwi-risposte", "url": "bk/reply.js?v=c56db991" },
-        { "name": "better-kiwi-simosnap", "url": "bk/simosnap.js?v=c56db991" },
-        { "name": "better-kiwi-tutela", "url": "bk/tutela.js?v=c56db991" },
-        { "name": "better-kiwi-media", "url": "bk/media.js?v=c56db991" },
-        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=c56db991" },
-        { "name": "better-kiwi-extra", "url": "bk/extra.js?v=c56db991" },
-        { "name": "better-kiwi-avatar", "url": "bk/avatar.js?v=c56db991" },
-        { "name": "better-columns", "url": "bk/columns.js?v=c56db991" }
+        { "name": "better-kiwi", "url": "bk/client.js?v=cbf36c98" },
+        { "name": "better-kiwi-chats", "url": "bk/chats.js?v=cbf36c98" },
+        { "name": "better-kiwi-scheda", "url": "bk/userbox.js?v=cbf36c98" },
+        { "name": "better-kiwi-tris", "url": "bk/tris.js?v=cbf36c98" },
+        { "name": "better-kiwi-risposte", "url": "bk/reply.js?v=cbf36c98" },
+        { "name": "better-kiwi-simosnap", "url": "bk/simosnap.js?v=cbf36c98" },
+        { "name": "better-kiwi-tutela", "url": "bk/tutela.js?v=cbf36c98" },
+        { "name": "better-kiwi-riservatezza", "url": "bk/privacy.js?v=cbf36c98" },
+        { "name": "better-kiwi-segnala", "url": "bk/report.js?v=cbf36c98" },
+        { "name": "better-kiwi-media", "url": "bk/media.js?v=cbf36c98" },
+        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=cbf36c98" },
+        { "name": "better-kiwi-reazioni", "url": "bk/react.js?v=cbf36c98" },
+        { "name": "better-kiwi-extra", "url": "bk/extra.js?v=cbf36c98" },
+        { "name": "better-kiwi-avatar", "url": "bk/avatar.js?v=cbf36c98" },
+        { "name": "better-columns", "url": "bk/columns.js?v=cbf36c98" }
     ],
     "startupOptions": {
         "server": "kiwi-sock-01.simosnap.com",
@@ -47,7 +50,7 @@
         "remember_buffers": false
     },
     "betterKiwi": {
-        "version": "c56db991",
+        "version": "cbf36c98",
         "servers": [
             { "id": "simosnap", "name": "SimosNap", "channel": "#chatitaly", "note": "Rete italiana. Funziona tutto: avatar, controllo dei nick, foto." },
             { "id": "swiftirc", "name": "SwiftIRC", "url": "wss://fiery.swiftirc.net:4443", "channel": "#swiftirc", "note": "Rete internazionale, si parla in inglese." },

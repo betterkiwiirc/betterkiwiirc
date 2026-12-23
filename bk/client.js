@@ -35,6 +35,14 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   let leaving = false;
   let inChat = false;
 
+  // "sta scrivendo": vedi privacy.js
+  const TYPING = 'buffers.share_typing';
+  const typing = kiwi.Vue.observable({ on: !!state.setting(TYPING) });
+  const paint = () => document.body.classList.toggle('bk-notyping', !typing.on);
+  state.$watch(() => !!state.setting(TYPING), (v) => { typing.on = v; paint(); });
+  paint();
+  BK.typing = typing;
+  BK.setTyping = (on) => { state.setting(TYPING, !!on); };
   const isService = (n) => /^(nick|chan|memo|oper|bot|host|stat|help|info|group)serv$/i.test(n) || n === '*';
   const low = (s) => String(s || '').toLowerCase();
 
@@ -75,9 +83,11 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     const row = { t: m.time, n: m.nick, m: m.message, y: m.type };
     if (g.msgid || g['draft/msgid']) row.i = g.msgid || g['draft/msgid'];
     if (g['+reply'] || g['+draft/reply']) row.r = g['+reply'] || g['+draft/reply'];
+    if (g['bk/react']) row.e = g['bk/react']; // reazioni e messaggi eliminati (react.js)
+    if (g['bk/gone']) row.d = 1;
     return row;
   }
-  const unpack = (m) => ({ time: m.t, nick: m.n, message: m.m, type: m.y, tags: Object.assign({ 'bk/saved': '1' }, m.i && { msgid: m.i }, m.r && { '+reply': m.r }) });
+  const unpack = (m) => ({ time: m.t, nick: m.n, message: m.m, type: m.y, tags: Object.assign({ 'bk/saved': '1' }, m.i && { msgid: m.i }, m.r && { '+reply': m.r }, m.e && { 'bk/react': m.e }, m.d && { 'bk/gone': '1' }) });
   // il codice dei propri messaggi arriva un attimo dopo averli scritti
   kiwi.on('bk.msgid', (b, m) => {
     const list = b.isChannel() ? rooms[low(b.name)] : (hist[low(b.name)] || {}).msgs;
@@ -85,6 +95,14 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     if (!row) return;
     row.i = m.tags.msgid;
     if (b.isQuery()) touchHistory();
+  });
+  kiwi.on('bk.extra', (b, m) => {
+    const list = b.isChannel() ? rooms[low(b.name)] : (hist[low(b.name)] || {}).msgs;
+    const row = (list || []).find((x) => x.i && x.i === (m.tags.msgid || m.tags['draft/msgid']));
+    if (!row) return;
+    delete row.e;
+    Object.assign(row, pack(m));
+    if (b.isQuery()) touchHistory(); else if (!roomTimer) roomTimer = setTimeout(saveRooms, 5000);
   });
   function keepRoom(b, m) {
     if (!['privmsg', 'action'].includes(m.type) || !m.nick) return;
@@ -604,6 +622,8 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           </div>
           <label class="bk-check"><input v-model="keep" type="checkbox"><span>Ricordami su questo dispositivo
             <small>Conserva questi dati, la password e le chat private degli ultimi 14 giorni. Lascialo spento sui dispositivi condivisi.</small></span></label>
+          <label class="bk-check bk-writes"><input :checked="typing.on" type="checkbox" @change="setTyping($event.target.checked)"><span>Mostra "sta scrivendo…"
+            <small>Vedi quando gli altri scrivono, e loro vedono quando scrivi tu. Se è spento, nessuna delle due cose.</small></span></label>
           <button class="bk-go" :disabled="working || !ready">{{ working ? 'Mi collego…' : 'Entra in chat' }}</button>
           <p class="bk-pact">Entrando accetti di trattare gli altri con rispetto, secondo la <a href="https://www.simosnap.org/index.php/info/netiquette" target="_blank" rel="noopener noreferrer">netiquette</a>.</p>
         </form>
@@ -620,7 +640,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       return {
         nick: s.nick || '', password: secret(), age: s.age || '', sex: s.sex || '', city: s.city || '',
         channels: decodeURIComponent(location.hash || '') || (s.channels === undefined ? this.usual(BK.server ? BK.server.id : 'simosnap') : s.channels),
-        keep: remember, working: false, auto: !!session, first: !!(session && session.enter), error: '', trace: '', busyNick: '',
+        keep: remember, typing: BK.typing, working: false, auto: !!session, first: !!(session && session.enter), error: '', trace: '', busyNick: '',
         message: ss.get('message') || '', info: 'insieme',
         servers: SERVERS, server: BK.server ? (listed ? BK.server.id : '*') : 'simosnap', custom: listed ? '' : BK.server.url, reach: '',
         minAge: state.getSetting('settings.plugin-asl.allowedAge').min,
@@ -685,6 +705,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         this.working = true;
         setTimeout(() => { this.working = false; this.go(true); }, 1800);
       },
+      setTyping: (on) => BK.setTyping(on),
       async go(force) {
         if (this.working || !this.ready) return;
         this.working = true;

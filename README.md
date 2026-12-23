@@ -9,7 +9,7 @@ Dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.9.1
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.10.0
 
 <img src="immagini/computer-foto.png" width="820" alt="Una chat privata al computer, con una foto a una visualizzazione aperta e i pulsanti Tieni, Scarta e Segnala">
 
@@ -32,6 +32,8 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Blocchi che restano anche dopo una disconnessione, con avviso a chi viene bloccato.
 - Blocco automatico per le parole e i tipi di file che scegli.
 - Scheda utente che dice subito se il nick è registrato.
+- Filtro sui privati: ti scrive solo chi approvi.
+- Segnalazione di un utente allo staff, a chi modera il canale o ai contatti del server.
 - Controllo rapido di una foto sospetta con Google Lens o TinEye.
 - Esportazione della chat come prova e guida alla segnalazione alla Polizia Postale.
 
@@ -40,6 +42,8 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Rientro automatico dopo una caduta della connessione, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.
 - Scelta del server: SimosNap è il predefinito, le altre reti funzionano se accettano collegamenti da altri siti.
 - Risposta a un singolo messaggio, nei canali e in privato: si trascina di lato sul telefono, doppio clic al computer.
+- Reazioni ai messaggi ed eliminazione dei propri: tocco lungo sul telefono, faccina passando col mouse.
+- "Sta scrivendo…" reciproco: lo vede solo chi lo tiene acceso per sé.
 - Tris nelle chat private, con tempo e punteggio.
 - Avatar per chi ha il nick registrato.
 - Lista amici, videochiamate, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
