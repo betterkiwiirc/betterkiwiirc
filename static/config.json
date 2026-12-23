@@ -6,8 +6,8 @@
     "language": "it-it",
     "theme": "Bolle",
     "themes": [
-        { "name": "Bolle", "url": "static/themes/bolle?v=3421d6b2" },
-        { "name": "Bolle Notte", "url": "static/themes/bolle-notte?v=3421d6b2" },
+        { "name": "Bolle", "url": "static/themes/bolle?v=9fea542c" },
+        { "name": "Bolle Notte", "url": "static/themes/bolle-notte?v=9fea542c" },
         { "name": "Default", "url": "static/themes/default" },
         { "name": "Dark", "url": "static/themes/dark" },
         { "name": "Coffee", "url": "static/themes/coffee" },
@@ -23,22 +23,22 @@
     ],
     "plugins": [
         { "name": "asl", "url": "static/plugins/plugin-asl.js" },
-        { "name": "better-kiwi", "url": "bk/client.js?v=3421d6b2" },
-        { "name": "better-kiwi-chats", "url": "bk/chats.js?v=3421d6b2" },
-        { "name": "better-kiwi-scheda", "url": "bk/userbox.js?v=3421d6b2" },
-        { "name": "better-kiwi-tris", "url": "bk/tris.js?v=3421d6b2" },
-        { "name": "better-kiwi-risposte", "url": "bk/reply.js?v=3421d6b2" },
-        { "name": "better-kiwi-simosnap", "url": "bk/simosnap.js?v=3421d6b2" },
-        { "name": "better-kiwi-tutela", "url": "bk/tutela.js?v=3421d6b2" },
-        { "name": "better-kiwi-riservatezza", "url": "bk/privacy.js?v=3421d6b2" },
-        { "name": "better-kiwi-segnala", "url": "bk/report.js?v=3421d6b2" },
-        { "name": "better-kiwi-salva", "url": "bk/autosave.js?v=3421d6b2" },
-        { "name": "better-kiwi-media", "url": "bk/media.js?v=3421d6b2" },
-        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=3421d6b2" },
-        { "name": "better-kiwi-reazioni", "url": "bk/react.js?v=3421d6b2" },
-        { "name": "better-kiwi-extra", "url": "bk/extra.js?v=3421d6b2" },
-        { "name": "better-kiwi-avatar", "url": "bk/avatar.js?v=3421d6b2" },
-        { "name": "better-columns", "url": "bk/columns.js?v=3421d6b2" }
+        { "name": "better-kiwi", "url": "bk/client.js?v=9fea542c" },
+        { "name": "better-kiwi-chats", "url": "bk/chats.js?v=9fea542c" },
+        { "name": "better-kiwi-scheda", "url": "bk/userbox.js?v=9fea542c" },
+        { "name": "better-kiwi-tris", "url": "bk/tris.js?v=9fea542c" },
+        { "name": "better-kiwi-risposte", "url": "bk/reply.js?v=9fea542c" },
+        { "name": "better-kiwi-simosnap", "url": "bk/simosnap.js?v=9fea542c" },
+        { "name": "better-kiwi-tutela", "url": "bk/tutela.js?v=9fea542c" },
+        { "name": "better-kiwi-riservatezza", "url": "bk/privacy.js?v=9fea542c" },
+        { "name": "better-kiwi-segnala", "url": "bk/report.js?v=9fea542c" },
+        { "name": "better-kiwi-salva", "url": "bk/autosave.js?v=9fea542c" },
+        { "name": "better-kiwi-media", "url": "bk/media.js?v=9fea542c" },
+        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=9fea542c" },
+        { "name": "better-kiwi-reazioni", "url": "bk/react.js?v=9fea542c" },
+        { "name": "better-kiwi-extra", "url": "bk/extra.js?v=9fea542c" },
+        { "name": "better-kiwi-avatar", "url": "bk/avatar.js?v=9fea542c" },
+        { "name": "better-columns", "url": "bk/columns.js?v=9fea542c" }
     ],
     "startupOptions": {
         "server": "kiwi-sock-01.simosnap.com",
@@ -51,11 +51,10 @@
         "remember_buffers": false
     },
     "betterKiwi": {
-        "version": "3421d6b2",
+        "version": "9fea542c",
         "servers": [
             { "id": "simosnap", "name": "SimosNap", "channel": "#chatitaly", "note": "Rete italiana. Funziona tutto: avatar, controllo dei nick, foto." },
             { "id": "swiftirc", "name": "SwiftIRC", "url": "wss://fiery.swiftirc.net:4443", "channel": "#swiftirc", "note": "Rete internazionale, si parla in inglese." },
-            { "id": "unrealircd", "name": "UnrealIRCd", "url": "wss://irc.unrealircd.org/", "channel": "#unreal-support", "note": "Assistenza sui server IRC, in inglese." },
             { "id": "ergo", "name": "Ergo", "url": "wss://irc.ergo.chat/webirc", "channel": "", "note": "Rete del programma Ergo, in inglese." },
             { "id": "libertacasa", "name": "LibertaCasa", "url": "wss://liberta.casa/webirc", "channel": "", "note": "Rete internazionale, si parla in inglese." }
         ],
