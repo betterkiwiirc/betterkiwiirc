@@ -207,16 +207,24 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   }
   // Le pagine ibb.co non si leggono da un altro sito. Microlink (gratuito, senza chiave) dice qual e' la foto;
   // la foto poi arriva da ImgBB. Poche richieste al giorno per connessione: solo quando si tocca il pulsante.
+  // Finite quelle resta la miniatura: ImgBB la serve a partire dal solo codice, con qualunque nome di file.
+  function smallOf(page) {
+    const m = /^\/([A-Za-z0-9]{4,20})\/?$/.exec(new URL(page).pathname);
+    return m && Object.assign(what(`https://i.ibb.co/${m[1]}/foto.jpg`), { small: page });
+  }
   async function photoOf(page) {
     const key = 'bk:ibb:' + page;
     let src = null;
     try { src = sessionStorage.getItem(key); } catch (e) { /* niente memoria */ }
     if (!src) {
-      const r = await fetch('https://api.microlink.io/?filter=image&url=' + encodeURIComponent(page), { credentials: 'omit', referrerPolicy: 'no-referrer' });
-      if (r.status === 429) throw new Error('anteprime finite per oggi: aprila su ImgBB');
-      const j = await r.json().catch(() => null);
+      const j = await fetch('https://api.microlink.io/?filter=image&url=' + encodeURIComponent(page), { credentials: 'omit', referrerPolicy: 'no-referrer' })
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null);
       src = (j && j.data && j.data.image && j.data.image.url) || '';
-      if (!r.ok || !/^https:\/\/i\.ibb\.co\/[^\s"'<>]+$/.test(src)) throw new Error('foto non trovata: forse è scaduta');
+      if (!/^https:\/\/i\.ibb\.co\/[^\s"'<>]+$/.test(src)) {
+        const small = smallOf(page);
+        if (small) return small;
+        throw new Error('foto non trovata: aprila su ImgBB');
+      }
       try { sessionStorage.setItem(key, src); } catch (e) { /* niente memoria */ }
     }
     return what(src);
@@ -355,6 +363,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         <a class="bk-link" :href="item.url" target="_blank" rel="noopener noreferrer">Apri su ImgBB</a></template>
       <a v-else class="bk-pill" :href="item.url" target="_blank" rel="noopener noreferrer"><i class="fa" :class="icon" aria-hidden="true"></i> {{ text }}</a>
       <small v-if="error" class="bk-gone">{{ error }}</small>
+      <small v-if="item.small && !gone" class="bk-gone"><template v-if="img">Anteprima piccola. </template><a class="bk-link" :href="item.small" target="_blank" rel="noopener noreferrer">Apri quella grande su ImgBB</a></small>
       <div v-if="!own && !gone && !got && file_" class="bk-acts">
         <button v-if="!['once', 'file', 'page'].includes(item.kind) && !error" type="button" class="bk-link" @click="save">Tieni</button>
         <button v-if="item.kind !== 'once'" type="button" class="bk-link" @click="drop('Scartata')">Scarta</button>
