@@ -1,0 +1,73 @@
+/* Better KiwiIrc - tema "Bolle": chat private a bolle come nelle app di messaggistica, canali come sempre.
+   Scritto da noi; colori dei messaggi IRC e regole di base dal tema Default di KiwiIRC (Apache 2.0). */
+@import '../default/theme.css';
+
+:root {
+    --bolle-chat: #dbe7ee;
+    --bolle-in: #ffffff;
+    --bolle-out: #cdeafc;
+    --bolle-text: #17232c;
+    --bolle-soft: #54656f;
+    --bolle-head: #2d6385;
+
+    --brand-primary: #2a7199;
+    --brand-primary-hover: #1d5a7c;
+    --brand-midtone: #e3ecf1;
+    --brand-darktone: #6d7f8a;
+    --brand-default-bg: #f7fafb;
+    --brand-default-fg: var(--bolle-text);
+    --brand-error: #b3403b;
+    --brand-input-border: #c5d3db;
+    --brand-input-fg: var(--bolle-text);
+
+    --comp-header-bg: var(--bolle-head);
+    --comp-header-name-fg: #fff;
+    --comp-header-option-active-bg: #1f4c68;
+    --comp-header-option-active-fg: #fff;
+    --comp-statebrowser-fg: #1f2f39;
+    --comp-statebrowser-bg: #eef4f7;
+    --comp-statebrowser-bg-networkname: #dbe7ee;
+    --comp-statebrowser-channel-active-bg: #2a7199;
+    --comp-statebrowser-channel-active-fg: #fff;
+    --comp-usermenu-open-bg: #dbe7ee;
+    --comp-statebrowser-network-border: #c5d3db;
+    --comp-sidebar-bg: #f7fafb;
+    --comp-sidebar-fg: var(--bolle-text);
+    --comp-aboutbuffer-header-bg: var(--brand-primary);
+    --comp-border: #c5d3db;
+}
+
+/* ---- testata ---- */
+.kiwi-header .kiwi-header-option a, .kiwi-header .kiwi-header-option > span, .kiwi-header .kiwi-header-option i { color: #fff; }
+
+/* ---- chat private ---- */
+.kiwi-messagelist:has(.bk-dm) { background: var(--bolle-chat); }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm { box-sizing: border-box; align-items: flex-end; gap: 8px; margin: 0; padding: 2px 14px; border-left: 0; background: none; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.kiwi-messagelist-message--authorfirst { padding-top: 10px; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.bk-mine { flex-direction: row-reverse; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm .kiwi-messagelist-modern-left { display: flex; flex: none; align-self: flex-start; width: 36px; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.kiwi-messagelist-message--authorfirst .kiwi-avatar:not(.bk-initial) { display: block; width: 36px; height: 36px; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.kiwi-messagelist-message--authorfirst .bk-initial { display: flex; width: 36px; height: 36px; }
+
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm .kiwi-messagelist-modern-right {
+    display: flex; flex: 0 1 auto; flex-direction: column; box-sizing: border-box; width: auto; min-width: 76px; max-width: min(78%, 620px);
+    margin: 0; padding: 7px 11px 4px; border-radius: 16px; background: var(--bolle-in); color: var(--bolle-text); box-shadow: 0 1px 1px rgba(20, 40, 55, .16);
+}
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.bk-mine .kiwi-messagelist-modern-right { background: var(--bolle-out); }
+/* l'angolo vicino all'avatar dice di chi e' il gruppo di messaggi */
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.kiwi-messagelist-message--authorfirst:not(.bk-mine) .kiwi-messagelist-modern-right { border-top-left-radius: 4px; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.bk-mine.kiwi-messagelist-message--authorfirst .kiwi-messagelist-modern-right { border-top-right-radius: 4px; }
+
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm .kiwi-messagelist-body { margin: 0; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm .kiwi-messagelist-top { display: block; order: 9; align-self: flex-end; margin: 1px 0 0; line-height: 1.2; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm .kiwi-messagelist-nick,
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm .kiwi-messagelist-realname { display: none; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm .kiwi-messagelist-top > .kiwi-messagelist-time { margin: 0; color: var(--bolle-soft); font-size: 11.5px; opacity: 1; }
+
+.bk-dm .bk-quote { width: auto; max-width: 100%; border-left-color: var(--brand-primary); }
+.bk-dm .bk-reacts { margin: 4px 0 2px; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.bk-held { background: rgba(42, 113, 153, .16); }
+
+/* pulsanti che compaiono col mouse: accanto alla bolla, dal lato libero */
+@media (hover: hover) { .bk-dm .bk-reply { position: static; flex: none; align-self: center; } }
+.kiwi-avatar-initials { fill: #fff; }

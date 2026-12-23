@@ -234,9 +234,6 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   async function isGif(blob) {
     return String.fromCharCode(...new Uint8Array(await blob.slice(0, 4).arrayBuffer())) === 'GIF8';
   }
-  // l'addon puo' farsi vivo a pagina gia' aperta: i pulsanti si aggiornano
-  const addon = kiwi.Vue.observable({ changes: 0 });
-  new MutationObserver(() => { addon.changes += 1; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bk-addon'] });
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   let playing = null;
 
@@ -320,7 +317,6 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
               const below = this.$refs.place.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
               if (below > 0) list.scrollTop += below + 8;
             },
-            save: BK.saveBlob,
             report: (info) => this.$emit('report', info),
             check: async (blob) => (noGif().includes('gif') && await isGif(blob) ? 'gif non mostrata' : ''),
           });
@@ -368,13 +364,12 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       <small v-if="error" class="bk-gone">{{ error }}</small>
       <small v-if="item.small && !gone" class="bk-gone"><template v-if="img">Anteprima piccola. </template><a class="bk-link" :href="item.small" target="_blank" rel="noopener noreferrer">Apri quella grande su ImgBB</a></small>
       <div v-if="!own && !gone && !got && file_" class="bk-acts">
-        <button v-if="!['once', 'file', 'page'].includes(item.kind) && !error" type="button" class="bk-link" @click="save">{{ keep }}</button>
+        <button v-if="item.kind === 'image' && img" type="button" class="bk-link" @click="big">Ingrandisci</button>
         <button v-if="item.kind !== 'once'" type="button" class="bk-link" @click="drop('Scartata')">Scarta</button>
         <button v-if="item.kind === 'image' && !item.once && !error" type="button" class="bk-link" @click="verify">Verifica</button>
         <button type="button" class="bk-link" @click="report()">Segnala</button></div></div>`,
     data: () => ({ img: '', busy: false, error: '', gone: '', got: null }),
     computed: {
-      keep() { return addon.changes >= 0 && BK.canKeep(this.item.src, this.item.kind === 'image') ? 'Tieni' : this.item.kind === 'image' ? 'Ingrandisci' : 'Apri'; },
       file_() { return ['once', 'image', 'audio', 'video', 'file', 'page'].includes(this.item.kind); },
       icon() { return { call: 'fa-video-camera', chat: 'fa-comments' }[this.item.kind]; },
       text() { return { call: 'Entra nella videochiamata', chat: 'Continua su ' + this.item.app }[this.item.kind]; },
@@ -415,17 +410,12 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         const list = this.$el.closest('.kiwi-messagelist');
         if (list && list.scrollHeight - list.scrollTop - list.clientHeight < 260) list.scrollTop = list.scrollHeight;
       },
-      file() { return (this.item.name || this.label || 'chat-' + this.item.src.split('/').pop().replace(/\W/g, '').slice(0, 8)).replace(/\.[a-z0-9]{1,8}$/i, '') + '.' + (this.item.ext || 'bin'); },
-      async big() {
-        const f = this.item.read ? await load(this.item.src).catch(() => null) : null;
-        BK.viewer(this.img, this.file(), f && f.blob);
-      },
-      async save() {
+      big() { BK.viewer(this.img, nameOf(this.item, this.label)); },
+      async save() { // solo i documenti: pulsante "Scarica"
         this.busy = true;
         this.error = '';
         try {
-          if (this.item.read) await BK.saveBlob((await load(this.item.src)).blob, this.file());
-          else if (this.item.kind === 'image') { if (await BK.saveForeign(this.item.src, this.file())) BK.toast('Foto salvata.'); } // SimosNap la mostra ma non la fa leggere
+          if (this.item.read) await BK.saveBlob((await load(this.item.src)).blob, nameOf(this.item, this.label));
           else window.open(this.item.src || this.item.url, '_blank', 'noopener');
         } catch (e) {
           this.error = why(e);
@@ -434,6 +424,30 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       },
     },
   };
+
+  function nameOf(item, label) {
+    return (item.name || label || 'chat-' + item.src.split('/').pop().replace(/\.\w{1,8}$/, '').replace(/[^\w-]/g, '').slice(0, 40)).replace(/\.[a-z0-9]{1,8}$/i, '') + '.' + (item.ext || 'bin');
+  }
+  // Audio e video non hanno un menu del browser da cui salvarli: la voce sta nel menu del messaggio (react.js).
+  BK.savable = (m) => {
+    const { item, own, label } = (m && m.bodyTemplateProps) || {};
+    if (!item || own) return null;
+    const held = item.kind === 'once' && item.once.kind === 'audio' && BKOnce.held(item.once);
+    if (held) return { text: 'Salva l\'audio', run: () => BK.saveBlob(held.blob, held.name) };
+    if (item.kind !== 'audio' && item.kind !== 'video') return null;
+    if (!item.read) return { text: 'Apri in un\'altra scheda', run: () => window.open(item.src || item.url, '_blank', 'noopener') };
+    return { text: item.kind === 'audio' ? 'Salva l\'audio' : 'Salva il video', run: () => load(item.src).then((f) => BK.saveBlob(f.blob, nameOf(item, label))).catch((e) => BK.toast('Non salvato: ' + why(e) + '.')) };
+  };
+
+  // Salvataggio automatico (src/autosave.js): solo foto in privato, mai quelle a una visualizzazione
+  async function autosave(item, m) {
+    const f = item.kind === 'page' ? await photoOf(item.url) : item;
+    const name = `${m.nick.replace(/[^\w-]/g, '_')}-${nameOf(f, '')}`.replace('-chat-', '-');
+    if (f.read) {
+      const { blob } = await load(f.src);
+      if (!(noGif().includes('gif') && await isGif(blob))) await BK.auto.save(blob, name);
+    } else await BK.auto.foreign(f.src, name);
+  }
 
   const Body = kiwi.Vue.extend({
     components: { Card },
@@ -460,5 +474,6 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     };
     m.bodyTemplate = Body;
     m.hasRendered = false;
+    if (BK.auto.on && !own && b.isQuery() && ['image', 'page'].includes(item.kind) && !(m.tags && m.tags['bk/saved']) && !BK.isBlocked(m.nick)) autosave(item, m).catch((e) => BK.auto.failed(why(e)));
   });
 });

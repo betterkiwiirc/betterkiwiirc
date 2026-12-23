@@ -1,9 +1,12 @@
-Better KiwiIrc e' un client web non ufficiale per la rete IRC SimosNap.
-Non e' gestito ne' approvato da SimosNap o dagli autori di KiwiIRC.
+Better KiwiIrc e' un client web non ufficiale per reti IRC (SimosNap e altre).
+Non e' gestito ne' approvato da SimosNap, dalle altre reti o dagli autori di KiwiIRC.
+I nomi delle reti e dei programmi appartengono ai rispettivi proprietari.
 
 Contiene:
 - KiwiIRC 1.7.1, https://github.com/kiwiirc/kiwiirc (licenza Apache 2.0, file LICENSE-KiwiIRC.txt).
-  Il programma e' quello originale compilato; sono stati cambiati index.html, la configurazione e l'icona.
+  Il programma e' quello originale compilato; sono stati cambiati index.html, la configurazione e l'icona,
+  e in static/js/app.*.js e' stata tolta la voce "Ignora". Il resto e' aggiunto con i plugin nella cartella bk/.
+- I temi Bolle e Bolle Notte sono di Better KiwiIrc, sulla base del tema Default di KiwiIRC.
 - kiwiirc-plugin-asl, https://github.com/ItsOnlyBinary/kiwiirc-plugin-asl (licenza Apache 2.0,
   file static/plugins/LICENSE-plugin-asl.txt); cambiata solo la voce "Sesso" in "Genere".
 - emoji-picker-element e emoji-picker-element-data (Apache 2.0, file bk/emoji/LICENSE), con dati emoji Unicode/CLDR.
@@ -11,4 +14,4 @@ Contiene:
 - noble-secp256k1 (MIT, bk/lib/LICENSE-secp256k1.txt).
 - Codifica MP3: lamejs, basato su LAME, https://lame.sourceforge.net (LGPL, bk/lib/LICENSE-lame.txt), non modificato.
 - Foto, audio e file mandati da qui stanno su server Blossom pubblici (nostr.download, blossom.primal.net).
-- I temi Sunny, Doge, Discord e Telegram sono caricati direttamente dal sito di SimosNap.
+- I temi Sunny, Doge e Discord sono caricati direttamente dal sito di SimosNap.

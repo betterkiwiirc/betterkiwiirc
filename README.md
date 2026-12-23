@@ -9,9 +9,9 @@ Dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.10.0
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.11.0
 
-<img src="immagini/computer-foto.png" width="820" alt="Una chat privata al computer, con una foto a una visualizzazione aperta e i pulsanti Tieni, Scarta e Segnala">
+<img src="immagini/computer-foto.png" width="820" alt="Una chat privata al computer, con una foto a una visualizzazione aperta e i pulsanti Ingrandisci, Scarta e Segnala">
 
 </div>
 
@@ -26,7 +26,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 **Foto, audio e file**
 - Foto e note audio a tempo: una visualizzazione, 10 secondi, 1 minuto (gli audio: un ascolto) oppure circa 2 ore.
 - Si aprono dentro la chat, se anche chi riceve usa Better KiwiIrc. Negli altri client arriva un link.
-- Chi riceve sceglie sempre: **Tieni**, **Scarta** o **Segnala**.
+- Chi riceve può sempre ingrandire, scartare, verificare o segnalare. Chi manda viene avvisato che una foto ricevuta si può anche conservare.
 
 **Protezione dalle molestie**
 - Blocchi che restano anche dopo una disconnessione, con avviso a chi viene bloccato.
@@ -38,6 +38,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Esportazione della chat come prova e guida alla segnalazione alla Polizia Postale.
 
 **Comodità**
+- Chat private a bolle, come nelle app di messaggistica: gli altri a sinistra, i tuoi messaggi a destra. Anche in versione scura.
 - Chat private aperte sempre a portata di dito, con contatori solo per privati e menzioni.
 - Rientro automatico dopo una caduta della connessione, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.
 - Scelta del server: SimosNap è il predefinito, le altre reti funzionano se accettano collegamenti da altri siti.

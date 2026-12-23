@@ -501,7 +501,7 @@
 
   // ------------------------------------------------------------ scheda File
   const STATUS_BADGE = {
-    salvato: 'ok', 'da salvare': 'warn', 'in attesa': 'warn', scartato: '', bloccato: 'bad', sospetto: 'bad',
+    salvato: 'ok', ricevuto: 'ok', vista: 'ok', 'in attesa': 'warn', scartato: '', bloccato: 'bad', sospetto: 'bad',
     'non scaricato': '', errore: 'bad', saltato: '',
   };
 
@@ -531,7 +531,7 @@
       root.appendChild(h('h2', { text: 'File ricevuti' }));
     }
     const sel = h('select', { onchange: (e) => { fileFilter = e.target.value; renderFile(); } },
-      ['tutti', 'in attesa', 'da salvare', 'salvato', 'scartato', 'bloccato', 'non scaricato', 'sospetto'].map((v) =>
+      ['tutti', 'in attesa', 'vista', 'ricevuto', 'scartato', 'bloccato', 'non scaricato', 'sospetto'].map((v) =>
         h('option', { value: v, selected: v === fileFilter, text: v === 'tutti' ? 'Tutti i file' : v.charAt(0).toUpperCase() + v.slice(1) })));
     root.appendChild(
       h('div', { class: 'row' },
@@ -694,12 +694,21 @@
 
     root.appendChild(h('h2', { text: 'File ricevuti in privato' }));
     root.appendChild(h('div', { class: 'card' },
-      chk('imgPreview', 'Immagini: anteprima con Tieni e Scarta', 'Se disattivato, il salvataggio parte subito.'),
-      field('Minuti prima di scartare un\'immagine senza risposta', f.previewMinutes),
-      chk('dlVideo', 'Video: chiedi se tenerlo'),
-      chk('dlAudio', 'Audio: chiedi se tenerlo'),
-      h('div', { class: 'hint', text: 'Dai canali non si scarica mai nulla. I file finiscono nella cartella dei download; da telefono compare un riquadro con il pulsante Salva.' })
+      chk('imgPreview', 'Foto: anteprima in un angolo', 'Solo al computer: la vedi anche se stai guardando un\'altra chat. Con la foto a una visualizzazione non compare.'),
+      field('Minuti prima che l\'anteprima si chiuda', f.previewMinutes),
+      (chk('dlVideo', ''), chk('dlAudio', ''), null)
     ));
+    if (parent.BK.auto.able) root.appendChild(h('div', { class: 'card', id: 'bk-auto' },
+      live(parent.BK.auto.on, (on) => parent.BK.auto.set(on), 'Salva da sole le foto ricevute in privato', 'Non vale per le foto a una visualizzazione, né per i canali.'),
+      parent.BK.auto.on ? h('div', { class: 'field' },
+        h('span', { class: 'lbl', text: 'Cartella: ' + (parent.BK.auto.folder || 'quella dei download del browser') }),
+        parent.BK.auto.picks
+          ? h('div', { class: 'row' },
+            h('button', { class: 'btn', text: parent.BK.auto.folder ? 'Cambia cartella' : 'Scegli la cartella', onclick: async () => { await parent.BK.auto.pick(); if (!settingsDirty) renderImpostazioni(true); } }),
+            parent.BK.auto.folder ? h('button', { class: 'btn', text: 'Usa i download', onclick: async () => { await parent.BK.auto.forget(); if (!settingsDirty) renderImpostazioni(true); } }) : null)
+          : h('div', { class: 'hint', text: 'Questo browser non lascia scegliere la cartella a un sito: si può fare con Chrome o Edge.' }),
+        h('div', { class: 'hint', text: 'Le foto caricate su SimosNap si possono salvare solo con l\'addon Better KiwiIrc per Firefox, che usa la sua cartella.' })) : null));
+
 
     root.appendChild(h('h2', { text: 'Caricare foto' }));
     root.appendChild(h('div', { class: 'card' },

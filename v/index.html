@@ -12,8 +12,8 @@
 <meta property="og:image" content="https://betterkiwiirc.github.io/betterkiwiirc/bk/icons/icon-192.png">
 <title>Better KiwiIrc - file a tempo</title>
 <link rel="icon" type="image/png" href="bk/icons/icon-48.png">
-<link rel="stylesheet" href="bk/client.css?v=cbf36c98">
-<script src="bk/once.js?v=cbf36c98"></script>
+<link rel="stylesheet" href="bk/client.css?v=3421d6b2">
+<script src="bk/once.js?v=3421d6b2"></script>
 </head>
 <body>
 <div class="bk-start"><main class="bk-card" id="card">
@@ -78,7 +78,6 @@
       e.style.cssText = 'display:block;width:100%;border-radius:8px;margin-bottom:12px';
       if (it.kind === 'audio') e.controls = true; else e.alt = 'Foto ricevuta';
       wait.replaceWith(e);
-      add('button', 'bk-go', 'Tieni').onclick = () => save(f.blob, (it.kind === 'audio' ? 'audio.' : 'foto.') + (it.kind === 'audio' ? 'mp3' : f.blob.type.split('/')[1].replace('jpeg', 'jpg')));
       add('button', 'bk-plain', 'Segnala').onclick = () => report({ type: f.blob.type, size: f.blob.size, hash: f.hash });
     } catch (e) { wait.textContent = 'Non si apre: ' + e.message + '.'; }
   }
@@ -106,7 +105,7 @@
     go.onclick = async () => {
       go.disabled = true;
       go.textContent = 'Carico…';
-      try { await BKOnce.open(it, { save, report }); } catch (e) { draw('Non si apre: ' + e.message + '.'); }
+      try { await BKOnce.open(it, { report }); } catch (e) { draw('Non si apre: ' + e.message + '.'); }
     };
     if (!message) { const r = add('button', 'bk-plain', 'Segnala senza aprirlo'); r.onclick = () => { BKOnce.mark(it, 'segnalata'); report(null); }; }
   }

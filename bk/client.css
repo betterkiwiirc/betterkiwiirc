@@ -168,7 +168,6 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 .bk-tabs .on { background: #434733; border-color: #f2b632; }
 
 #bk-viewer { position: fixed; inset: 0; z-index: 9700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px; box-sizing: border-box; background: rgba(0, 0, 0, .88); color: #fff; font: 16px/1.4 system-ui, sans-serif; text-align: center; }
-#bk-viewer p { margin: 0; }
 #bk-viewer img { max-width: 100%; max-height: calc(100vh - 150px); object-fit: contain; }
 #bk-viewer button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 8px; background: #f2b632; color: #221c08; font: 600 15px system-ui, sans-serif; cursor: pointer; }
 /* temi di SimosNap (Discord, Telegram): la barra in fondo resta ancorata alla colonna, non al riquadro degli strumenti */
@@ -208,7 +207,6 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 .bk-more summary { padding: 8px 0; cursor: pointer; }
 .bk-more input { margin-top: 8px; }
 .bk-file { margin: 6px 0 0; overflow-wrap: anywhere; font-weight: 600; }
-#bk-viewer button + button { margin-left: 10px; }
 /* sul telefono la foto e' gia' nel messaggio: niente seconda anteprima sopra la chat */
 @media (max-width: 769px) { #kbl-previews { display: none !important; } }
 .bk-pop, #bk-foto { z-index: 100001; }
@@ -238,7 +236,7 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 .bk-life input:focus-visible + span { outline: 2px solid #f2b632; outline-offset: 2px; }
 #bk-foto .bk-life .bk-hint, .bk-pop .bk-life .bk-hint { margin: 6px 0 0; }
 .bk-warn { margin: 10px 0 0; padding: 9px 11px; border-radius: 8px; background: #55391a; color: #ffe9c2; }
-.bk-acts { display: flex; gap: 4px; margin-top: 2px; }
+.bk-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .bk-link { min-height: 32px; padding: 0 8px; border: 0; background: none; color: inherit; font: 13px system-ui, sans-serif; text-decoration: underline; cursor: pointer; opacity: .85; }
 a.bk-link { display: inline-flex; align-items: center; color: inherit !important; }
 .bk-acts .bk-link:first-child { padding-left: 2px; }
@@ -252,7 +250,6 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-once-row { display: flex; gap: 8px; width: 100%; max-width: 560px; margin: 0 auto; }
 #bk-once button { flex: 1; min-height: 48px; border: 1px solid #7a7f62; border-radius: 8px; background: transparent; color: #f1efe6; font: 600 16px system-ui, sans-serif; cursor: pointer; }
 #bk-once .bk-once-play { flex: none; min-width: 120px; border: 0; background: #f2b632; color: #221c08; }
-#bk-once .bk-once-keep { border-color: #3c8d5a; background: #2f7449; }
 #bk-once .bk-once-report { border-color: #b3453d; background: #8f332c; }
 #bk-once :focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
 #bk-once.bk-inline { position: static; z-index: auto; margin: 6px 0; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
@@ -410,9 +407,14 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-cite-bar b, .bk-cite-bar span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bk-cite-bar button { flex: none; width: 44px; height: 40px; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
 
+/* chi non e' in linea non ha avatar: resta l'iniziale */
+.bk-dm .bk-initial { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #5b6b75; color: #fff; font-weight: 700; }
+.bk-dm.kiwi-messagelist-message--authorrepeat .bk-initial { visibility: hidden; }
+
 /* ---- react.js ---- */
 .bk-smile { right: 42px; }
 @media (pointer: coarse) { .bk-can { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
+.bk-can img { -webkit-touch-callout: default; }
 .bk-can.bk-held { background: rgba(66, 185, 146, .16); }
 .bk-reacts { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px 0 8px; }
 .bk-reacts button { min-height: 28px; padding: 2px 9px; border: 1px solid rgba(128, 128, 128, .4); border-radius: 14px; background: rgba(128, 128, 128, .12); color: inherit; font: inherit; font-size: 14px; cursor: pointer; }

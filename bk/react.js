@@ -145,6 +145,8 @@ kiwi.plugin('better-kiwi-reazioni', (kiwi) => {
     node.append(line('fa-reply', 'Rispondi', () => choose(b, m)));
     const g = gist(m, null);
     if (!g.icon) node.append(line('fa-files-o', 'Copia il testo', () => navigator.clipboard.writeText(strip(m.message)).then(() => BK.toast('Testo copiato.'), () => BK.toast('Il browser non permette di copiare.'))));
+    const file = BK.savable(m);
+    if (file) node.append(line('fa-download', file.text, file.run));
     if (mine(b, m)) node.append(line('fa-trash-o', 'Elimina', () => remove(b, m)));
     else if (BK.reportUser) node.append(line('fa-flag-o', 'Segnala ' + m.nick, () => BK.reportUser(b.getNetwork(), m.nick, { buffer: b, message: m })));
     document.body.append(node);

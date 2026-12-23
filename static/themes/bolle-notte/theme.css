@@ -1,0 +1,32 @@
+/* Better KiwiIrc - tema "Bolle Notte": come Bolle, scuro. */
+@import '../bolle/theme.css';
+
+:root {
+    --bolle-chat: #0f1a21;
+    --bolle-in: #22323d;
+    --bolle-out: #1f5674;
+    --bolle-text: #e6eef2;
+    --bolle-soft: #b3c4ce;
+    --bolle-head: #1a2932;
+
+    --brand-primary: #5db1dc;
+    --brand-primary-hover: #86c8e8;
+    --brand-midtone: #22323d;
+    --brand-darktone: #93a5b0;
+    --brand-default-bg: #142028;
+    --brand-error: #d2605a;
+    --brand-input-border: #3b4f5c;
+
+    --comp-header-option-active-bg: #2f4655;
+    --comp-statebrowser-fg: #d3dfe5;
+    --comp-statebrowser-bg: #17242d;
+    --comp-statebrowser-bg-networkname: #22323d;
+    --comp-statebrowser-channel-active-bg: #1f5674;
+    --comp-usermenu-open-bg: #22323d;
+    --comp-statebrowser-network-border: #3b4f5c;
+    --comp-sidebar-bg: #17242d;
+    --comp-sidebar-fg: #d3dfe5;
+    --comp-scroller-bg: #22323d;
+    --comp-scroller-fg: #4d6270;
+    --comp-border: #2f4655;
+}

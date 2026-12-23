@@ -124,7 +124,7 @@
     a.remove();
   }
 
-  // Su telefono il salvataggio parte solo da un tocco: mostro un riquadro con "Salva".
+  // Testi chiesti dal pannello (esportazioni, backup): su telefono il salvataggio parte solo da un tocco.
   function saveCard(name, onSave, verb, drop) {
     let box = document.getElementById('bk-saves');
     if (!box) {
@@ -151,19 +151,14 @@
     while (box.children.length > 6) box.firstChild.remove();
   }
 
-  // Foto grande con le istruzioni per salvarla a mano (l'unico modo quando il sito non la fa leggere).
-  // Se blob c'e', basta un pulsante.
-  function viewer(url, name, blob) {
+  // Foto ingrandita. Niente testi ne' pulsanti per salvarla: chi vuole usa il menu del browser sulla foto.
+  function viewer(url, name) {
     const old = document.getElementById('bk-viewer');
     if (old) old.remove();
     const v = document.createElement('div');
     v.id = 'bk-viewer';
     v.setAttribute('role', 'dialog');
-    v.setAttribute('aria-label', 'Salva la foto');
-    const p = document.createElement('p');
-    p.textContent = blob ? '' : touch()
-      ? 'Per salvarla tieni premuto sulla foto e scegli "Scarica immagine" o "Salva in Foto".'
-      : 'Per salvarla: tasto destro sulla foto, poi "Salva immagine con nome…".';
+    v.setAttribute('aria-label', 'Foto ingrandita');
     const img = document.createElement('img');
     img.src = url;
     img.alt = name;
@@ -175,16 +170,7 @@
     x.onclick = close;
     v.onclick = (e) => { if (e.target === v) close(); };
     document.addEventListener('keydown', esc);
-    const row = document.createElement('div');
-    if (blob) {
-      const s = document.createElement('button');
-      s.type = 'button';
-      s.textContent = 'Salva';
-      s.onclick = () => saveBlob(blob, name);
-      row.append(s);
-    }
-    row.append(x);
-    v.append(p, img, row);
+    v.append(img, x);
     document.body.appendChild(v);
     x.focus();
   }
@@ -206,15 +192,6 @@
       window.postMessage({ __bk: 'page', type: 'save', id, url, name }, location.origin);
     });
   }
-  // "Tieni" si legge solo dove salva davvero: le foto di SimosNap senza addon si possono solo ingrandire
-  const canKeep = (url, image) => new URL(url, location.href).hostname !== 'media.simosnap.com' || (image && document.documentElement.dataset.bkAddon === '1');
-  // Tieni su una foto che la pagina non puo' leggere: la salva l'addon, altrimenti si vede come farlo a mano
-  async function saveForeign(url, name) {
-    if (await addonSave(url, name)) return true;
-    viewer(url, name);
-    return false;
-  }
-
   async function saveBlob(blob, name) {
     // iPhone e Android: il menu di condivisione permette "Salva immagine" / "Salva su File"
     if (touch() && navigator.canShare && typeof File === 'function') {
@@ -254,10 +231,7 @@
         saveCard(name, () => saveBlob(blob, name));
         return 'scheda';
       }
-      // SimosNap lascia vedere i file ma non leggerli da un altro sito: il salvataggio lo fa il browser
-      if (/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(name)) {
-        if (await saveForeign(o.url, name)) return 'file';
-      } else saveCard(name, () => { clickLink(o.url, name, true); return true; }, 'Apri');
+      saveCard(name, () => { clickLink(o.url, name, true); return true; }, 'Apri');
       return 'a mano';
     },
     showDefaultFolder: () => {},
@@ -288,14 +262,14 @@
   };
 
   const BK = {
-    version: '0.10.0',
+    version: '0.11.0',
     storage,
     downloads,
     saveCard,
     saveBlob,
     viewer,
-    saveForeign,
-    canKeep,
+    addonSave,
+    clickLink,
     touch,
     background: (m) => toBackground.send(m, pageSender),
     keepsData: () => keepSecrets,
@@ -1478,6 +1452,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   }
   let current = null;
   let shown = null;
+  let held = null; // { code, blob, name }
+  let spot = null; // il posto nel messaggio: cambia se la chat si ridisegna
   function retry() {
     for (const [code, r] of Object.entries(book())) {
       if (!r.del || (current && current.code === code) || Date.now() - r.t < (LOOK + DECIDE + 30) * 1000) continue;
@@ -1497,7 +1473,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   const btn = (cls, t, run) => { const b = el('button', cls, t); b.type = 'button'; b.onclick = run; return b; };
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   // opts: { into: elemento della chat dove aprirla (senza, a tutto schermo),
-  //         save(blob, nome) -> false se annullato, report(dati), check(blob) -> motivo per non mostrarlo }
+  //         report(dati), check(blob) -> motivo per non mostrarlo }
   async function open(it, opts) {
     if (current) throw new Error('chiudi prima quella aperta');
     if (stateOf(it)) throw new Error('l\'hai già aperta');
@@ -1531,7 +1507,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     head.append(el('b', '', name(it)), time);
     const stage = el('div', 'bk-once-stage');
     const row = el('div', 'bk-once-row');
-    const note = el('p', '', 'Tienila solo se ti serve per tutelarti. Se mostra abusi su minori, sesso con animali o altro materiale illegale non tenerla: tocca Segnala.');
+    const note = el('p', '', 'Se mostra abusi su minori, sesso con animali o altro materiale illegale non salvarne copie: tocca Segnala.');
     let over = false; // non si vede piu', si puo' ancora decidere
     let end = Infinity;
     let timer = null;
@@ -1553,6 +1529,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       URL.revokeObjectURL(local);
       current = null;
       shown = null;
+      held = null;
       const info = { hash: got.hash, size: got.blob.size, type: got.blob.type };
       got = null;
       if (state === 'segnalata') {
@@ -1564,16 +1541,23 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       }
       if (!opts.into && back && back.focus) back.focus();
     }
-    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); finish('scartata'); } };
-    const keep = btn('bk-once-keep', 'Tieni', async () => {
-      keep.disabled = true;
-      let ok = false;
-      try { ok = await opts.save(got.blob, fileName); } catch (e) { note.textContent = 'Non riesco a salvarla: ' + e.message + '.'; }
-      keep.disabled = false;
-      if (ok !== false && got) finish('tenuta');
-    });
+    // nella chat la foto e' piccola: "Ingrandisci" la porta a tutto schermo, il tempo continua a scorrere
+    const large = (on) => {
+      box.classList.toggle('bk-inline', !on);
+      (on ? document.body : spot).append(box);
+      zoom.textContent = on ? 'Riduci' : 'Ingrandisci';
+      zoom.focus();
+    };
+    const zoom = btn('bk-once-zoom', 'Ingrandisci', () => large(box.classList.contains('bk-inline')));
+    const esc = (e) => {
+      if (e.key !== 'Escape') return;
+      if (opts.into && box.classList.contains('bk-inline')) return;
+      e.stopPropagation();
+      if (opts.into) large(false); else finish('scartata');
+    };
     const drop = btn('bk-once-drop', 'Scarta', () => finish('scartata'));
-    row.append(keep, drop, btn('bk-once-report', 'Segnala', () => finish('segnalata')));
+    if (opts.into && it.kind === 'image') row.append(zoom);
+    row.append(drop, btn('bk-once-report', 'Segnala', () => finish('segnalata')));
     if (it.kind === 'image') {
       const img = el('img');
       img.alt = 'Foto ricevuta';
@@ -1605,9 +1589,11 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     box.append(head, stage, note, row);
     addEventListener('pagehide', away);
     shown = box;
+    spot = opts.into;
+    held = { code: it.code, blob: got.blob, name: fileName };
+    document.addEventListener('keydown', esc);
     if (opts.into) opts.into.append(box);
     else {
-      document.addEventListener('keydown', esc);
       document.body.append(box);
       drop.focus();
     }
@@ -1617,7 +1603,13 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     HOST, LIFE, WARN, GONE, sha, hex, permit, seal, parse, name, stateOf, mark, open, remove, locate, fileUrl, read: fetchFile,
     watch(f) { watchers.add(f); return () => watchers.delete(f); },
     // il riquadro aperto torna nel suo messaggio quando si rientra nella chat
-    adopt(it, into) { if (current && current.code === it.code && shown) into.append(shown); },
+    adopt(it, into) {
+      if (!current || current.code !== it.code || !shown) return;
+      spot = into;
+      if (shown.classList.contains('bk-inline')) into.append(shown);
+    },
+    // il file aperto in questo momento, finche' si puo' decidere
+    held: (it) => (held && held.code === it.code ? held : null),
   };
 })();
 
@@ -2750,8 +2742,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   async function download(f, nick) {
     const res = await bg({ type: 'download', url: f.url }, 30000);
     if (res && res.ok) {
-      say(res.id === 'a mano' ? `${res.name}: per salvarla segui le istruzioni sulla foto.` : res.id === 'scheda' ? `${res.name}${nick ? ' da ' + nick : ''}: tocca Salva nel riquadro per tenerlo.` : `Salvato nei download: ${res.name}${nick ? ' (da ' + nick + ')' : ''}`);
-      logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: /^(scheda|a mano)$/.test(res.id) ? 'da salvare' : 'salvato' });
+      say(`Salvato in KiwiIRC: ${res.name}${nick ? ' (da ' + nick + ')' : ''}`);
+      logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'salvato' });
       return true;
     }
     if (res && res.duplicate) return false;
@@ -2823,11 +2815,10 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
           logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'in attesa' });
           showPreview(f, nick);
         } else {
-          await download(f, nick);
+          logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'ricevuto' });
         }
       } else if ((cat === 'video' && settings.dlVideo) || (cat === 'audio' && settings.dlAudio)) {
-        logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'in attesa' });
-        BK.saveCard(`${nick}: ${f.name}`, async () => { if (BK.canKeep(f.url)) download(f, nick); else window.open(f.url, '_blank', 'noopener'); }, BK.canKeep(f.url) ? 'Tieni' : 'Apri', 'Scarta');
+        logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'ricevuto' });
       } else {
         say(`File non scaricato (${f.ext || 'tipo sconosciuto'}): ${f.name} da ${nick}`);
         logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'non scaricato' });
@@ -2931,7 +2922,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     };
     const name = el('div', 'kbl-name', `${nick}: ${f.name}`);
     const row = el('div', 'kbl-row');
-    const keep = el('button', 'kbl-keep', BK.canKeep(f.url, true) ? 'Tieni' : 'Ingrandisci');
+    const keep = el('button', 'kbl-keep', 'Ingrandisci');
     const drop = el('button', 'kbl-drop', 'Scarta');
     const time = el('span', 'kbl-time');
     row.appendChild(keep);
@@ -2952,11 +2943,10 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     item.timer = setInterval(tick, 1000);
     tick();
     keep.onclick = async () => {
-      if (!BK.canKeep(f.url, true)) { BK.viewer(f.url, f.name); return; }
       keep.disabled = true;
       drop.disabled = true;
-      close(item, null);
-      await download(f, nick);
+      close(item, 'vista');
+      BK.viewer(f.url, f.name);
     };
     drop.onclick = () => close(item, 'scartato', 'scartato da te');
   }

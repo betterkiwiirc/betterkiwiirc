@@ -107,16 +107,31 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     kids.splice(at + 1, 0, extra);
     return true;
   }
+  // nelle bolle bastano ore e minuti; l'ora completa compare passandoci sopra e resta nell'esportazione
+  function noSeconds(node) {
+    if (hasClass(node, 'kiwi-messagelist-time')) (node.children || []).forEach((t) => { if (t.text) t.text = t.text.replace(/(\d\d:\d\d):\d\d/, '$1'); });
+    else (node.children || []).forEach(noSeconds);
+  }
   for (const name of ['Modern', 'Compact']) {
     const part = kiwi.require('components/MessageListMessage' + name);
     const draw = part.render;
     part.render = function (create, ctx) {
+      // i messaggi ripresi dopo un rientro non sanno piu' di chi sono: serve per l'avatar
+      const msg = ctx.props.message;
+      if (!msg.user && msg.nick && ctx.props.ml.buffer.isQuery()) msg.user = state.getUser(ctx.props.ml.buffer.networkid, msg.nick) || msg.user;
       const root = draw.call(this, create, ctx);
       // nei componenti gia' compilati Vue non sistema i figli: testi e vuoti si preparano qui
       const h = (tag, data, kids) => create(tag, data, kids.filter(Boolean).map((k) => (typeof k === 'string' ? ctx._v(k) : k)));
       const { ml, message: m } = ctx.props;
       const b = ml.buffer;
       if (bus.ids < 0 || !root || !root.children || !(b.isChannel() || b.isQuery())) return root;
+      // chat private: i temi a bolle (src/themes) si agganciano qui
+      if (b.isQuery() && m.nick && m.nick !== '*' && ['privmsg', 'action', 'notice'].includes(m.type)) {
+        root.data.staticClass += ' bk-dm' + (low(m.nick) === low(b.getNetwork().nick) ? ' bk-mine' : '');
+        if (/^Bolle/.test(kiwi.themes.currentTheme().name)) noSeconds(root);
+        const left = root.children[0];
+        if (hasClass(left, 'kiwi-messagelist-modern-left') && !(left.children || []).some((v) => v.tag)) left.children = [h('div', { staticClass: 'kiwi-avatar bk-initial', attrs: { 'aria-hidden': 'true' } }, [m.nick[0].toUpperCase()])];
+      }
       const gone = !!(m.tags && m.tags['bk/gone']);
       const cited = !gone && ['privmsg', 'action'].includes(m.type) && replyOf(m);
       if (cited) {

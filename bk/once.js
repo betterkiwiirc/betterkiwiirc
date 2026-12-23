@@ -143,6 +143,8 @@
   }
   let current = null;
   let shown = null;
+  let held = null; // { code, blob, name }
+  let spot = null; // il posto nel messaggio: cambia se la chat si ridisegna
   function retry() {
     for (const [code, r] of Object.entries(book())) {
       if (!r.del || (current && current.code === code) || Date.now() - r.t < (LOOK + DECIDE + 30) * 1000) continue;
@@ -162,7 +164,7 @@
   const btn = (cls, t, run) => { const b = el('button', cls, t); b.type = 'button'; b.onclick = run; return b; };
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   // opts: { into: elemento della chat dove aprirla (senza, a tutto schermo),
-  //         save(blob, nome) -> false se annullato, report(dati), check(blob) -> motivo per non mostrarlo }
+  //         report(dati), check(blob) -> motivo per non mostrarlo }
   async function open(it, opts) {
     if (current) throw new Error('chiudi prima quella aperta');
     if (stateOf(it)) throw new Error('l\'hai già aperta');
@@ -196,7 +198,7 @@
     head.append(el('b', '', name(it)), time);
     const stage = el('div', 'bk-once-stage');
     const row = el('div', 'bk-once-row');
-    const note = el('p', '', 'Tienila solo se ti serve per tutelarti. Se mostra abusi su minori, sesso con animali o altro materiale illegale non tenerla: tocca Segnala.');
+    const note = el('p', '', 'Se mostra abusi su minori, sesso con animali o altro materiale illegale non salvarne copie: tocca Segnala.');
     let over = false; // non si vede piu', si puo' ancora decidere
     let end = Infinity;
     let timer = null;
@@ -218,6 +220,7 @@
       URL.revokeObjectURL(local);
       current = null;
       shown = null;
+      held = null;
       const info = { hash: got.hash, size: got.blob.size, type: got.blob.type };
       got = null;
       if (state === 'segnalata') {
@@ -229,16 +232,23 @@
       }
       if (!opts.into && back && back.focus) back.focus();
     }
-    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); finish('scartata'); } };
-    const keep = btn('bk-once-keep', 'Tieni', async () => {
-      keep.disabled = true;
-      let ok = false;
-      try { ok = await opts.save(got.blob, fileName); } catch (e) { note.textContent = 'Non riesco a salvarla: ' + e.message + '.'; }
-      keep.disabled = false;
-      if (ok !== false && got) finish('tenuta');
-    });
+    // nella chat la foto e' piccola: "Ingrandisci" la porta a tutto schermo, il tempo continua a scorrere
+    const large = (on) => {
+      box.classList.toggle('bk-inline', !on);
+      (on ? document.body : spot).append(box);
+      zoom.textContent = on ? 'Riduci' : 'Ingrandisci';
+      zoom.focus();
+    };
+    const zoom = btn('bk-once-zoom', 'Ingrandisci', () => large(box.classList.contains('bk-inline')));
+    const esc = (e) => {
+      if (e.key !== 'Escape') return;
+      if (opts.into && box.classList.contains('bk-inline')) return;
+      e.stopPropagation();
+      if (opts.into) large(false); else finish('scartata');
+    };
     const drop = btn('bk-once-drop', 'Scarta', () => finish('scartata'));
-    row.append(keep, drop, btn('bk-once-report', 'Segnala', () => finish('segnalata')));
+    if (opts.into && it.kind === 'image') row.append(zoom);
+    row.append(drop, btn('bk-once-report', 'Segnala', () => finish('segnalata')));
     if (it.kind === 'image') {
       const img = el('img');
       img.alt = 'Foto ricevuta';
@@ -270,9 +280,11 @@
     box.append(head, stage, note, row);
     addEventListener('pagehide', away);
     shown = box;
+    spot = opts.into;
+    held = { code: it.code, blob: got.blob, name: fileName };
+    document.addEventListener('keydown', esc);
     if (opts.into) opts.into.append(box);
     else {
-      document.addEventListener('keydown', esc);
       document.body.append(box);
       drop.focus();
     }
@@ -282,6 +294,12 @@
     HOST, LIFE, WARN, GONE, sha, hex, permit, seal, parse, name, stateOf, mark, open, remove, locate, fileUrl, read: fetchFile,
     watch(f) { watchers.add(f); return () => watchers.delete(f); },
     // il riquadro aperto torna nel suo messaggio quando si rientra nella chat
-    adopt(it, into) { if (current && current.code === it.code && shown) into.append(shown); },
+    adopt(it, into) {
+      if (!current || current.code !== it.code || !shown) return;
+      spot = into;
+      if (shown.classList.contains('bk-inline')) into.append(shown);
+    },
+    // il file aperto in questo momento, finche' si puo' decidere
+    held: (it) => (held && held.code === it.code ? held : null),
   };
 })();
