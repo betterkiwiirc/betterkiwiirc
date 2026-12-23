@@ -358,6 +358,10 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   }
   setInterval(rememberChannels, 3000);
 
+  // Il server non offre SASL: ci si identifica con NickServ subito dopo. Senza questo Kiwi scrive
+  // "Accesso fallito" in rosso anche quando l'accesso riesce.
+  kiwi.on('irc.sasl failed', (ev, n, info) => { if (ev && ev.reason === 'capability_missing' && info) info.handled = true; });
+
   // ---------------------------------------------------------------- uscita
   function leave(wipe, message) {
     leaving = true;
@@ -380,38 +384,70 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   const Start = {
     template: `
       <div class="bk-start">
-        <form v-if="!auto" class="bk-card" @submit.prevent="go(false)">
-          <header>
-            <img src="bk/icons/icon-192.png" alt="" width="72" height="72">
-            <div><h1>Better KiwiIrc</h1><p>Client non ufficiale per la chat SimosNap</p></div>
-          </header>
+        <main v-if="!auto" class="bk-home">
+        <section class="bk-hero">
+          <p class="bk-brand"><img src="bk/icons/icon-192.png" alt="" width="44" height="44"> Better KiwiIrc</p>
+          <h1>Conosci gente nuova, senza registrarti</h1>
+          <p class="bk-lead">Una chat anonima e gratuita: scegli un nome, entra e saluta. C'è chi ha voglia di parlare, in compagnia o a tu per tu.</p>
+          <ul class="bk-perks">
+            <li><i class="fa fa-comments" aria-hidden="true"></i><span><b>Incontra persone</b> nei canali, poi continua in privato con chi ti va.</span></li>
+            <li><i class="fa fa-camera" aria-hidden="true"></i><span><b>Foto e audio a tempo</b>, anche per una sola visualizzazione.</span></li>
+            <li><i class="fa fa-shield" aria-hidden="true"></i><span><b>Decidi tu con chi parlare</b>: i blocchi restano anche dopo una disconnessione.</span></li>
+          </ul>
+        </section>
+        <form class="bk-card" @submit.prevent="go(false)">
           <p v-if="message" class="bk-info">{{ message }}</p>
           <div v-if="error" class="bk-error" role="alert">{{ error }}
             <details v-if="trace"><summary>Dettagli tecnici</summary><pre>{{ trace }}</pre></details></div>
           <div v-if="busyNick" class="bk-info">La chat è già aperta in un'altra scheda{{ busyNick === '?' ? '' : ' come ' + busyNick }}.
             <button type="button" class="bk-second" @click="takeOver">Spostala qui</button></div>
-          <label>Nick<input v-model.trim="nick" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="31" placeholder="come vuoi farti chiamare" required></label>
+          <label class="bk-name">Come vuoi farti chiamare?<input v-model.trim="nick" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="31" placeholder="il tuo nick" required></label>
           <p v-if="nick && !nickOk" class="bk-bad">Il nick non può iniziare con un numero né contenere spazi, accenti o punti.</p>
-          <label>Password <span>solo se il nick è registrato</span><input v-model="password" type="password" name="password" autocomplete="current-password"></label>
-          <div class="bk-row">
-            <label>Età<input v-model.number="age" type="number" inputmode="numeric" :min="minAge" max="99"></label>
-            <label>Sesso<select v-model="sex"><option value="">Non indicato</option><option value="M">Uomo</option><option value="F">Donna</option><option value="O">Altro</option></select></label>
-          </div>
-          <p v-if="!ageOk" class="bk-bad">L'età deve essere tra {{ minAge }} e 99 anni, oppure vuota.</p>
-          <label>Città<input v-model.trim="city" maxlength="40" autocomplete="off"></label>
-          <label>Canali <span>separati da virgola</span><input v-model.trim="channels" autocapitalize="off" spellcheck="false"></label>
+          <button class="bk-go" :disabled="working || !ready">{{ working ? 'Mi collego…' : 'Entra in chat' }}</button>
+          <p class="bk-pact">Entrando accetti di trattare gli altri con rispetto, secondo la <a href="https://www.simosnap.org/index.php/info/netiquette" target="_blank" rel="noopener noreferrer">netiquette</a>.</p>
+          <details class="bk-fold bk-about-me" :open="!!(age || sex || city) || !ageOk"><summary>Raccontati un po' <span>facoltativo</span></summary>
+            <p>Età, genere e città non sono obbligatori. Se li scrivi, li vede chiunque sia in chat.</p>
+            <div class="bk-row">
+              <label>Età<input v-model.number="age" type="number" inputmode="numeric" :min="minAge" max="99"></label>
+              <label>Genere<select v-model="sex"><option value="">Non indicato</option><option value="F">Donna</option><option value="M">Uomo</option><option value="O">Altro</option></select></label>
+            </div>
+            <p v-if="!ageOk" class="bk-bad">L'età deve essere tra {{ minAge }} e 99 anni, oppure vuota.</p>
+            <label>Città<input v-model.trim="city" maxlength="40" autocomplete="off"></label>
+            <p>Scegli il genere in cui ti riconosci: fingersi qualcun altro non è permesso. Alcuni canali sono riservati a chi ha almeno 18 anni.</p></details>
+          <details class="bk-fold bk-mine-nick" :open="!!password"><summary>Ho già un nick registrato</summary>
+            <label>Password del nick<input v-model="password" type="password" name="password" autocomplete="current-password"></label></details>
+          <details class="bk-fold"><summary>Scegli i canali</summary>
+            <label>Canali <span>separati da virgola</span><input v-model.trim="channels" name="channels" autocapitalize="off" spellcheck="false"></label>
+            <p>Un canale è una stanza dove si parla in gruppo. Dopo l'ingresso puoi sfogliare l'elenco completo.</p></details>
           <label class="bk-check"><input v-model="keep" type="checkbox"><span>Ricordami su questo dispositivo
             <small>Conserva questi dati, la password e le chat private degli ultimi 14 giorni. Lascialo spento sui dispositivi condivisi.</small></span></label>
-          <details class="bk-why"><summary>Cosa resta su questo dispositivo?</summary>
+        </form>
+        <section class="bk-more-info">
+          <details class="bk-fold"><summary>Per stare bene insieme</summary>
+            <ul>
+              <li>Saluta, usa parole gentili, non scrivere tutto in maiuscolo.</li>
+              <li>In privato accetta un "no": chi insiste si blocca con un tocco.</li>
+              <li>Niente insulti, spam o pubblicità. I moderatori possono allontanare chi disturba.</li>
+              <li>Non fingerti un'altra persona e non mandare foto di altri senza permesso.</li>
+              <li>Per entrare servono almeno {{ minAge }} anni. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li>
+            </ul></details>
+          <details class="bk-fold"><summary>Quanto è anonima?</summary>
+            <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda.</p>
+            <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
+            <p>Il server predefinito non ammette VPN, proxy o Tor non autorizzati.</p></details>
+          <details class="bk-fold"><summary>Serve registrare il nick?</summary>
+            <p>No: chat, amici, bloccati, foto, audio, file e videochiamate funzionano anche senza.</p>
+            <p>Registrarlo serve a tenerlo tuo: nessun altro può usarlo, lo ritrovi dopo una disconnessione e puoi avere un avatar. Si fa dalla chat.</p></details>
+          <details class="bk-fold"><summary>Cosa resta su questo dispositivo?</summary>
             <p>Amici, bloccati e impostazioni restano in questo browser anche senza "Ricordami" e senza nick registrato.</p>
             <p>In una finestra in incognito spariscono quando la chiudi. Per conservarli usa Backup, nel pannello Better KiwiIrc.</p>
             <p>Su un dispositivo non tuo scegli "Esci e cancella tutto da qui".</p></details>
-          <details class="bk-why"><summary>Serve registrare il nick?</summary>
-            <p>No: chat, amici, bloccati, foto, audio, file e videochiamate funzionano anche senza.</p>
-            <p>Registrarlo serve a tenerlo tuo: nessun altro può usarlo e lo ritrovi dopo una disconnessione.</p></details>
-          <button class="bk-go" :disabled="working || !ready">{{ working ? 'Mi collego…' : 'Entra in chat' }}</button>
-          <footer>Nessun nick registrato? Entra senza password e registralo dalla chat.<br><a href="CREDITI.txt" target="_blank">Crediti e licenze</a></footer>
-        </form>
+          <details class="bk-fold"><summary>Come funziona e chi gestisce la chat</summary>
+            <p>Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. IRC è un sistema di chat aperto: noi facciamo la finestra, i canali e i moderatori sono del server a cui ti colleghi.</p>
+            <p>Il server predefinito è <a href="https://www.simosnap.org/" target="_blank" rel="noopener noreferrer">SimosNap</a>, rete IRC italiana. È un progetto indipendente: non siamo affiliati né approvati da SimosNap o dagli autori di KiwiIRC.</p>
+            <p><a href="CREDITI.txt" target="_blank">Crediti e licenze</a> · <a href="https://github.com/betterkiwiirc/betterkiwiirc" target="_blank" rel="noopener noreferrer">Pagina del progetto</a></p></details>
+        </section>
+        </main>
         <div v-else class="bk-card bk-auto" role="status">
           <img src="bk/icons/icon-192.png" alt="" width="72" height="72">
           <p>Rientro in chat come <b>{{ nick }}</b>…</p>

@@ -254,3 +254,44 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 #bk-once.bk-inline button { min-height: 42px; font-size: 14px; }
 
 .bk-mine button { min-height: 36px; padding: 0 14px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+
+/* pagina iniziale */
+.bk-start { background: radial-gradient(1000px 640px at 12% -12%, #57481a 0, rgba(87, 72, 26, 0) 68%), radial-gradient(800px 600px at 105% 110%, #34431c 0, rgba(52, 67, 28, 0) 70%), #1f2118; }
+.bk-home .bk-go:disabled { opacity: .75; }
+.bk-card input[hidden] { display: none; }
+.bk-ava ~ .bk-second { width: 100%; margin-top: 10px; }
+.bk-home { margin: auto; width: 100%; max-width: 940px; display: grid; gap: 20px; }
+.bk-home .bk-card { margin: 0; max-width: none; }
+.bk-hero h1 { padding: 0; margin: 12px 0 10px; font-size: clamp(27px, 7.4vw, 42px); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+.bk-brand { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; color: #f2c55c; }
+.bk-lead { margin: 0; font-size: 17px; color: #dcd9c8; text-wrap: pretty; }
+.bk-perks { display: grid; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; font-size: 15px; color: #dcd9c8; }
+.bk-perks li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; }
+.bk-perks b { color: #f1efe6; }
+.bk-perks i { font-size: 19px; line-height: 1.2; text-align: center; color: #f2b632; }
+.bk-name { font-size: 16px !important; }
+.bk-pact { margin: 10px 0 14px; font-size: 13px; text-align: center; color: #c0bda9; }
+.bk-fold { border-top: 1px solid #434733; font-size: 14px; color: #c0bda9; }
+.bk-fold summary { padding: 11px 0; cursor: pointer; font-weight: 600; color: #f1efe6; }
+.bk-fold summary span { font-weight: 400; color: #c0bda9; }
+.bk-fold p { margin: 0 0 10px; }
+.bk-fold ul { margin: 0 0 12px; padding-left: 20px; }
+.bk-fold li { margin-bottom: 6px; }
+.bk-home a { color: #f2c55c; }
+.bk-home .bk-check { padding-top: 14px; border-top: 1px solid #434733; margin: 0; }
+.bk-more-info { border-bottom: 1px solid #434733; }
+@media (max-width: 799px) { /* telefono: titolo, ingresso, poi il resto */
+  .bk-hero { display: contents; }
+  .bk-hero h1 { margin: -6px 0 -10px; }
+  .bk-perks { order: 1; margin: 4px 0; }
+  .bk-more-info { order: 2; }
+}
+@media (min-width: 800px) {
+  .bk-home { grid-template-columns: 1fr 400px; column-gap: 52px; align-items: start; }
+  .bk-home .bk-card { grid-column: 2; grid-row: 1 / span 2; }
+  .bk-more-info { grid-column: 1; }
+  .bk-lead { font-size: 18px; }
+}
+/* avatar */
+.bk-ava { display: block; width: 200px; height: 200px; margin: 0 auto 12px; border-radius: 50%; background: #191b13; cursor: grab; touch-action: none; }
+.bk-ava:active { cursor: grabbing; }

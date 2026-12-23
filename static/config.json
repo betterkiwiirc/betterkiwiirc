@@ -1,5 +1,5 @@
 {
-    "windowTitle": "Better KiwiIrc - chat SimosNap",
+    "windowTitle": "Better KiwiIrc - chat anonima",
     "startupScreen": "better-kiwi",
     "kiwiServer": "https://kiwi-sock-01.simosnap.com/webirc/kiwiirc/",
     "restricted": true,
@@ -23,14 +23,15 @@
     ],
     "plugins": [
         { "name": "asl", "url": "static/plugins/plugin-asl.js" },
-        { "name": "better-kiwi", "url": "bk/client.js?v=b3b87fd0" },
-        { "name": "better-kiwi-chats", "url": "bk/chats.js?v=b3b87fd0" },
-        { "name": "better-kiwi-simosnap", "url": "bk/simosnap.js?v=b3b87fd0" },
-        { "name": "better-kiwi-tutela", "url": "bk/tutela.js?v=b3b87fd0" },
-        { "name": "better-kiwi-media", "url": "bk/media.js?v=b3b87fd0" },
-        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=b3b87fd0" },
-        { "name": "better-kiwi-extra", "url": "bk/extra.js?v=b3b87fd0" },
-        { "name": "better-columns", "url": "bk/columns.js?v=b3b87fd0" }
+        { "name": "better-kiwi", "url": "bk/client.js?v=c9eb4770" },
+        { "name": "better-kiwi-chats", "url": "bk/chats.js?v=c9eb4770" },
+        { "name": "better-kiwi-simosnap", "url": "bk/simosnap.js?v=c9eb4770" },
+        { "name": "better-kiwi-tutela", "url": "bk/tutela.js?v=c9eb4770" },
+        { "name": "better-kiwi-media", "url": "bk/media.js?v=c9eb4770" },
+        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=c9eb4770" },
+        { "name": "better-kiwi-extra", "url": "bk/extra.js?v=c9eb4770" },
+        { "name": "better-kiwi-avatar", "url": "bk/avatar.js?v=c9eb4770" },
+        { "name": "better-columns", "url": "bk/columns.js?v=c9eb4770" }
     ],
     "startupOptions": {
         "server": "kiwi-sock-01.simosnap.com",

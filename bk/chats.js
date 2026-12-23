@@ -319,6 +319,13 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     if (u.account !== account) return;
     if (u.avatar.large !== url) Object.assign(u.avatar, { small: '', large: url });
   }
+  // dopo un caricamento: indirizzo nuovo, altrimenti il browser mostra la copia vecchia
+  BK.newPhoto = (n, account) => {
+    photo.set(account, Promise.resolve(AVATARS + 'default/' + md5(account) + '.png?cb=' + Date.now()));
+    const u = state.getUser(n.id, n.nick);
+    if (u && !u.account) u.account = account;
+    setPhoto(n, n.nick);
+  };
   const later = (n, nicks) => Vue.nextTick(() => nicks.forEach((x) => setPhoto(n, x)));
   kiwi.on('irc.join', (ev, n) => later(n, [ev.nick]));
   kiwi.on('irc.wholist', (ev, n) => later(n, ev.users.map((u) => u.nick)));

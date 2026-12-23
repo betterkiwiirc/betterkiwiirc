@@ -1,7 +1,7 @@
 {
-  "name": "Better KiwiIrc - chat SimosNap",
+  "name": "Better KiwiIrc - chat anonima",
   "short_name": "Better KiwiIrc",
-  "description": "Client web non ufficiale per la rete IRC SimosNap",
+  "description": "Chat anonima e gratuita per conoscere gente nuova, senza registrazione",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

@@ -4,12 +4,12 @@
 
 # Better KiwiIrc
 
-**La chat SimosNap, più comoda e più attenta alla tua riservatezza.**<br>
-Dal computer e dal telefono, senza installare nulla e senza registrare il nick.
+**Una chat anonima e gratuita per conoscere gente nuova.**<br>
+Dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.5.9
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.6.0
 
 <img src="immagini/computer-foto.png" width="820" alt="Una chat privata al computer, con una foto a una visualizzazione aperta e i pulsanti Tieni, Scarta e Segnala">
 
@@ -17,7 +17,7 @@ Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.5.9
 
 ## Perché esiste
 
-Chi entra in una chat senza registrarsi ha diritto a un servizio completo. **L'anonimato, nel rispetto della legge, è l'obiettivo del progetto**: chat, foto, audio, file e videochiamate funzionano anche senza un nick registrato e senza dare un'email.
+Chi entra in una chat senza registrarsi ha diritto a un servizio completo. **L'anonimato, nel rispetto degli altri e della netiquette, è l'obiettivo del progetto**: chat, foto, audio, file e videochiamate funzionano anche senza un nick registrato e senza dare un'email.
 
 Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello che manda, e chi riceve ha gli strumenti per tutelarsi.
 
@@ -36,6 +36,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 **Comodità**
 - Chat private aperte sempre a portata di dito, con contatori solo per privati e menzioni.
 - Rientro in chat dopo una caduta della connessione.
+- Avatar per chi ha il nick registrato.
 - Lista amici, videochiamate, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
 
 ## Sul telefono
@@ -54,8 +55,13 @@ Si può aggiungere alla schermata Home: apri il menu del browser e scegli **Aggi
 ## Come si entra
 
 1. Apri **[Better KiwiIrc](https://betterkiwiirc.github.io/betterkiwiirc/)**.
-2. Scegli un nick. La password serve solo se il nick è registrato.
-3. Tocca **Entra in chat**.
+2. Scegli un nick e tocca **Entra in chat**.
+
+Età, genere e città sono facoltativi. La password serve solo se il nick è registrato.
+
+## Come funziona
+
+Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. Noi facciamo la finestra della chat: canali e moderatori sono del server a cui ti colleghi, di partenza la rete italiana [SimosNap](https://www.simosnap.org/).
 
 ## Riservatezza, in chiaro
 
@@ -68,6 +74,7 @@ Si può aggiungere alla schermata Home: apri il menu del browser e scegli **Aggi
 
 **I limiti, detti con chiarezza**
 - I messaggi passano dai server di SimosNap, come con qualunque altro client.
+- Il server predefinito non ammette VPN, proxy o Tor non autorizzati.
 - SimosNap, GitHub e i siti che ospitano foto, file e videochiamate possono vedere il tuo indirizzo IP.
 - Con la durata di 2 ore e per i file generici il contenuto può non essere cifrato: chi ha il link può aprirlo.
 - **Chi riceve può sempre conservare una foto o un audio**, anche per tutelarsi o fare una segnalazione. Non mandare ciò che non vuoi venga conservato.

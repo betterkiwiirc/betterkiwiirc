@@ -43,6 +43,7 @@ kiwi.plugin('better-kiwi-simosnap', (kiwi) => {
       n.ircClient.raw('EXTJWT', '*');
     });
   }
+  BK.simosnapToken = token;
   const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 
   async function upload(blob, name) {

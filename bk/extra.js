@@ -79,8 +79,11 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         <label class="u-checkbox-wrapper"><span>Mostra avatar nella lista utenti</span><input v-model="avatars" type="checkbox"></label>
         <label class="u-checkbox-wrapper"><span>Mostra ingressi e uscite nel canale</span><input v-model="joins" type="checkbox"></label>
         <label class="u-checkbox-wrapper"><span>Mostra messaggi tecnici del server</span><input v-model="raw" type="checkbox"></label>
+        <p class="bk-mine"><button type="button" @click="avatar">Il tuo avatar</button></p>
+        <p class="bk-note">Per caricarlo serve un nick registrato.</p>
         <p class="bk-note">Il tema (chiaro, scuro, Telegram, Discord…) si sceglie nella scheda Generali.</p>
       </div></div>`,
+    methods: { avatar: () => BK.openAvatar() },
     computed: { avatars: bind('buffers.nicklist_avatars'), joins: bind('buffers.show_joinparts'), raw: bind('buffers.show_raw') },
   });
 
@@ -510,6 +513,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     account.$mount();
     document.body.appendChild(account.$el);
   }
+  BK.openAccount = openAccount;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAccount(); });
 
   // ================================================================ testata: nick, elenco canali
@@ -542,7 +546,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       me() { const n = network(); return n ? n.nick : ''; },
       on() { const n = network(); return !!n && n.state === 'connected'; },
     },
-    template: '<div class="bk-me"><b>{{ me }}</b><small>{{ on ? "Connesso" : "Non in linea" }}<template v-if="on"> · <span v-if="nick.known">riconosciuto</span><a v-else @click="go">registra il nick</a></template></small></div>',
-    methods: { go: openAccount },
+    template: '<div class="bk-me"><b>{{ me }}</b><small>{{ on ? "Connesso" : "Non in linea" }}<template v-if="on"> · <a v-if="nick.known" @click="photo">cambia avatar</a><a v-else @click="go">registra il nick</a></template></small></div>',
+    methods: { go: openAccount, photo: () => BK.openAvatar() },
   });
 });

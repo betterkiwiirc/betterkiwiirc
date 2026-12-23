@@ -5,7 +5,7 @@ Contiene:
 - KiwiIRC 1.7.1, https://github.com/kiwiirc/kiwiirc (licenza Apache 2.0, file LICENSE-KiwiIRC.txt).
   Il programma e' quello originale compilato; sono stati cambiati index.html, la configurazione e l'icona.
 - kiwiirc-plugin-asl, https://github.com/ItsOnlyBinary/kiwiirc-plugin-asl (licenza Apache 2.0,
-  file static/plugins/LICENSE-plugin-asl.txt), non modificato.
+  file static/plugins/LICENSE-plugin-asl.txt); cambiata solo la voce "Sesso" in "Genere".
 - emoji-picker-element e emoji-picker-element-data (Apache 2.0, file bk/emoji/LICENSE), con dati emoji Unicode/CLDR.
 - Caratteri Inter, Atkinson Hyperlegible Next, Comic Relief, IBM Plex Mono (SIL Open Font License, bk/fonts/).
 - noble-secp256k1 (MIT, bk/lib/LICENSE-secp256k1.txt).
