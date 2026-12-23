@@ -563,6 +563,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <p>I messaggi scritti mentre eri fuori linea non arrivano: il server non li conserva.</p>` },
     { id: 'dati', name: 'I tuoi dati', html: `
       <p>Amici, bloccati e impostazioni restano in questo browser anche senza "Ricordami" e senza nick registrato.</p>
+      <p>Contiamo solo quante volte si apre la pagina e quante si entra in chat, con <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer">GoatCounter</a>: niente cookie, nick, canali o messaggi.</p>
       <p>In una finestra in incognito spariscono quando la chiudi. Per conservarli usa Backup, nel pannello Better KiwiIrc.</p>
       <p>Su un dispositivo non tuo scegli "Esci e cancella tutto da qui".</p>` },
     { id: 'chi', name: 'Chi siamo', html: `
@@ -580,8 +581,23 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     const q = kind === 'problema' ? { template: 'problema.yml', versione: BK.version, dispositivo: browser + ' su ' + system } : { template: 'idea.yml' };
     return PROJECT + '/issues/new?' + new URLSearchParams(q);
   }
-  const VOICE = `<a href="${voiceUrl('problema').replace(/&/g, '&amp;')}" target="_blank" rel="noopener noreferrer">Segnala un problema</a> · <a href="${voiceUrl('idea')}" target="_blank" rel="noopener noreferrer">Proponi un'idea</a>
-    <small>Si apre GitHub: serve un account gratuito, e quello che scrivi è pubblico.</small>`;
+  const VOICE = `<a href="${voiceUrl('problema').replace(/&/g, '&amp;')}" target="_blank" rel="noopener noreferrer">Segnala un problema</a> · <a href="${voiceUrl('idea')}" target="_blank" rel="noopener noreferrer">Proponi un'idea</a>${conf.mail ? ` · <a href="mailto:${conf.mail}">Scrivici una mail</a>` : ''}
+    <small>I primi due si aprono su GitHub: sono pubblici e serve un account.${conf.mail ? ` La mail no: ${conf.mail}` : ''}</small>`;
+
+  // conteggio delle visite (GoatCounter): solo "pagina aperta" e "entrata in chat", con la rete se e' in elenco.
+  // Nessun codice di altri nella pagina: si chiede solo un'immagine. Mai nick, canali, messaggi o indirizzi scritti a mano.
+  function count(path, event) {
+    const c = conf.count;
+    if (!c || location.hostname !== c.host) return;
+    const q = { p: path, t: path === '/' ? 'Pagina iniziale' : path, b: navigator.webdriver ? 153 : 0, rnd: Math.random().toString(36).slice(2, 7) };
+    if (event) q.e = 'true';
+    const from = !event && document.referrer ? new URL(document.referrer).origin : '';
+    if (from && from !== location.origin) q.r = from;
+    const i = new Image();
+    i.referrerPolicy = 'no-referrer';
+    i.src = c.url + '?' + new URLSearchParams(q);
+  }
+  count('/');
   const Start = {
     template: `
       <div class="bk-start">
@@ -813,6 +829,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         ss.set('session', session);
         state.persistence.watchStateForChanges();
         this.$emit('start');
+        count('entrata-' + (BK.server && !SERVERS.some((x) => x.id === BK.server.id) ? 'altro-server' : BK.server ? BK.server.id : 'simosnap'), true);
       },
     },
   };

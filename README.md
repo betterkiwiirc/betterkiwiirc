@@ -9,7 +9,7 @@ Dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.13.0
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.13.1
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -87,13 +87,14 @@ Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. Noi facciamo 
 |---|---|
 | **Le tue liste** | Amici, blocchi e impostazioni restano nel tuo browser. Non abbiamo un server che li raccolga. |
 | **Password e chat private** | Restano nel tuo browser solo se scegli "Ricordami": le chat, quelle degli ultimi 14 giorni. |
-| **Pubblicità e statistiche** | Non ne abbiamo inserite. |
+| **Pubblicità** | Nessuna. |
+| **Conteggio delle visite** | Contiamo quante volte si apre la pagina e quante si entra in chat, e su quale rete tra quelle in elenco. Usiamo [GoatCounter](https://www.goatcounter.com/help/privacy): niente cookie, nessun nick, canale o messaggio. Il servizio stima anche browser, sistema e Paese, e dichiara di non salvare l'indirizzo IP. |
 | **Foto e audio a tempo breve** | Sono cifrati nel tuo browser prima dell'invio e cancellati dopo l'apertura. Se nessuno li apre, li cancella il client di chi li ha mandati, dopo 24 ore e quando è aperto. |
 
 **I limiti, detti con chiarezza**
 - I messaggi passano dal server che scegli, di partenza SimosNap, come con qualunque altro client.
 - Il server predefinito non ammette VPN, proxy o Tor non autorizzati.
-- SimosNap, GitHub e i siti che ospitano foto, file e videochiamate possono vedere il tuo indirizzo IP.
+- SimosNap, GitHub, GoatCounter e i siti che ospitano foto, file e videochiamate possono vedere il tuo indirizzo IP.
 - Con la durata di 2 ore e per i file generici il contenuto può non essere cifrato: chi ha il link può aprirlo.
 - **Chi riceve può sempre conservare una foto o un audio**, anche per tutelarsi o fare una segnalazione. Non mandare ciò che non vuoi venga conservato.
 
@@ -105,8 +106,9 @@ Se ricevi materiale che mostra abusi su minori, sesso con animali o altri conten
 
 - [Segnala un problema](https://github.com/betterkiwiirc/betterkiwiirc/issues/new?template=problema.yml)
 - [Proponi un'idea](https://github.com/betterkiwiirc/betterkiwiirc/issues/new?template=idea.yml)
+- Scrivi a [betterkiwiirc@protonmail.com](mailto:betterkiwiirc@protonmail.com), se non hai un account GitHub o preferisci non farlo in pubblico.
 
-Gli stessi collegamenti sono nella pagina di ingresso e in fondo al pannello Better KiwiIrc. Serve un account GitHub gratuito e quello che scrivi è pubblico: non inserire password, chat private o dati di altre persone.
+Gli stessi collegamenti sono nella pagina di ingresso e in fondo al pannello Better KiwiIrc. Le prime due pagine richiedono un account GitHub gratuito e sono pubbliche. In ogni caso non mandare password, chat private o dati di altre persone.
 
 ## Crediti
 
