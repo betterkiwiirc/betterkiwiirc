@@ -387,3 +387,20 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-times button[aria-pressed="true"] { border-color: #f2b632; box-shadow: inset 0 0 0 1px #f2b632; font-weight: 700; }
 
 .bk-cues { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---- reply.js ---- */
+.kiwi-messagelist-message.bk-can { position: relative; padding-right: 40px; }
+.bk-reply { position: absolute; top: 2px; right: 4px; width: 32px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; font-size: 14px; opacity: .45; cursor: pointer; }
+.kiwi-messagelist-message--authorrepeat .bk-reply { top: -4px; }
+.bk-reply:hover, .bk-reply:focus-visible { opacity: 1; background: rgba(128, 128, 128, .18); }
+.bk-quote { box-sizing: border-box; width: fit-content; min-width: min(160px, 100%); max-width: min(480px, 100%); margin: 3px 0 4px; padding: 4px 10px; border-left: 3px solid #42b992; border-radius: 0 6px 6px 0; background: rgba(128, 128, 128, .14); font-size: 13px; line-height: 1.35; }
+.bk-quote.go { cursor: pointer; }
+.bk-quote.go:hover, .bk-quote.go:focus-visible { background: rgba(128, 128, 128, .24); }
+.bk-quote b, .bk-quote span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-found { animation: bk-found 1.7s ease-out; }
+@keyframes bk-found { 0%, 45% { background-color: rgba(242, 182, 50, .4); } }
+.bk-cite-bar { flex: 0 0 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 4px 6px 12px; border-bottom: 1px solid rgba(128, 128, 128, .3); font-size: 14px; line-height: 1.35; }
+.bk-cite-bar > div { flex: 1; min-width: 0; padding-left: 10px; border-left: 3px solid #42b992; }
+.bk-cite-bar b, .bk-cite-bar span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-cite-bar button { flex: none; width: 44px; height: 40px; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
+@media (pointer: coarse) { .bk-reply { width: 38px; height: 38px; right: 0; opacity: .6; } }

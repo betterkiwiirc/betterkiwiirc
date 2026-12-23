@@ -101,7 +101,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     t.style.bottom = '';
     const r = t.getBoundingClientRect();
     // se c'e' un riquadro aperto (faccine, foto, tris, Tieni/Scarta) l'avviso gli sta sopra, non davanti
-    const tops = Array.from(document.querySelectorAll('.bk-pop, #bk-foto, #bk-tris, .bk-save'), (e) => e.getBoundingClientRect())
+    const tops = Array.from(document.querySelectorAll('.bk-cite-bar, .bk-pop, #bk-foto, #bk-tris, .bk-save'), (e) => e.getBoundingClientRect())
       .filter((b) => b.height && b.left < r.right && b.right > r.left && b.bottom > r.top).map((b) => b.top);
     const up = Math.min(...tops) - 8;
     if (tops.length && up - r.height > 8) t.style.bottom = window.innerHeight - up + 'px';

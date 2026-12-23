@@ -69,11 +69,28 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     roomTimer = null;
     ss.set('rooms', rooms);
   }
+  // i: codice del messaggio, r: codice di quello a cui risponde (reply.js)
+  function pack(m) {
+    const g = m.tags || {};
+    const row = { t: m.time, n: m.nick, m: m.message, y: m.type };
+    if (g.msgid || g['draft/msgid']) row.i = g.msgid || g['draft/msgid'];
+    if (g['+reply'] || g['+draft/reply']) row.r = g['+reply'] || g['+draft/reply'];
+    return row;
+  }
+  const unpack = (m) => ({ time: m.t, nick: m.n, message: m.m, type: m.y, tags: Object.assign({ 'bk/saved': '1' }, m.i && { msgid: m.i }, m.r && { '+reply': m.r }) });
+  // il codice dei propri messaggi arriva un attimo dopo averli scritti
+  kiwi.on('bk.msgid', (b, m) => {
+    const list = b.isChannel() ? rooms[low(b.name)] : (hist[low(b.name)] || {}).msgs;
+    const row = (list || []).slice().reverse().find((x) => x.n === m.nick && x.m === m.message && !x.i);
+    if (!row) return;
+    row.i = m.tags.msgid;
+    if (b.isQuery()) touchHistory();
+  });
   function keepRoom(b, m) {
     if (!['privmsg', 'action'].includes(m.type) || !m.nick) return;
     const key = low(b.name);
     const list = rooms[key] || (rooms[key] = []);
-    list.push({ t: m.time, n: m.nick, m: m.message, y: m.type });
+    list.push(pack(m));
     if (list.length > ROOM_MSGS) list.shift();
     if (!roomTimer) roomTimer = setTimeout(saveRooms, 5000);
   }
@@ -83,7 +100,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       for (const b of net.buffers.filter((x) => x.isChannel())) {
         b.last_read = Date.now();
         for (const m of rooms[low(b.name)] || []) {
-          if (!isBlocked(m.n)) state.addMessage(b, { time: m.t, nick: m.n, message: m.m, type: m.y, tags: { 'bk/saved': '1' } });
+          if (!isBlocked(m.n)) state.addMessage(b, unpack(m));
         }
       }
     } finally {
@@ -103,7 +120,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     const key = low(b.name);
     const chat = hist[key] || (hist[key] = { name: b.name, msgs: [] });
     if (chat.msgs.some((x) => x.t === m.time && x.n === m.nick && x.m === m.message)) return;
-    chat.msgs.push({ t: m.time, n: m.nick, m: m.message, y: m.type });
+    chat.msgs.push(pack(m));
     touchHistory();
   });
   kiwi.on('buffer.close', (ev) => {
@@ -147,7 +164,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         if (!b) continue;
         b.last_read = Date.now();
         for (const m of chat.msgs) {
-          state.addMessage(b, { time: m.t, nick: m.n, message: m.m, type: m.y, tags: { 'bk/saved': '1' } });
+          state.addMessage(b, unpack(m));
         }
       }
     } finally {
@@ -172,6 +189,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     if (!links) {
       const mine = net.nick;
       const text = 'https://betterkiwiirc.github.io/betterkiwiirc/ prova ' + Math.random().toString(36).slice(2);
+      BK.linkProbe = text;
       const test = new Promise((resolve) => {
         const no = ['404', '408', '477', '531', '936', '937'];
         const done = (v) => {
@@ -183,7 +201,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         const back = (cmd, ev, n) => {
           if (n !== net || !ev.params || ev.params[1] !== text) return;
           ev.handled = true;
-          done(true);
+          setTimeout(done, 250, true); // un eventuale rifiuto arriva subito dopo e vince
         };
         const refused = (cmd, ev, n) => {
           if (n !== net || low((ev.params || [])[1]) !== low(mine)) return;
@@ -728,6 +746,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           ? '[' + [this.age || '*', this.sex || 'U'].concat(this.city ? this.city.replace(/[[\]/]/g, ' ') : []).join('/') + '] Better KiwiIrc' : 'Better KiwiIrc'; // dopo la parentesi c'e' posto per un testo libero: ci riconosciamo da quello (userbox.js)
         if (!net) {
           net = state.addNetwork(BK.serverName, this.nick, { server: r.server, port: r.port, tls: r.tls, direct: r.direct, path: r.path || '' });
+          BK.askEcho(net.ircClient);
           net.ircClient.on('raw', (ev) => { if (ev && ev.from_server) lastLine = Date.now(); });
           net.ircClient.on('registered', () => { connectedAt = Date.now(); joining = 0; identifySoon(); setTimeout(welcomeBack, 1200); });
           net.ircClient.on('nick', (ev) => setTimeout(onNick, 0, ev));

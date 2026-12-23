@@ -1,0 +1,183 @@
+// Better KiwiIrc web - rispondere a un singolo messaggio, nei canali e in privato.
+// Stesso formato del Kiwi di SimosNap: il messaggio porta l'etichetta "+reply" col codice di quello citato e comincia
+// con "Nick: ". Cosi' la citazione si vede da entrambe le parti, chi e' citato in un canale riceve l'avviso, e con un
+// programma che non conosce le risposte si legge comunque a chi si parla.
+/* global kiwi, BK */
+kiwi.plugin('better-kiwi-risposte', (kiwi) => {
+  'use strict';
+  const { state, Vue } = kiwi;
+  const low = (s) => String(s || '').toLowerCase();
+  const idOf = (m) => (m && m.tags && (m.tags.msgid || m.tags['draft/msgid'])) || '';
+  const replyOf = (m) => (m && m.tags && (m.tags['+reply'] || m.tags['+draft/reply'])) || '';
+  // i codici dei propri messaggi arrivano dopo: Vue non segue le etichette, quindi si conta qui
+  const bus = Vue.observable({ ids: 0, chosen: {} }); // chosen: chat -> messaggio a cui si sta rispondendo
+  const keyOf = (b) => b.networkid + '/' + low(b.name);
+  const tagsOn = (n) => !!n && n.state === 'connected' && n.ircClient.network.cap.isEnabled('message-tags');
+
+  const strip = (s) => String(s || '').replace(/\x03(\d{1,2}(,\d{1,2})?)?|\x04[0-9a-f]{6}|[\x02\x0f\x11\x16\x1d\x1e\x1f]/gi, '');
+  // cosa mostrare del messaggio citato: mai il link di una foto o di un audio
+  function gist(m, cited) {
+    let t = strip(m.message);
+    if (cited && t.startsWith(cited.nick + ': ')) t = t.slice(cited.nick.length + 2);
+    if (/^(?:nota )?audio\b.*(?:https?:|\/#)/i.test(t)) return { icon: 'fa-microphone', text: 'Nota audio' };
+    if (/^foto\b.*(?:https?:|\/#|ibb)/i.test(t)) return { icon: 'fa-camera', text: 'Foto' };
+    const up = /^Uploaded file: \S+\.(\w+)$/i.exec(t);
+    if (up) return /^(?:jpe?g|png|gif|webp|avif)$/i.test(up[1]) ? { icon: 'fa-camera', text: 'Foto' } : /^(?:webm|ogg|mp3|m4a|wav|opus)$/i.test(up[1]) ? { icon: 'fa-microphone', text: 'Nota audio' } : { icon: 'fa-file-o', text: 'File' };
+    if (/^file .*https?:/i.test(t)) return { icon: 'fa-file-o', text: t.replace(/:?\s*https?:.*$/, '') };
+    return { icon: '', text: t.slice(0, 200) };
+  }
+  const find = (b, id) => (id ? b.getMessages().find((m) => idOf(m) === id) || null : null);
+
+  // ================================================================ codici dei propri messaggi
+  // Il server da' a ogni messaggio un codice, ma chi scrive lo sa solo se si fa rimandare la copia (echo-message).
+  // Kiwi 1.7.1 mostra gia' da se' quello che si scrive: la copia serve solo per il codice e non va mostrata.
+  BK.askEcho = (client) => client.requestCap('echo-message');
+  const echoOn = (n) => n.ircClient.network.cap.isEnabled('echo-message');
+  function echoed(cmd, ev, n) {
+    if (!n || !ev || low(ev.nick) !== low(n.nick) || !echoOn(n)) return;
+    const [to, body] = ev.params || [];
+    const tags = ev.tags || {};
+    const text = String(body || '').replace(/^\x01ACTION (.*?)\x01?$/, '$1');
+    const b = state.getBufferByName(n.id, to);
+    const mine = b && b.getMessages().filter((m) => low(m.nick) === low(n.nick) && !idOf(m) && !(m.tags && m.tags['bk/saved']));
+    const m = mine && (mine.find((x) => x.message === text) || mine.find((x) => text && String(x.message).startsWith(text)));
+    if (text && text === BK.linkProbe) { ev.handled = true; return; } // la prova dei link (client.js) arriva due volte
+    if (low(to) === low(n.nick) && !m) return; // messaggio a se stessi: la prima copia e' l'eco, la seconda e' quella vera
+    ev.handled = true;
+    const id = tags.msgid || tags['draft/msgid'];
+    if (!m || !id) return;
+    m.tags = Object.assign({}, m.tags, { msgid: id });
+    bus.ids += 1;
+    state.$emit('bk.msgid', b, m);
+  }
+  // TAGMSG: anche le mosse del tris tornano indietro, e non vanno prese per mosse dell'altra persona
+  ['PRIVMSG', 'NOTICE', 'TAGMSG'].forEach((c) => kiwi.on('irc.raw.' + c, echoed));
+
+  // ================================================================ freccetta e citazione su ogni messaggio
+  function choose(b, m) {
+    if (!tagsOn(b.getNetwork())) { BK.toast('Non sei in linea: riprova appena torna la connessione.'); return; }
+    Vue.set(bus.chosen, keyOf(b), Object.assign({ id: idOf(m), nick: m.nick }, gist(m, find(b, replyOf(m)))));
+    state.$emit('bk.reply', b);
+  }
+  const drop = (b) => Vue.delete(bus.chosen, keyOf(b));
+  function jump(ml, m) {
+    ml.maybeScrollToId(m.id);
+    const row = ml.$el.querySelector('[data-message-id="' + CSS.escape(m.id) + '"]');
+    if (!row) return;
+    row.classList.remove('bk-found');
+    void row.offsetWidth; // fa ripartire l'animazione
+    row.classList.add('bk-found');
+    setTimeout(() => row.classList.remove('bk-found'), 1800);
+  }
+  const hasClass = (v, c) => !!v.data && String(v.data.staticClass || '').split(' ').includes(c);
+  const quiet = (f) => (e) => { e.stopPropagation(); e.preventDefault(); f(); };
+  function quote(h, ml, m, id) {
+    const c = find(ml.buffer, id);
+    if (!c) {
+      const me = strip(m.message).startsWith(ml.buffer.getNetwork().nick + ': ');
+      return h('div', { staticClass: 'bk-quote' }, [h('span', {}, [me ? 'In risposta a un tuo messaggio che qui non c\'è più' : 'In risposta a un messaggio che qui non c\'è'])]);
+    }
+    const g = gist(c, find(ml.buffer, replyOf(c)));
+    return h('div', {
+      staticClass: 'bk-quote go',
+      attrs: { role: 'button', tabindex: 0, title: 'Vai al messaggio' },
+      on: { click: quiet(() => jump(ml, c)), keydown: (e) => { if (e.key === 'Enter') quiet(() => jump(ml, c))(e); } },
+    }, [h('b', {}, [c.nick]), h('span', {}, [g.icon && h('i', { staticClass: 'fa ' + g.icon, attrs: { 'aria-hidden': 'true' } }, []), g.icon && ' ', g.text])]);
+  }
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // "Nick: " davanti al testo e' gia' detto dalla citazione
+  const shorten = (html, nick) => html.replace(new RegExp('^((?:<[^>]+>)*)' + esc(nick) + '((?:</[^>]+>)*): '), '$1$2');
+  function place(node, cite, nick) {
+    const kids = node.children || [];
+    const at = kids.findIndex((v) => hasClass(v, 'kiwi-messagelist-body'));
+    if (at < 0) return kids.some((v) => place(v, cite, nick));
+    const dom = kids[at].data.domProps;
+    if (nick && dom && dom.innerHTML) dom.innerHTML = shorten(dom.innerHTML, nick);
+    kids.splice(at, 0, cite);
+    return true;
+  }
+  for (const name of ['Modern', 'Compact']) {
+    const part = kiwi.require('components/MessageListMessage' + name);
+    const draw = part.render;
+    part.render = function (create, ctx) {
+      const root = draw.call(this, create, ctx);
+      // nei componenti gia' compilati Vue non sistema i figli: testi e vuoti si preparano qui
+      const h = (tag, data, kids) => create(tag, data, kids.filter(Boolean).map((k) => (typeof k === 'string' ? ctx._v(k) : k)));
+      const { ml, message: m } = ctx.props;
+      const b = ml.buffer;
+      if (bus.ids < 0 || !root || !root.children || !(b.isChannel() || b.isQuery())) return root;
+      const cited = ['privmsg', 'action'].includes(m.type) && replyOf(m);
+      if (cited) {
+        const c = find(b, cited);
+        place(root, quote(h, ml, m, cited), c ? c.nick : '');
+      }
+      if (m.type === 'privmsg' && m.nick && idOf(m)) {
+        root.data.staticClass += ' bk-can';
+        root.children.push(h('button', {
+          staticClass: 'bk-reply',
+          attrs: { type: 'button', title: 'Rispondi', 'aria-label': 'Rispondi a ' + m.nick },
+          on: { click: quiet(() => choose(b, m)), dblclick: (e) => e.stopPropagation() },
+        }, [h('i', { staticClass: 'fa fa-reply', attrs: { 'aria-hidden': 'true' } }, [])]));
+      }
+      return root;
+    };
+  }
+
+  // ================================================================ campo di scrittura
+  const Bar = {
+    props: { buffer: Object, cite: Object },
+    template: `<div class="bk-cite-bar"><i class="fa fa-reply" aria-hidden="true"></i>
+      <div><b>Rispondi a {{ cite.nick }}</b><span><i v-if="cite.icon" class="fa" :class="cite.icon" aria-hidden="true"></i> {{ cite.text }}</span></div>
+      <button type="button" aria-label="Annulla la risposta" @click.stop="drop(buffer)">×</button></div>`,
+    methods: { drop },
+  };
+  const input = kiwi.require('components/ControlInput');
+  const submit = input.methods.submitForm;
+  // Kiwi manda il testo con due chiamate, una per mostrarlo e una per il server: per il primo messaggio scritto
+  // si aggiungono li' la citazione e il nome. I comandi come /me o /join restano come sono.
+  input.methods.submitForm = function (...args) {
+    const b = this.buffer;
+    const cite = b && bus.chosen[keyOf(b)];
+    const n = b && b.getNetwork();
+    if (!cite || !tagsOn(n)) return submit.apply(this, args);
+    const client = n.ircClient;
+    const { say } = client;
+    const { addMessage } = state;
+    const start = cite.nick + ': ';
+    const full = (t) => (t.startsWith(start) ? t : start + t);
+    let shown = false;
+    let sent = false;
+    state.addMessage = function (to, msg, ...rest) {
+      if (!shown && to === b && (msg.type || 'privmsg') === 'privmsg' && msg.nick === n.nick) {
+        shown = true;
+        return addMessage.call(this, to, Object.assign({}, msg, { message: full(msg.message), tags: Object.assign({}, msg.tags, { '+reply': cite.id }) }), ...rest);
+      }
+      return addMessage.call(this, to, msg, ...rest);
+    };
+    client.say = function (to, text, tags, ...rest) {
+      if (!sent && to === b.name) {
+        sent = true;
+        return say.call(this, to, full(text), Object.assign({}, tags, { '+reply': cite.id }), ...rest);
+      }
+      return say.call(this, to, text, tags, ...rest);
+    };
+    try {
+      return submit.apply(this, args);
+    } finally {
+      state.addMessage = addMessage;
+      client.say = say;
+      if (sent) drop(b);
+    }
+  };
+  input.created = [].concat(input.created || [], function () {
+    this.listen(state, 'bk.reply', (b) => { if (b === this.buffer && this.$refs.input) this.$refs.input.focus(); });
+    this.listen(document, 'keydown', (e) => { if (e.key === 'Escape' && this.buffer && bus.chosen[keyOf(this.buffer)]) drop(this.buffer); });
+  });
+  const drawInput = input.render;
+  input.render = function (h) {
+    const root = drawInput.call(this, h);
+    const cite = this.buffer && bus.chosen[keyOf(this.buffer)];
+    if (cite && root && root.children) root.children.unshift(h(Bar, { key: 'bk-cite', props: { buffer: this.buffer, cite } }));
+    return root;
+  };
+});

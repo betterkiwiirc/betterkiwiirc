@@ -9,7 +9,7 @@ Dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.8.3
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.9.0
 
 <img src="immagini/computer-foto.png" width="820" alt="Una chat privata al computer, con una foto a una visualizzazione aperta e i pulsanti Tieni, Scarta e Segnala">
 
@@ -39,6 +39,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Chat private aperte sempre a portata di dito, con contatori solo per privati e menzioni.
 - Rientro automatico dopo una caduta della connessione, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.
 - Scelta del server: SimosNap è il predefinito, le altre reti funzionano se accettano collegamenti da altri siti.
+- Risposta a un singolo messaggio con la freccetta, nei canali e in privato.
 - Tris nelle chat private, con tempo e punteggio.
 - Avatar per chi ha il nick registrato.
 - Lista amici, videochiamate, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
