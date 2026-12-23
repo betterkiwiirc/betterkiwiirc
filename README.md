@@ -2,12 +2,12 @@
 
 <h1><img src="immagini/logo.png" width="560" alt="Better KiwiIrc"></h1>
 
-**Una chat anonima e gratuita per conoscere gente nuova.**<br>
-Dal computer e dal telefono, senza installare nulla e senza registrarti.
+**La chat anonima che ti tutela.**<br>
+Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.15.3
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.16.0
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -35,6 +35,11 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Segnalazione di un utente allo staff, a chi modera il canale o ai contatti del server.
 - Controllo rapido di una foto sospetta con Google Lens o TinEye.
 - Esportazione della chat come prova e guida alla segnalazione alla Polizia Postale.
+
+**Tutela dei minori**
+- Chi indica meno di 18 anni può chattare, ma non può mandare o aprire foto, audio, video e file, né fare videochiamate.
+- Anche chi è maggiorenne non può mandargliene da Better KiwiIrc.
+- Conta l'età indicata all'ingresso, e il blocco non vale negli altri client.
 
 **Comodità**
 - Chat private a bolle, come nelle app di messaggistica: gli altri a sinistra, i tuoi messaggi a destra. Si parte dal tema scuro; dalle impostazioni si sceglie quello chiaro, con o senza disegni sullo sfondo.
@@ -74,7 +79,7 @@ Si può aggiungere alla schermata Home: apri il menu del browser e scegli **Aggi
 1. Apri **[Better KiwiIrc](https://betterkiwiirc.github.io/betterkiwiirc/)**.
 2. Scegli un nick, conferma di aver letto [regole, consigli e netiquette](https://betterkiwiirc.github.io/betterkiwiirc/netiquette/) e tocca **Entra in chat**.
 
-Età, genere e città sono facoltativi. La password serve solo se il nick è registrato.
+Età, genere e città sono facoltativi. L'ingresso è vietato sotto i 14 anni. La password serve solo se il nick è registrato.
 
 ## Come funziona
 

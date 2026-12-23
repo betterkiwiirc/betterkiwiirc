@@ -198,6 +198,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   // ci pensa questa parte, una volta per connessione.
   let known = false; // il server ci ha riconosciuti (900 o modo +r)
   BK.isKnown = () => known;
+  BK.age = () => (session && session.age) || ''; // eta' indicata all'ingresso
   // Kiwi rende cliccabile solo un indirizzo completo di https://, ma a chi non e' registrato il server
   // potrebbe non lasciar passare i link, anche senza dirlo. Per saperlo ne mando uno a me: se torna, passano.
   // Una prova per collegamento, prima del primo invio; in chat non si vede.
@@ -618,14 +619,15 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         <div class="bk-side">
         <section class="bk-hero">
           <h1 class="bk-logo"><img class="bk-logo-icon" src="bk/icons/icon-192.png" alt="" width="116" height="116"><img class="bk-logo-name" src="bk/icons/nome.svg" alt="Better KiwiIrc" width="311" height="134"></h1>
-          <p class="bk-claim">Conosci gente nuova, senza registrarti</p>
-          <p class="bk-lead">Una chat anonima e gratuita: scegli un nome, entra e saluta. C'è chi ha voglia di parlare, in compagnia o a tu per tu.</p>
+          <p class="bk-claim">La chat anonima che ti tutela</p>
+          <p class="bk-lead">Conosci gente nuova, gratis e senza registrarti: scegli un nome, entra e saluta. C'è chi ha voglia di parlare, in compagnia o a tu per tu.</p>
         </section>
         <ul class="bk-perks">
           <li><i class="fa fa-comments" aria-hidden="true"></i><span><b>Incontra persone</b> nei canali, poi continua in privato con chi ti va.</span></li>
           <li><i class="fa fa-camera" aria-hidden="true"></i><span><b>Foto e audio a tempo</b>, anche per una sola visualizzazione.</span></li>
           <li><i class="fa fa-shield" aria-hidden="true"></i><span><b>Decidi tu con chi parlare</b>: i blocchi restano anche dopo una disconnessione.</span></li>
           <li><i class="fa fa-refresh" aria-hidden="true"></i><span><b>Cade la linea? Rientri da solo</b>, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.</span></li>
+          <li><i class="fa fa-child" aria-hidden="true"></i><span><b>Tutela dei minori</b>: chi indica meno di 18 anni può chattare, ma niente foto, audio, video e file.</span></li>
         </ul>
         <section class="bk-more-info">
           <div class="bk-pick" role="tablist" aria-label="Da sapere">
@@ -650,7 +652,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
               <label>Genere<select v-model="sex"><option value="">Non indicato</option><option value="F">Donna</option><option value="M">Uomo</option><option value="O">Altro</option></select></label>
               <label>Città<input v-model.trim="city" maxlength="40" autocomplete="off"></label>
             </div>
-            <p class="bk-help" :class="{ bad: !ageOk }">{{ ageOk ? 'Aiutano a trovare con chi parlare. Li vede chiunque sia in chat.' : 'L\\u2019età va da ' + minAge + ' a 99 anni, oppure lasciala vuota.' }}</p>
+            <p class="bk-help" :class="{ bad: !ageOk }">{{ ageOk ? age && age < 18 ? 'Sotto i 18 anni si chatta soltanto: niente foto, audio e file.' : 'Aiutano a trovare con chi parlare. Li vede chiunque sia in chat.' : 'L\\u2019età va da ' + minAge + ' a 99 anni, oppure lasciala vuota.' }}</p>
           </fieldset>
           <div class="bk-row">
             <label>Server<select v-model="server" name="server"><option v-for="s in servers" :key="s.id" :value="s.id">{{ s.name }}</option><option value="*">Altro indirizzo…</option></select></label>

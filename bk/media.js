@@ -151,6 +151,8 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     const kind = { immagine: 'image', audio: 'audio', video: 'video' }[cat] || 'file';
     return { kind, risky: RISKY.test(ext), url: m ? m.viewer : u.href, src, ext, name: m ? m.name : '', read: !m };
   }
+  BK.linkKind = (url) => (what(url) || {}).kind || '';
+  BK.linkIn = (text) => BK.linkKind(firstLink(String(text)));
   const BARE = /(^|[\s(])((?:betterkiwiirc\.github\.io\/betterkiwiirc\/v|filebin\.net|(?:www\.)?sylaps\.com|meet\.ffmuc\.net|t\.me|teams\.live\.com|teams\.microsoft\.com|(?:i\.)?ibb\.co|i\.postimg\.cc|nostr\.download|blossom\.primal\.net|24242\.io)\/[^\s<>"']+)/i;
   const LINK = /https:\/\/[^\s<>"']+/i;
   function firstLink(text) {
@@ -179,6 +181,11 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       i += 1;
     }
     if (!ev.message.bodyTemplate) return;
+    const { shut } = ev.message.bodyTemplateProps || {};
+    if (shut && shut()) { // tutela dei minori: resta il testo, non l'indirizzo
+      for (const b of ev.blocks) if (b.type === 'url' && b.meta && BK.minors.link(b.meta.url)) Object.assign(b, { type: 'text', content: '', containsContent: false, meta: {} });
+      return;
+    }
     // sotto c'e' gia' il pulsante che la apre
     for (const b of ev.blocks) if (typeof b.content === 'string') b.content = b.content.replace(/ - per vederla scrivi nel browser ibb\.co\/ seguito dal codice/, '');
     for (const b of ev.blocks) {
@@ -391,7 +398,9 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     components: { Player, Once },
     props: ['item', 'auto', 'label', 'secs', 'own', 'message', 'buffer'],
     template: `<div class="bk-media">
-      <small v-if="gone" class="bk-gone">{{ gone }}</small>
+      <div v-if="shut && !gone" class="bk-shut"><p class="bk-warn">{{ shut === 'io' ? 'Contenuto non mostrato: hai indicato meno di 18 anni.' : 'Contenuto non mostrato: chi lo ha mandato ha indicato meno di 18 anni.' }}</p>
+        <button v-if="!own" type="button" class="bk-link" @click="report()">Segnala</button></div>
+      <small v-else-if="gone" class="bk-gone">{{ gone }}</small>
       <card v-else-if="got" :item="got" :auto="true" :label="label" :own="own" :message="message" :buffer="buffer"/>
       <once v-else-if="item.kind === 'once'" :item="item" :own="own" @report="report"/>
       <player v-else-if="item.kind === 'audio'" :item="item" :secs="secs"/>
@@ -409,22 +418,23 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         <button type="button" class="bk-pill" :disabled="busy" @click="find"><i class="fa fa-picture-o" aria-hidden="true"></i> {{ busy ? 'Cerco la foto…' : 'Mostra la foto' }}</button>
         <a class="bk-link" :href="item.url" target="_blank" rel="noopener noreferrer">Apri su ImgBB</a></template>
       <a v-else class="bk-pill" :href="item.url" target="_blank" rel="noopener noreferrer"><i class="fa" :class="icon" aria-hidden="true"></i> {{ text }}</a>
-      <small v-if="error" class="bk-gone">{{ error }}</small>
-      <small v-if="item.small && !gone" class="bk-gone"><template v-if="img">Anteprima piccola. </template><a class="bk-link" :href="item.small" target="_blank" rel="noopener noreferrer">Apri quella grande su ImgBB</a></small>
-      <div v-if="!own && !gone && !got && file_" class="bk-acts">
+      <small v-if="error && !shut" class="bk-gone">{{ error }}</small>
+      <small v-if="item.small && !gone && !shut" class="bk-gone"><template v-if="img">Anteprima piccola. </template><a class="bk-link" :href="item.small" target="_blank" rel="noopener noreferrer">Apri quella grande su ImgBB</a></small>
+      <div v-if="!own && !gone && !shut && !got && file_" class="bk-acts">
         <button v-if="item.kind === 'image' && img" type="button" class="bk-link" @click="big">Ingrandisci</button>
         <button v-if="item.kind !== 'once'" type="button" class="bk-link" @click="discard">Scarta</button>
         <button v-if="item.kind === 'image' && !item.once && !error" type="button" class="bk-link" @click="verify">Verifica</button>
         <button type="button" class="bk-link" @click="report()">Segnala</button></div></div>`,
     data: () => ({ img: '', busy: false, error: '', gone: '', got: null }),
     computed: {
+      shut() { return BK.minors.stopped(this.buffer.getNetwork(), this.message.nick); },
       file_() { return ['once', 'image', 'audio', 'video', 'file', 'page'].includes(this.item.kind); },
       icon() { return this.item.kind === 'call' ? 'fa-video-camera' : this.item.app === 'Telegram' ? 'fa-telegram' : 'fa-users'; },
       text() { return { call: 'Entra nella videochiamata', chat: 'Continua su ' + this.item.app }[this.item.kind]; },
     },
     created() {
       this.gone = OFF[this.message.tags && this.message.tags['bk/off']] || '';
-      if (!this.gone && this.auto && this.item.kind === 'image') this.show();
+      if (!this.gone && !this.shut && this.auto && this.item.kind === 'image') this.show();
     },
     methods: {
       discard() {
@@ -486,7 +496,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   // Audio e video non hanno un menu del browser da cui salvarli: la voce sta nel menu del messaggio (react.js).
   BK.savable = (m) => {
     const { item, own, label } = (m && m.bodyTemplateProps) || {};
-    if (!item || own) return null;
+    if (!item || own || m.bodyTemplateProps.shut()) return null;
     const held = item.kind === 'once' && item.once.kind === 'audio' && BKOnce.held(item.once);
     if (held) return { text: 'Salva l\'audio', run: () => BK.saveBlob(held.blob, held.name) };
     if (item.kind !== 'audio' && item.kind !== 'video') return null;
@@ -506,16 +516,18 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
 
   const Body = kiwi.Vue.extend({
     components: { Card },
-    props: ['buffer', 'message', 'idx', 'ml', 'item', 'auto', 'label', 'secs', 'own'],
+    props: ['buffer', 'message', 'idx', 'ml', 'item', 'auto', 'label', 'secs', 'own', 'shut'],
     template: '<div><span v-html="ml.formatMessage(message)"></span><card :item="item" :auto="auto" :label="label" :secs="secs" :own="own" :message="message" :buffer="buffer"/></div>',
   });
   kiwi.on('message.new', (ev) => {
     const m = ev && ev.message;
     const b = ev && ev.buffer;
     if (!m || !b || m.ignore || m.bodyTemplate || !['privmsg', 'action', 'notice'].includes(m.type) || !m.nick || m.nick === '*') return;
-    const item = what(firstLink(String(m.message || '')));
-    if (!item) return;
     const n = b.getNetwork();
+    let item = what(firstLink(String(m.message || '')));
+    // per la tutela dei minori conta anche un file su un sito che qui di solito resta un semplice link
+    if (!item && n && BK.minors.stopped(n, m.nick) && BK.minors.carries(m.message)) item = { kind: 'file', url: firstLink(m.message), src: firstLink(m.message), ext: '', name: '' };
+    if (!item) return;
     const own = n && String(m.nick).toLowerCase() === String(n.nick).toLowerCase();
     if (item.ext && !own && noGif().includes(item.ext)) return; // tipo vietato: ci pensano i blocchi
     const time = /\((\d+):(\d\d)\)/.exec(m.message);
@@ -523,6 +535,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     m.bodyTemplateProps = {
       item,
       own: !!own,
+      shut: () => BK.minors.stopped(n, m.nick),
       auto: own || (b.isQuery() && !BK.isBlocked(m.nick)), // nei canali si apre solo se la tocchi
       label: label ? label[1] : '',
       secs: time ? Number(time[1]) * 60 + Number(time[2]) : 0,
@@ -534,6 +547,6 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       b.message_count += 1;
       return;
     }
-    if (BK.auto.on && !own && b.isQuery() && ['image', 'page'].includes(item.kind) && !(m.tags && m.tags['bk/saved']) && !BK.isBlocked(m.nick)) autosave(item, m).catch((e) => BK.auto.failed(why(e)));
+    if (BK.auto.on && !own && !m.bodyTemplateProps.shut() && b.isQuery() && ['image', 'page'].includes(item.kind) && !(m.tags && m.tags['bk/saved']) && !BK.isBlocked(m.nick)) autosave(item, m).catch((e) => BK.auto.failed(why(e)));
   });
 });

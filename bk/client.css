@@ -518,3 +518,5 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-doc-end .bk-enter { display: inline-block; margin: 0; padding: 12px 44px; border-radius: 24px; }
 .bk-doc-end + .bk-doc-note { text-align: center; }
 .bk-doc-note { font-size: 14px; color: #c0bda9; overflow-wrap: anywhere; }
+.bk-minors { margin-top: 14px; }
+.bk-shut .bk-link { margin-top: 6px; }

@@ -106,6 +106,7 @@ kiwi.plugin('better-kiwi-avatar', (kiwi) => {
     const n = network();
     if (box || !n) return;
     if (n.state !== 'connected') { BK.toast('Non sei in linea: riprova appena torna la connessione.'); return; }
+    if (BK.minors.refuse()) return;
     if (!BK.isKnown()) { BK.openAccount(); return; }
     box = new (Vue.extend(Box))();
     box.$mount();

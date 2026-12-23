@@ -148,6 +148,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
       toast('Non sei in linea: riprova appena torna la connessione.');
       return null;
     }
+    if (BK.minors.refuse(b)) return null;
     return b;
   }
 
@@ -299,6 +300,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   }
   BK.closePhotos = closeBox;
   function openBox() {
+    if (BK.minors.refuse(state.getActiveBuffer())) return;
     if (BK.closePop) BK.closePop();
     if (!box) {
       box = el('div');

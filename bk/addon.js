@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.15.3',
+    version: '0.16.0',
     storage,
     downloads,
     saveCard,
@@ -2738,6 +2738,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       blockTarget(n, nick, { kind: 'parola', reason: `ha scritto "${w}"` });
       return;
     }
+    if (BK.minors.stopped(n, nick)) return;
     if (files.length && isQuery(ev.buffer)) {
       handleFiles(n, nick, files, !!friend).catch((e) => console.error(TAG, e));
     }
@@ -3394,7 +3395,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
 
   let uploading = false;
   async function uploadFile(file) {
-    if (!file) return;
+    if (!file || BK.minors.refuse(kiwi.state.getActiveBuffer())) return;
     if (!/^image\//.test(file.type || '')) return say('Puoi caricare solo immagini.', true);
     if (file.size > 16 * 1024 * 1024) return say('Foto troppo grande: massimo 16 MB.', true);
     if (uploading) return;
@@ -3486,7 +3487,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   function canShareHere() {
     try {
       const b = kiwi.state.getActiveBuffer();
-      return b && (b.isQuery() || b.isChannel()) ? b : null;
+      return b && (b.isQuery() || b.isChannel()) && !BK.minors.refuse(b) ? b : null;
     } catch (e) {
       return null;
     }

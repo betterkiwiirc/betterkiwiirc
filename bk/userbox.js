@@ -68,6 +68,11 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     const given = (v) => (v && v !== '*' ? v : '');
     return m ? { a: given(m[1]), s: { M: '_male', F: '_female', O: '_other' }[m[2]] || '', l: given(m[4]) } : {};
   }
+  BK.ageOf = (n, nick) => {
+    const u = state.getUser(n.id, nick);
+    const w = store.seen[key(n, nick)];
+    return (u && ((u.asl && u.asl.a) || fromName(u.realname).a)) || (w && fromName(w.ev.real_name).a) || '';
+  };
   const GENDER = { _male: 'Uomo', _female: 'Donna', _other: 'Altro' };
   const lists = Vue.observable({ n: 0 });
   BK.storage.onChanged.addListener((c) => { if (c[KBLC.KEYS.STATE]) lists.n += 1; });
