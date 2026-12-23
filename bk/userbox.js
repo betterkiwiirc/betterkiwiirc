@@ -61,6 +61,13 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
 
   // ================================================================ scheda
   const PROPS = ['pluginProps', 'network', 'buffer', 'user', 'sidebarState'];
+  // Il plugin asl legge eta', genere e citta' solo dall'elenco del canale. Di chi scrive in privato senza
+  // canali in comune arriva solo il WHOIS: si leggono dal nome reale, nello stesso formato.
+  function fromName(name) {
+    const m = state.pluginASL.gecosTypes[0].regex.exec(name || '');
+    const given = (v) => (v && v !== '*' ? v : '');
+    return m ? { a: given(m[1]), s: { M: '_male', F: '_female', O: '_other' }[m[2]] || '', l: given(m[4]) } : {};
+  }
   const GENDER = { _male: 'Uomo', _female: 'Donna', _other: 'Altro' };
   const lists = Vue.observable({ n: 0 });
   BK.storage.onChanged.addListener((c) => { if (c[KBLC.KEYS.STATE]) lists.n += 1; });
@@ -69,9 +76,16 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     props: PROPS,
     template: `<div class="kiwi-userbox-basicinfo bk-user">
       <div class="bk-reg" :class="reg.kind" role="status"><i class="fa" :class="reg.icon" aria-hidden="true"></i><div><b>{{ reg.title }}</b><small v-if="reg.text">{{ reg.text }}</small></div></div>
+      <p v-if="ours" class="bk-ours"><img src="bk/icons/icon-48.png" alt="" width="28" height="28"><span><b>Usa Better KiwiIrc</b><small>{{ mine ? 'Gli altri lo vedono nella tua scheda.' : 'Foto e audio a tempo si aprono in chat, e potete giocare a tris.' }}</small></span></p>
       <dl v-if="!service" class="bk-facts"><template v-for="f in facts"><dt :key="f[0]">{{ f[0] }}</dt><dd :key="f[0] + 1" :class="{ none: !f[1] }">{{ f[1] || 'non indicato' }}</dd></template></dl></div>`,
     computed: {
       service() { return isService(this.user.nick); },
+      mine() { return this.user === this.network.currentUser(); },
+      // il client lo scrive nel nome reale (client.js), che arriva da solo con l'elenco del canale o col WHOIS
+      ours() {
+        const w = (store.seen[key(this.network, this.user.nick)] || {}).ev || {};
+        return !this.service && [this.user.realname, w.real_name].some((x) => /(^|\] )Better KiwiIrc$/.test(String(x || '').trim()));
+      },
       reg() {
         if (this.service) return { kind: 'si', icon: 'fa-cog', title: 'Servizio della rete', text: '' };
         const who = accountOf(this.network, this.user);
@@ -87,7 +101,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
         }
       },
       facts() {
-        const a = this.user.asl || {};
+        const a = this.user.asl || fromName(this.user.realname);
         const sex = GENDER[a.s] || (a.s === 'Non indicato' ? '' : a.s);
         return [['Età', a.a], ['Genere', sex], ['Città', a.l]];
       },

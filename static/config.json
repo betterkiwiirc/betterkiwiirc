@@ -23,17 +23,17 @@
     ],
     "plugins": [
         { "name": "asl", "url": "static/plugins/plugin-asl.js" },
-        { "name": "better-kiwi", "url": "bk/client.js?v=fb8808fa" },
-        { "name": "better-kiwi-chats", "url": "bk/chats.js?v=fb8808fa" },
-        { "name": "better-kiwi-scheda", "url": "bk/userbox.js?v=fb8808fa" },
-        { "name": "better-kiwi-tris", "url": "bk/tris.js?v=fb8808fa" },
-        { "name": "better-kiwi-simosnap", "url": "bk/simosnap.js?v=fb8808fa" },
-        { "name": "better-kiwi-tutela", "url": "bk/tutela.js?v=fb8808fa" },
-        { "name": "better-kiwi-media", "url": "bk/media.js?v=fb8808fa" },
-        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=fb8808fa" },
-        { "name": "better-kiwi-extra", "url": "bk/extra.js?v=fb8808fa" },
-        { "name": "better-kiwi-avatar", "url": "bk/avatar.js?v=fb8808fa" },
-        { "name": "better-columns", "url": "bk/columns.js?v=fb8808fa" }
+        { "name": "better-kiwi", "url": "bk/client.js?v=b0381ba4" },
+        { "name": "better-kiwi-chats", "url": "bk/chats.js?v=b0381ba4" },
+        { "name": "better-kiwi-scheda", "url": "bk/userbox.js?v=b0381ba4" },
+        { "name": "better-kiwi-tris", "url": "bk/tris.js?v=b0381ba4" },
+        { "name": "better-kiwi-simosnap", "url": "bk/simosnap.js?v=b0381ba4" },
+        { "name": "better-kiwi-tutela", "url": "bk/tutela.js?v=b0381ba4" },
+        { "name": "better-kiwi-media", "url": "bk/media.js?v=b0381ba4" },
+        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=b0381ba4" },
+        { "name": "better-kiwi-extra", "url": "bk/extra.js?v=b0381ba4" },
+        { "name": "better-kiwi-avatar", "url": "bk/avatar.js?v=b0381ba4" },
+        { "name": "better-columns", "url": "bk/columns.js?v=b0381ba4" }
     ],
     "startupOptions": {
         "server": "kiwi-sock-01.simosnap.com",
@@ -46,7 +46,7 @@
         "remember_buffers": false
     },
     "betterKiwi": {
-        "version": "fb8808fa",
+        "version": "b0381ba4",
         "servers": [
             { "id": "simosnap", "name": "SimosNap", "channel": "#chatitaly", "note": "Rete italiana. Funziona tutto: avatar, controllo dei nick, foto." },
             { "id": "swiftirc", "name": "SwiftIRC", "url": "wss://fiery.swiftirc.net:4443", "channel": "#swiftirc", "note": "Rete internazionale, si parla in inglese." },

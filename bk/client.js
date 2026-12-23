@@ -518,7 +518,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <li>Non fingerti un'altra persona, anche nel genere, e non mandare foto di altri senza permesso.</li>
       <li>Per entrare servono almeno {{ minAge }} anni, e alcuni canali sono riservati a chi ne ha 18. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li></ul>` },
     { id: 'anonima', name: 'Quanto è anonima', html: `
-      <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda.</p>
+      <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda. Chi guarda la tua scheda vede che usi Better KiwiIrc.</p>
       <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
       <p>Il server predefinito non ammette VPN, proxy o Tor non autorizzati.</p>` },
     { id: 'nick', name: 'Nick e rientro', html: `
@@ -725,7 +725,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       prepare() {
         const r = routes[0];
         const asl = this.age || this.sex || this.city
-          ? '[' + [this.age || '*', this.sex || 'U'].concat(this.city ? this.city.replace(/[[\]/]/g, ' ') : []).join('/') + ']' : BK.home ? 'SimosNap Webchat User' : 'Better KiwiIrc';
+          ? '[' + [this.age || '*', this.sex || 'U'].concat(this.city ? this.city.replace(/[[\]/]/g, ' ') : []).join('/') + '] Better KiwiIrc' : 'Better KiwiIrc'; // dopo la parentesi c'e' posto per un testo libero: ci riconosciamo da quello (userbox.js)
         if (!net) {
           net = state.addNetwork(BK.serverName, this.nick, { server: r.server, port: r.port, tls: r.tls, direct: r.direct, path: r.path || '' });
           net.ircClient.on('raw', (ev) => { if (ev && ev.from_server) lastLine = Date.now(); });

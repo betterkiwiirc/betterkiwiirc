@@ -327,6 +327,9 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-reg.si { background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
 .bk-reg.no { background: #f1f1ef; border-color: #8a8a84; color: #2c2c29; }
 .bk-reg.altro { background: #ffe2a8; border-color: #b87800; color: #3a2700; }
+.bk-ours { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 0 12px; line-height: 1.35; }
+.bk-ours b, .bk-ours small { display: block; }
+.bk-ours small { font-size: 13px; }
 .bk-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; line-height: 1.35; }
 .bk-facts dt { font-weight: 700; }
 .bk-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
