@@ -150,7 +150,7 @@
     const p = document.createElement('p');
     p.textContent = blob ? '' : touch()
       ? 'Per salvarla tieni premuto sulla foto e scegli "Scarica immagine" o "Salva in Foto".'
-      : 'Per salvarla premi il tasto destro sulla foto e scegli "Salva immagine con nome…".';
+      : 'Ultimo passo: tasto destro sulla foto, poi "Salva immagine con nome…". Le foto caricate su SimosNap non si possono salvare da sole da questo sito.';
     const img = document.createElement('img');
     img.src = url;
     img.alt = name;
@@ -174,6 +174,30 @@
     v.append(p, img, row);
     document.body.appendChild(v);
     x.focus();
+  }
+
+  // Una pagina non puo' leggere (ne' quindi salvare) una foto di media.simosnap.com; l'addon per Firefox si'.
+  // Se l'addon c'e' e conosce questo sito, mette data-bk-addon="1" su <html> e salva lui.
+  let asked = 0;
+  function addonSave(url, name) {
+    if (document.documentElement.dataset.bkAddon !== '1') return Promise.resolve(false);
+    return new Promise((done) => {
+      const id = 'bk' + Date.now() + '-' + ++asked;
+      const end = (ok) => { clearTimeout(timer); window.removeEventListener('message', heard); done(ok); };
+      const heard = (ev) => {
+        const d = ev.data;
+        if (ev.source === window && ev.origin === location.origin && d && d.__bk === 'addon' && d.id === id) end(d.ok === true);
+      };
+      const timer = setTimeout(() => end(false), 15000);
+      window.addEventListener('message', heard);
+      window.postMessage({ __bk: 'page', type: 'save', id, url, name }, location.origin);
+    });
+  }
+  // Tieni su una foto che la pagina non puo' leggere: la salva l'addon, altrimenti si vede come farlo a mano
+  async function saveForeign(url, name) {
+    if (await addonSave(url, name)) return true;
+    viewer(url, name);
+    return false;
   }
 
   async function saveBlob(blob, name) {
@@ -217,8 +241,7 @@
       }
       // SimosNap lascia vedere i file ma non leggerli da un altro sito: il salvataggio lo fa il browser
       if (/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(name)) {
-        viewer(o.url, name);
-        saveCard(name, () => { viewer(o.url, name); return false; }, 'Apri');
+        if (await saveForeign(o.url, name)) return 'file';
       } else saveCard(name, () => { clickLink(o.url, name, true); return true; }, 'Apri');
       return 'a mano';
     },
@@ -250,12 +273,13 @@
   };
 
   const BK = {
-    version: '0.6.0',
+    version: '0.6.1',
     storage,
     downloads,
     saveCard,
     saveBlob,
     viewer,
+    saveForeign,
     touch,
     background: (m) => toBackground.send(m, pageSender),
     keepsData: () => keepSecrets,
@@ -2701,7 +2725,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   async function download(f, nick) {
     const res = await bg({ type: 'download', url: f.url }, 30000);
     if (res && res.ok) {
-      say(res.id === 'a mano' ? `${res.name}: SimosNap non la lascia salvare da sola, segui le istruzioni sulla foto.` : res.id === 'scheda' ? `${res.name}${nick ? ' da ' + nick : ''}: tocca Salva nel riquadro per tenerlo.` : `Salvato nei download: ${res.name}${nick ? ' (da ' + nick + ')' : ''}`);
+      say(res.id === 'a mano' ? `${res.name}: per salvarla segui le istruzioni sulla foto.` : res.id === 'scheda' ? `${res.name}${nick ? ' da ' + nick : ''}: tocca Salva nel riquadro per tenerlo.` : `Salvato nei download: ${res.name}${nick ? ' (da ' + nick + ')' : ''}`);
       logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: /^(scheda|a mano)$/.test(res.id) ? 'da salvare' : 'salvato' });
       return true;
     }

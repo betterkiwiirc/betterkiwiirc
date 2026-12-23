@@ -419,7 +419,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         this.error = '';
         try {
           if (this.item.read) await BK.saveBlob((await load(this.item.src)).blob, this.file());
-          else if (this.item.kind === 'image') BK.viewer(this.item.src, this.file()); // SimosNap la mostra ma non la fa leggere: come ingrandirla
+          else if (this.item.kind === 'image') { if (await BK.saveForeign(this.item.src, this.file())) BK.toast('Foto salvata.'); } // SimosNap la mostra ma non la fa leggere
           else window.open(this.item.src || this.item.url, '_blank', 'noopener');
         } catch (e) {
           this.error = why(e);
