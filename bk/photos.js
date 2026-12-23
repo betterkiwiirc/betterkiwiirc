@@ -93,7 +93,19 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   }
   const hasKey = () => !!((BK.read(SECRET) || {}).imgbbKey || '').trim();
 
+  // Un solo avviso per tutto il client: in basso al centro, sopra il campo di scrittura.
+  // stay: resta finche' non lo si tocca fuori; 'carico' in piu' non torna se lo si e' chiuso.
   let toastTimer = null;
+  let waved = false; // caricamento in corso, avviso chiuso apposta
+  function place(t) {
+    t.style.bottom = '';
+    const r = t.getBoundingClientRect();
+    // se c'e' un riquadro aperto (faccine, foto, tris, Tieni/Scarta) l'avviso gli sta sopra, non davanti
+    const tops = Array.from(document.querySelectorAll('.bk-pop, #bk-foto, #bk-tris, .bk-save'), (e) => e.getBoundingClientRect())
+      .filter((b) => b.height && b.left < r.right && b.right > r.left && b.bottom > r.top).map((b) => b.top);
+    const up = Math.min(...tops) - 8;
+    if (tops.length && up - r.height > 8) t.style.bottom = window.innerHeight - up + 'px';
+  }
   function toast(text, stay, act) {
     let t = document.getElementById('bk-toast');
     if (!t) {
@@ -102,10 +114,15 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
       t.setAttribute('role', 'status');
       document.body.appendChild(t);
       // si chiude toccando in qualunque altro punto; il tocco fa comunque il suo effetto
-      document.addEventListener('pointerdown', (e) => { if (!t.contains(e.target)) t.hidden = true; }, true);
+      const shut = () => { waved = !t.hidden && t.dataset.kind === 'carico'; t.hidden = true; };
+      document.addEventListener('pointerdown', (e) => { if (!t.hidden && !t.contains(e.target)) shut(); }, true);
+      // il pannello e' una cornice: i tocchi li' dentro qui non arrivano
+      window.addEventListener('blur', () => setTimeout(() => { if (!t.hidden && document.activeElement && document.activeElement.tagName === 'IFRAME') shut(); }, 0));
     }
+    if (stay !== 'carico') waved = false;
+    else if (waved) return;
+    t.dataset.kind = stay || '';
     t.textContent = text;
-    t.className = act ? 'bk-low' : ''; // con un pulsante sta in basso, per non coprire le chat aperte
     if (act) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -114,6 +131,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
       t.appendChild(b);
     }
     t.hidden = !text;
+    if (text) place(t);
     clearTimeout(toastTimer);
     if (!stay) toastTimer = setTimeout(() => { t.hidden = true; }, act ? 3500 : 5000);
   }
@@ -174,7 +192,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
 
   // ImgBB serve solo di riserva, a chi ha gia' salvato la chiave
   async function online(blob, name, life) {
-    const onProgress = (n) => toast('Carico la foto\u2026 ' + n + '%', true);
+    const onProgress = (n) => toast('Carico la foto\u2026 ' + n + '%', 'carico');
     const { uploadHours } = KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS));
     if (life !== 'h') return BK.host.once(blob, { kind: 'image', life, onProgress });
     // se i link passano mando quello diretto, che il Kiwi di SimosNap sa aprire; altrimenti quello corto
@@ -193,7 +211,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   }
 
   async function upload(b, blob, name, old) {
-    toast('Carico la foto\u2026', true);
+    waved = false;
+    toast('Carico la foto\u2026', 'carico');
     try {
       const life = BK.life('photo', b);
       if (life === 'h' && BK.simos.on()) return await uploadSimos(b, blob, name, old);

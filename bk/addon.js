@@ -141,7 +141,7 @@
     ok.textContent = verb || 'Salva';
     const no = document.createElement('button');
     no.type = 'button';
-    no.className = 'bk-x';
+    no.className = drop ? 'bk-x bk-word' : 'bk-x';
     no.textContent = drop || '\u00d7';
     no.setAttribute('aria-label', 'Chiudi senza salvare');
     ok.onclick = async () => { if ((await onSave()) !== false) card.remove(); };
@@ -288,7 +288,7 @@
   };
 
   const BK = {
-    version: '0.8.1',
+    version: '0.8.2',
     storage,
     downloads,
     saveCard,
