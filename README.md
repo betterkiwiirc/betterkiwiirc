@@ -7,7 +7,7 @@ Dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.15.1
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.15.2
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -72,13 +72,13 @@ Si può aggiungere alla schermata Home: apri il menu del browser e scegli **Aggi
 ## Come si entra
 
 1. Apri **[Better KiwiIrc](https://betterkiwiirc.github.io/betterkiwiirc/)**.
-2. Scegli un nick e tocca **Entra in chat**.
+2. Scegli un nick, conferma di aver letto [regole, consigli e netiquette](https://betterkiwiirc.github.io/betterkiwiirc/netiquette/) e tocca **Entra in chat**.
 
 Età, genere e città sono facoltativi. La password serve solo se il nick è registrato.
 
 ## Come funziona
 
-Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. Noi facciamo la finestra della chat: canali e moderatori sono del server a cui ti colleghi, di partenza la rete italiana SimosNap. Non gestiamo server, canali o utenti: diamo gli strumenti per salvare la chat, bloccare e segnalare. Nella pagina [Netiquette e regole](https://betterkiwiirc.github.io/betterkiwiirc/netiquette/) trovi come stare bene insieme, che cosa è vietato e come difendersi dai reati più comuni.
+Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. Noi facciamo la finestra della chat: canali e moderatori sono del server a cui ti colleghi, di partenza la rete italiana SimosNap. Non gestiamo server, canali o utenti: diamo gli strumenti per salvare la chat, bloccare e segnalare. Nella pagina [Regole, consigli e netiquette](https://betterkiwiirc.github.io/betterkiwiirc/netiquette/) trovi come stare bene insieme, che cosa è vietato e come difendersi dai reati più comuni.
 
 ## Riservatezza, in chiaro
 

@@ -9,6 +9,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   const conf = state.settings.betterKiwi || {};
   const HIST = 'history_v1';
   const LOGIN = 'login_v1';
+  const RULES = 1; // da aumentare se le regole cambiano in modo importante: la conferma si chiede di nuovo
   const HIST_DAYS = 14;
   const HIST_CHATS = 40;
   const HIST_MSGS = 200;
@@ -549,13 +550,13 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   }
   const SERVERS = (conf.servers || [{ id: 'simosnap', name: 'SimosNap', channel: '#chatitaly', note: '' }]);
   const INFO = [
-    { id: 'insieme', name: 'Netiquette', html: `<ul>
+    { id: 'insieme', name: 'Regole', html: `<ul>
       <li>Saluta, usa parole gentili, non scrivere tutto in maiuscolo.</li>
       <li>In privato accetta un "no": chi insiste si blocca con un tocco.</li>
       <li>Niente insulti, spam o pubblicità. I moderatori possono allontanare chi disturba.</li>
       <li>Non fingerti un'altra persona, anche nel genere, e non mandare foto di altri senza permesso.</li>
       <li>Per entrare servono almeno {{ minAge }} anni, e alcuni canali sono riservati a chi ne ha 18. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li></ul>
-      <p><a href="netiquette/" target="_blank" rel="noopener">Leggi tutta la netiquette</a></p>` },
+      <p><a href="netiquette/" target="_blank" rel="noopener">Regole, consigli e netiquette</a></p>` },
     { id: 'anonima', name: 'Anonimato', html: `
       <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda. Chi guarda la tua scheda vede che usi Better KiwiIrc.</p>
       <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
@@ -664,8 +665,9 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
             <small>Conserva questi dati, la password e le chat private degli ultimi 14 giorni. Lascialo spento sui dispositivi condivisi.</small></span></label>
           <label class="bk-check bk-writes"><input :checked="typing.on" type="checkbox" @change="setTyping($event.target.checked)"><span>Mostra "sta scrivendo…"
             <small>Vedi quando gli altri scrivono, e loro vedono quando scrivi tu. Se è spento, nessuna delle due cose.</small></span></label>
+          <label class="bk-check bk-rules"><input v-model="rules" type="checkbox" name="rules"><span>Ho letto e accetto <a href="netiquette/" target="_blank" rel="noopener noreferrer">regole, consigli e netiquette</a>
+            <small>Senza questa conferma non si entra in chat.</small></span></label>
           <button class="bk-go" :disabled="working || !ready">{{ working ? 'Mi collego…' : 'Entra in chat' }}</button>
-          <p class="bk-pact">Entrando accetti di trattare gli altri con rispetto, secondo la <a href="netiquette/" target="_blank" rel="noopener noreferrer">netiquette</a>.</p>
         </form>
         <div class="bk-voice">${VOICE}</div>
         </main>
@@ -681,6 +683,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       return {
         nick: s.nick || '', password: secret(), age: s.age || '', sex: s.sex || '', city: s.city || '',
         channels: decodeURIComponent(location.hash || '') || (s.channels === undefined ? this.usual(BK.server ? BK.server.id : 'simosnap') : s.channels),
+        rules: !!session || login.rules === RULES, // chi rientra ha gia' confermato; "Ricordami" conserva la conferma
         keep: remember, typing: BK.typing, working: false, auto: !!session, first: !!(session && session.enter), error: '', trace: '', busyNick: '',
         message: ss.get('message') || '', info: 'insieme',
         servers: SERVERS, server: BK.server ? (listed ? BK.server.id : '*') : 'simosnap', custom: listed ? '' : BK.server.url, reach: '',
@@ -690,7 +693,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     computed: {
       nickOk() { return /^[a-z_\\[\]{}^`|][a-z0-9_\-\\[\]{}^`|]*$/i.test(this.nick); },
       ageOk() { return this.age === '' || (Number.isInteger(this.age) && this.age >= this.minAge && this.age <= 99); },
-      ready() { return this.nickOk && this.ageOk && !!this.place; },
+      ready() { return this.nickOk && this.ageOk && !!this.place && this.rules; },
       row() { return SERVERS.find((x) => x.id === this.server); },
       address() { return this.server === '*' ? this.custom : this.row.url || state.settings.startupOptions.server; },
       // server scelto, o null se l'indirizzo scritto a mano non va
@@ -796,7 +799,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         st.myNick = this.password ? this.nick : ''; // il recupero serve solo ai nick registrati
         BK.storage.local.set({ [K.STATE]: st });
         const data = { nick: this.nick, age: this.age, sex: this.sex, city: this.city, channels: this.channels };
-        login = remember ? Object.assign({ remember: true, route: login.route }, data) : { route: login.route };
+        login = remember ? Object.assign({ remember: true, route: login.route, rules: RULES }, data) : { route: login.route };
         BK.write(LOGIN, login);
         // la sessione della scheda basta a rientrare dopo un ricaricamento
         const had = session && low(session.nick) === low(this.nick) ? { had: session.had, enter: session.enter } : {};
