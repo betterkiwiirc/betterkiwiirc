@@ -4,7 +4,7 @@ labels: [enhancement]
 body:
   - type: markdown
     attributes:
-      value: "**Questa pagina è pubblica.** Non scrivere dati tuoi o di altre persone."
+      value: "**Questa pagina è pubblica.** Se preferisci scrivere in privato, manda una mail a betterkiwiirc@protonmail.com. Non scrivere dati tuoi o di altre persone."
   - type: textarea
     id: idea
     attributes:

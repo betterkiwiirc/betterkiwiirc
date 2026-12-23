@@ -1,15 +1,13 @@
 <div align="center">
 
-<img src="bk/icons/icon-192.png" width="120" alt="Icona di Better KiwiIrc: una fetta di kiwi dorato">
-
-# Better KiwiIrc
+<h1><img src="immagini/logo.png" width="560" alt="Better KiwiIrc"></h1>
 
 **Una chat anonima e gratuita per conoscere gente nuova.**<br>
 Dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.13.3
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.14.0
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -17,7 +15,7 @@ Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.13.3
 
 ## Perché esiste
 
-Chi entra in una chat senza registrarsi ha diritto a un servizio completo. **L'anonimato, nel rispetto degli altri e della netiquette, è l'obiettivo del progetto**: chat, foto, audio, file e videochiamate funzionano anche senza un nick registrato e senza dare un'email.
+Chi entra in una chat senza registrarsi ha diritto a un servizio completo. **L'anonimato, nel rispetto degli altri e della [netiquette](https://betterkiwiirc.github.io/betterkiwiirc/netiquette/), è l'obiettivo del progetto**: chat, foto, audio, file e videochiamate funzionano anche senza un nick registrato e senza dare un'email.
 
 Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello che manda, e chi riceve ha gli strumenti per tutelarsi.
 
@@ -53,6 +51,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 ## Al computer
 
 <div align="center">
+<img src="immagini/computer-ingresso.png" width="820" alt="La pagina di ingresso al computer, con il nome Better KiwiIrc in grande">
 <img src="immagini/computer-canale.png" width="410" alt="Un canale al computer col tema scuro">
 <img src="immagini/computer-chiaro.png" width="410" alt="Una chat privata al computer col tema chiaro">
 </div>
@@ -79,7 +78,7 @@ Età, genere e città sono facoltativi. La password serve solo se il nick è reg
 
 ## Come funziona
 
-Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. Noi facciamo la finestra della chat: canali e moderatori sono del server a cui ti colleghi, di partenza la rete italiana [SimosNap](https://www.simosnap.org/).
+Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. Noi facciamo la finestra della chat: canali e moderatori sono del server a cui ti colleghi, di partenza la rete italiana SimosNap. I nostri consigli per stare bene insieme sono nella [netiquette](https://betterkiwiirc.github.io/betterkiwiirc/netiquette/); ogni canale può avere anche regole proprie.
 
 ## Riservatezza, in chiaro
 
@@ -95,6 +94,7 @@ Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. Noi facciamo 
 - I messaggi passano dal server che scegli, di partenza SimosNap, come con qualunque altro client.
 - Il server predefinito non ammette VPN, proxy o Tor non autorizzati.
 - SimosNap, GitHub, GoatCounter e i siti che ospitano foto, file e videochiamate possono vedere il tuo indirizzo IP.
+- Le foto mandate come pagina ImgBB (`ibb.co/…`) si aprono solo quando tocchi **Mostra la foto**: il link passa da [cors.dev](https://cors.dev/) o, se non risponde, da Microlink.
 - Con la durata di 2 ore e per i file generici il contenuto può non essere cifrato: chi ha il link può aprirlo.
 - **Chi riceve può sempre conservare una foto o un audio**, anche per tutelarsi o fare una segnalazione. Non mandare ciò che non vuoi venga conservato.
 
@@ -104,11 +104,10 @@ Se ricevi materiale che mostra abusi su minori, sesso con animali o altri conten
 
 ## Problemi e suggerimenti
 
-- [Segnala un problema](https://github.com/betterkiwiirc/betterkiwiirc/issues/new?template=problema.yml)
-- [Proponi un'idea](https://github.com/betterkiwiirc/betterkiwiirc/issues/new?template=idea.yml)
-- Scrivi a [betterkiwiirc@protonmail.com](mailto:betterkiwiirc@protonmail.com), se non hai un account GitHub o preferisci non farlo in pubblico.
+- Scrivi a [betterkiwiirc@protonmail.com](mailto:betterkiwiirc@protonmail.com): è privato e non serve un account.
+- Su GitHub, in pubblico e con un account gratuito: [segnala un problema](https://github.com/betterkiwiirc/betterkiwiirc/issues/new?template=problema.yml) oppure [proponi un'idea](https://github.com/betterkiwiirc/betterkiwiirc/issues/new?template=idea.yml)
 
-Gli stessi collegamenti sono nella pagina di ingresso e in fondo al pannello Better KiwiIrc. Le prime due pagine richiedono un account GitHub gratuito e sono pubbliche. In ogni caso non mandare password, chat private o dati di altre persone.
+Gli stessi collegamenti sono nella pagina di ingresso e in fondo al pannello Better KiwiIrc. Non mandare password, chat private o dati di altre persone.
 
 ## Crediti
 

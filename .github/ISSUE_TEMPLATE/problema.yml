@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: "**Questa pagina è pubblica.** Non scrivere password, indirizzi IP, chat private o nick di altre persone. Per segnalare un utente usa **Segnala** dentro la chat."
+      value: "**Questa pagina è pubblica.** Se preferisci scrivere in privato, manda una mail a betterkiwiirc@protonmail.com. Non scrivere password, indirizzi IP, chat private o nick di altre persone. Per segnalare un utente usa **Segnala** dentro la chat."
   - type: textarea
     id: cosa
     attributes:

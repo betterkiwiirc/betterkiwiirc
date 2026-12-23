@@ -554,7 +554,8 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <li>In privato accetta un "no": chi insiste si blocca con un tocco.</li>
       <li>Niente insulti, spam o pubblicità. I moderatori possono allontanare chi disturba.</li>
       <li>Non fingerti un'altra persona, anche nel genere, e non mandare foto di altri senza permesso.</li>
-      <li>Per entrare servono almeno {{ minAge }} anni, e alcuni canali sono riservati a chi ne ha 18. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li></ul>` },
+      <li>Per entrare servono almeno {{ minAge }} anni, e alcuni canali sono riservati a chi ne ha 18. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li></ul>
+      <p><a href="netiquette/" target="_blank" rel="noopener">Leggi tutta la netiquette</a></p>` },
     { id: 'anonima', name: 'Quanto è anonima', html: `
       <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda. Chi guarda la tua scheda vede che usi Better KiwiIrc.</p>
       <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
@@ -570,7 +571,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <p>Su un dispositivo non tuo scegli "Esci e cancella tutto da qui".</p>` },
     { id: 'chi', name: 'Chi siamo', html: `
       <p>Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. IRC è un sistema di chat aperto: noi facciamo la finestra, i canali e i moderatori sono del server a cui ti colleghi.</p>
-      <p>Il server predefinito è <a href="https://www.simosnap.org/" target="_blank" rel="noopener noreferrer">SimosNap</a>, rete IRC italiana. È un progetto indipendente: non siamo affiliati né approvati da SimosNap, dalle altre reti in elenco o dagli autori di KiwiIRC.</p>
+      <p>Il server predefinito è SimosNap, rete IRC italiana. È un progetto indipendente: non siamo affiliati né approvati da SimosNap, dalle altre reti in elenco o dagli autori di KiwiIRC.</p>
       <p><a href="CREDITI.txt" target="_blank">Crediti e licenze</a> · <a href="https://github.com/betterkiwiirc/betterkiwiirc" target="_blank" rel="noopener noreferrer">Pagina del progetto</a></p>` },
   ];
   // segnalazioni e idee: moduli pubblici su GitHub, con versione e browser gia' scritti (chi segnala li vede e li puo' togliere)
@@ -583,8 +584,24 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     const q = kind === 'problema' ? { template: 'problema.yml', versione: BK.version, dispositivo: browser + ' su ' + system } : { template: 'idea.yml' };
     return PROJECT + '/issues/new?' + new URLSearchParams(q);
   }
-  const VOICE = `<a href="${voiceUrl('problema').replace(/&/g, '&amp;')}" target="_blank" rel="noopener noreferrer">Segnala un problema</a> · <a href="${voiceUrl('idea')}" target="_blank" rel="noopener noreferrer">Proponi un'idea</a>${conf.mail ? ` · <a href="mailto:${conf.mail}">Scrivici una mail</a>` : ''}
-    <small>I primi due si aprono su GitHub: sono pubblici e serve un account.${conf.mail ? ` La mail no: ${conf.mail}` : ''}</small>`;
+  // ognuna apre una scelta: mail privata oppure GitHub, pubblico
+  function voiceBox(kind, name, subject) {
+    const git = voiceUrl(kind).replace(/&/g, '&amp;');
+    const text = kind === 'problema' ? `\n\n\nVersione ${BK.version}` : '';
+    const mail = conf.mail && `mailto:${conf.mail}?subject=${encodeURIComponent(subject)}${text ? '&amp;body=' + encodeURIComponent(text) : ''}`;
+    return `<details class="bk-tell"><summary>${name}</summary><div>
+      ${mail ? `<p><a href="${mail}">Scrivi una mail</a> La leggiamo solo noi e non serve un account GitHub.
+        <span class="bk-addr"><code>${conf.mail}</code> <button type="button" data-bk-copy="${conf.mail}">Copia indirizzo</button></span></p>` : ''}
+      <p><a href="${git}" target="_blank" rel="noopener noreferrer">Scrivi su GitHub</a> La pagina è pubblica e serve un account.</p>
+      <p>Non mandare password, chat private o dati di altre persone.</p></div></details>`;
+  }
+  const VOICE = voiceBox('problema', 'Segnala un problema', 'Problema con Better KiwiIrc') + voiceBox('idea', 'Proponi un\'idea', 'Un\'idea per Better KiwiIrc');
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest && e.target.closest('[data-bk-copy]');
+    if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.bkCopy); b.textContent = 'Copiato'; } catch (err) { b.textContent = 'Copia non riuscita'; }
+    setTimeout(() => { b.textContent = 'Copia indirizzo'; }, 2500);
+  });
 
   // conteggio delle visite (GoatCounter): solo "pagina aperta" e "entrata in chat", con la rete se e' in elenco.
   // Nessun codice di altri nella pagina: si chiede solo un'immagine. Mai nick, canali, messaggi o indirizzi scritti a mano.
@@ -606,8 +623,8 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         <main v-if="!auto" class="bk-home">
         <div class="bk-side">
         <section class="bk-hero">
-          <p class="bk-brand"><img src="bk/icons/icon-192.png" alt="" width="44" height="44"> Better KiwiIrc</p>
-          <h1>Conosci gente nuova, senza registrarti</h1>
+          <h1 class="bk-logo"><img class="bk-logo-icon" src="bk/icons/icon-192.png" alt="" width="116" height="116"><img class="bk-logo-name" src="bk/icons/nome.svg" alt="Better KiwiIrc" width="311" height="134"></h1>
+          <p class="bk-claim">Conosci gente nuova, senza registrarti</p>
           <p class="bk-lead">Una chat anonima e gratuita: scegli un nome, entra e saluta. C'è chi ha voglia di parlare, in compagnia o a tu per tu.</p>
         </section>
         <ul class="bk-perks">
@@ -624,7 +641,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
             ${INFO.map((x) => `<div role="tabpanel" id="bk-p-${x.id}" aria-labelledby="bk-t-${x.id}" :class="{ on: info === '${x.id}' }">${x.html}</div>`).join('')}
           </div>
         </section>
-        <p class="bk-voice">${VOICE}</p>
+        <div class="bk-voice">${VOICE}</div>
         </div>
         <form class="bk-card" @submit.prevent="go(false)">
           <p v-if="message" class="bk-info">{{ message }}</p>
@@ -656,7 +673,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           <label class="bk-check bk-writes"><input :checked="typing.on" type="checkbox" @change="setTyping($event.target.checked)"><span>Mostra "sta scrivendo…"
             <small>Vedi quando gli altri scrivono, e loro vedono quando scrivi tu. Se è spento, nessuna delle due cose.</small></span></label>
           <button class="bk-go" :disabled="working || !ready">{{ working ? 'Mi collego…' : 'Entra in chat' }}</button>
-          <p class="bk-pact">Entrando accetti di trattare gli altri con rispetto, secondo la <a href="https://www.simosnap.org/index.php/info/netiquette" target="_blank" rel="noopener noreferrer">netiquette</a>.</p>
+          <p class="bk-pact">Entrando accetti di trattare gli altri con rispetto, secondo la <a href="netiquette/" target="_blank" rel="noopener noreferrer">netiquette</a>.</p>
         </form>
         </main>
         <div v-else class="bk-card bk-auto" role="status">
@@ -860,7 +877,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       const frame = document.createElement('iframe');
       frame.title = 'Pannello Better KiwiIrc';
       frame.src = 'bk/panel/index.html';
-      const voice = document.createElement('p');
+      const voice = document.createElement('div');
       voice.className = 'bk-voice';
       voice.innerHTML = VOICE;
       panel.append(bar, frame, voice);

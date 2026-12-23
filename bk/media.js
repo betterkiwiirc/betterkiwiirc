@@ -219,10 +219,16 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     let src = null;
     try { src = sessionStorage.getItem(key); } catch (e) { /* niente memoria */ }
     if (!src) {
-      const j = await fetch('https://api.microlink.io/?filter=image&url=' + encodeURIComponent(page), { credentials: 'omit', referrerPolicy: 'no-referrer' })
+      const ok = (u) => (/^https:\/\/i\.ibb\.co\/[^\s"'<>]+$/.test(u || '') ? u : '');
+      // ImgBB dice qual e' la foto (oembed.json), ma non alle pagine di altri siti: cors.dev fa da tramite.
+      const o = await fetch('https://proxy.cors.dev/' + page.replace(/\/+$/, '') + '/oembed.json', { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) })
         .then((r) => (r.ok ? r.json() : null)).catch(() => null);
-      src = (j && j.data && j.data.image && j.data.image.url) || '';
-      if (!/^https:\/\/i\.ibb\.co\/[^\s"'<>]+$/.test(src)) {
+      src = ok(o && o.url);
+      // di riserva Microlink, che gratis risponde 5 volte al giorno
+      const j = src ? null : await fetch('https://api.microlink.io/?filter=image&url=' + encodeURIComponent(page), { credentials: 'omit', referrerPolicy: 'no-referrer' })
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      src = src || ok(j && j.data && j.data.image && j.data.image.url);
+      if (!src) {
         const small = smallOf(page);
         if (small) return small;
         throw new Error('foto non trovata: aprila su ImgBB');

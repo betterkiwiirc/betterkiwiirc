@@ -12,12 +12,12 @@
 <meta property="og:image" content="https://betterkiwiirc.github.io/betterkiwiirc/bk/icons/icon-192.png">
 <title>Better KiwiIrc - file a tempo</title>
 <link rel="icon" type="image/png" href="bk/icons/icon-48.png">
-<link rel="stylesheet" href="bk/client.css?v=ae717733">
-<script src="bk/once.js?v=ae717733"></script>
+<link rel="stylesheet" href="bk/client.css?v=74048771">
+<script src="bk/once.js?v=74048771"></script>
 </head>
 <body>
 <div class="bk-start"><main class="bk-card" id="card">
-  <header><img src="bk/icons/icon-192.png" alt="" width="72" height="72"><div><h1 id="title">File a tempo</h1><p>Mandato dalla chat SimosNap</p></div></header>
+  <header><img src="bk/icons/icon-192.png" alt="" width="72" height="72"><div><h1 id="title">File a tempo</h1><p>Mandato dalla chat</p></div></header>
   <div id="body"><p>Per aprirlo serve JavaScript.</p></div>
   <section id="invite" class="bk-invite">
     <h2>Ti piacciono le foto che si cancellano da sole?</h2>
@@ -57,7 +57,7 @@
     const go = add('button', 'bk-go', 'Salva la segnalazione');
     go.onclick = () => {
       const t = new Date();
-      const rows = ['SEGNALAZIONE DI CONTENUTO ILLEGALE - chat IRC SimosNap', '', 'Il file segnalato NON è allegato.', '',
+      const rows = ['SEGNALAZIONE DI CONTENUTO ILLEGALE - chat IRC', '', 'Il file segnalato NON è allegato.', '',
         'Inviato da: ' + (nick.value.trim() || 'non indicato'), 'Segnalazione preparata: ' + t.toLocaleString('it-IT') + ' (UTC ' + t.toISOString().slice(0, 19).replace('T', ' ') + ')',
         'Link: ' + it.url, 'Indirizzo del file cifrato: ' + (hash ? BKOnce.fileUrl(hash) : 'non risulta più sul sito'), 'Impronta SHA-256 del file cifrato: ' + (hash || 'non disponibile'),
         'Attenzione: aprire il link dal browser cancella il file dal sito dopo la visione.',

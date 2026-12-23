@@ -268,8 +268,11 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-ava ~ .bk-second { width: 100%; margin-top: 10px; }
 .bk-home { margin: auto; width: 100%; max-width: 1040px; display: grid; gap: 20px; }
 .bk-home .bk-card { margin: 0; max-width: none; }
-.bk-hero h1 { padding: 0; margin: 12px 0 10px; font-size: clamp(27px, 7.4vw, 42px); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
-.bk-brand { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; color: #f2c55c; }
+/* il nome e' un disegno (src/nome.svg), cosi' e' uguale su ogni dispositivo */
+.bk-logo { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; line-height: 0; }
+.bk-logo-icon { flex: none; width: 27%; max-width: 128px; height: auto; }
+.bk-logo-name { flex: 0 1 auto; min-width: 0; width: 100%; max-width: 380px; height: auto; }
+.bk-claim { margin: 16px 0 8px; font-size: 22px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
 .bk-lead { margin: 0; font-size: 17px; color: #dcd9c8; text-wrap: pretty; }
 .bk-perks { display: grid; gap: 12px; margin: 20px 0; padding: 0; list-style: none; font-size: 15px; color: #dcd9c8; }
 .bk-perks li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; }
@@ -464,9 +467,28 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 
 /* segnalazioni e idee: sotto le informazioni all'ingresso e in fondo al pannello */
 .bk-voice { margin: 0; font: 14px/1.5 system-ui, sans-serif; color: #c0bda9; }
-.bk-voice a { display: inline-block; padding: 4px 0; }
-.bk-voice small { display: block; font-size: 12.5px; }
 .bk-more-info + .bk-voice { margin-top: 18px; }
 #bk-panel .bk-voice { padding: 6px 14px 8px; border-top: 1px solid #3a3c42; color: #b9bbc1; }
 #bk-panel .bk-voice a { color: #f2c55c; }
-@media (max-width: 799px) { .bk-more-info + .bk-voice { order: 3; margin-top: 0; } .bk-voice a { padding: 10px 0; } }
+@media (max-width: 799px) { .bk-more-info + .bk-voice { order: 3; margin-top: 0; } }
+
+.bk-tell { border: 1px solid #5a5f45; border-radius: 8px; }
+.bk-tell + .bk-tell { margin-top: 8px; }
+.bk-tell summary { padding: 10px 12px; font-weight: 600; color: #f1efe6; cursor: pointer; }
+.bk-tell > div { padding: 0 12px 10px; font-size: 13.5px; }
+.bk-tell p { margin: 0 0 8px; }
+.bk-tell p > a { display: block; font-size: 15px; font-weight: 600; }
+.bk-addr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
+.bk-addr code { font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.bk-addr button { min-height: 36px; padding: 0 12px; border: 1px solid #7a7f62; border-radius: 8px; background: none; color: inherit; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+/* pagina della netiquette */
+.bk-doc { margin: 0 auto; width: 100%; max-width: 680px; }
+.bk-doc .bk-logo { max-width: 420px; }
+.bk-doc h1 { margin: 26px 0 10px; padding: 0; font-size: 32px; line-height: 1.15; }
+.bk-doc h2 { margin: 30px 0 10px; padding: 0; font-size: 21px; color: #f2c55c; }
+.bk-doc ul { margin: 0; padding-left: 20px; line-height: 1.5; color: #dcd9c8; }
+.bk-doc li { margin-bottom: 9px; }
+.bk-doc li b { color: #f1efe6; }
+.bk-doc a:not(.bk-enter) { color: #f2c55c; }
+.bk-doc-end { max-width: 320px; margin: 30px 0 18px; }
+.bk-doc-note { font-size: 14px; color: #c0bda9; overflow-wrap: anywhere; }
