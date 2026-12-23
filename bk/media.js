@@ -220,8 +220,9 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     try { src = sessionStorage.getItem(key); } catch (e) { /* niente memoria */ }
     if (!src) {
       const ok = (u) => (/^https:\/\/i\.ibb\.co\/[^\s"'<>]+$/.test(u || '') ? u : '');
-      // ImgBB dice qual e' la foto (oembed.json), ma non alle pagine di altri siti: cors.dev fa da tramite.
-      const o = await fetch('https://proxy.cors.dev/' + page.replace(/\/+$/, '') + '/oembed.json', { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) })
+      // ImgBB dice qual e' la foto (oembed.json), ma non alle pagine di altri siti: cors.dev fa da tramite
+      // (forma ?url=: con l'indirizzo dopo la barra i browser ricevevano 400, provato il 23/12/2026).
+      const o = await fetch('https://proxy.cors.dev/?url=' + encodeURIComponent(page.replace(/\/+$/, '') + '/oembed.json'), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) })
         .then((r) => (r.ok ? r.json() : null)).catch(() => null);
       src = ok(o && o.url);
       // di riserva Microlink, che gratis risponde 5 volte al giorno
