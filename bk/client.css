@@ -29,12 +29,12 @@
 .bk-error pre { white-space: pre-wrap; margin: 6px 0 0; font-size: 12px; }
 .bk-auto { text-align: center; }
 
-.bk-tools { position: relative; display: flex !important; gap: 6px; width: 100%; padding: 8px 10px; box-sizing: border-box; }
-.bk-tools button { min-height: 38px; border: 1px solid rgba(128, 128, 128, .5); border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.bk-tools { position: relative; display: flex !important; gap: 6px; width: 100%; padding: 6px 10px; box-sizing: border-box; }
+.bk-tools button { min-height: 36px; border: 1px solid rgba(128, 128, 128, .5); border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .bk-tools button:hover { background: rgba(128, 128, 128, .2); }
-.bk-open { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600 !important; }
+.bk-open { flex: 1; min-width: 0; padding: 0 4px; font-size: 13px !important; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600 !important; }
 .bk-open img { width: 20px; height: 20px; }
-.bk-exit { width: 40px; }
+.bk-exit { width: 36px; }
 .bk-menu { position: absolute; top: 100%; left: 10px; right: 10px; z-index: 30; padding: 6px; background: #2a2d20; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, .4); }
 .bk-menu button { display: block; width: 100%; padding: 6px 8px; border: 0; color: #f1efe6; text-align: left; }
 
@@ -214,7 +214,7 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 .bk-look label > select, .bk-look label > input[type=range] { height: 36px; margin-left: 10px; font-size: 15px; }
 @media (pointer: coarse), (max-width: 769px) { .kiwi-statebrowser-buffers[data-name="queries"] .kiwi-statebrowser-buffer-actions { display: flex; align-items: center; } }
 .bk-lists { display: flex !important; gap: 6px; width: 100%; padding: 0 10px 8px; box-sizing: border-box; }
-.bk-lists button { flex: 1; min-height: 38px; padding: 0 4px; border: 1px solid rgba(128, 128, 128, .5); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.bk-lists button { flex: 1 1 auto; min-height: 36px; padding: 0 4px; border: 1px solid rgba(128, 128, 128, .5); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
 .bk-lists button:hover { background: rgba(128, 128, 128, .2); }
 .bk-why { margin: 0 0 10px; font-size: 14px; color: #c0bda9; }
 .bk-why summary { padding: 6px 0; cursor: pointer; color: #f2c55c; }
@@ -317,16 +317,23 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 /* ---- userbox.js ---- */
 .kiwi-userbox .kiwi-userbox-basicinfo:not(.bk-user), .kiwi-userbox > .kiwi-userbox-actions > .kiwi-userbox-action .fa-question-circle { display: none !important; }
 .bk-user { padding: 0 16px 8px; }
-.bk-reg { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(128, 128, 128, .5); line-height: 1.35; }
-.bk-reg i { font-size: 22px; line-height: 1.1; }
-.bk-reg b { display: block; font-size: 16px; }
-.bk-reg small { display: block; font-size: 13px; }
+.bk-reg { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 6px 8px; border: 1px solid; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer; }
+.bk-user .bk-reg { width: 100%; margin-bottom: 10px; }
 .bk-reg.si { background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
 .bk-reg.no { background: #f1f1ef; border-color: #8a8a84; color: #2c2c29; }
 .bk-reg.altro { background: #ffe2a8; border-color: #b87800; color: #3a2700; }
-.bk-ours { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 0 12px; line-height: 1.35; }
+.bk-why-reg { grid-column: 1 / -1; margin: 0 0 4px; font-size: 13.5px; line-height: 1.4; }
+.bk-ours { display: flex; gap: 10px; align-items: center; margin: 4px 0 14px; padding: 10px 12px; border: 1px solid rgba(128, 128, 128, .35); border-radius: 12px; line-height: 1.35; }
+.bk-ours.si { border-color: #7fa531; background: rgba(140, 180, 50, .16); }
+.bk-ours.no { background: rgba(128, 128, 128, .1); }
+.bk-ours.no img { filter: grayscale(1); opacity: .65; }
+.bk-ours img { flex: none; }
+.bk-ours span { flex: 1; min-width: 0; }
 .bk-ours b, .bk-ours small { display: block; }
 .bk-ours small { font-size: 13px; }
+.bk-ours button { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: #f2b632; color: #221c08; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+.kiwi-userbox .bk-useracts .bk-act-tris.off { border-style: dashed; opacity: .55; cursor: not-allowed; }
+.bk-tris-go.off { opacity: .4; }
 .bk-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; line-height: 1.35; }
 .bk-facts dt { font-weight: 700; }
 .bk-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
@@ -388,11 +395,15 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 /* ---- reply.js ---- */
 .kiwi-messagelist-message.bk-can { position: relative; touch-action: pan-y pinch-zoom; }
 /* col mouse compare passando sul messaggio; col dito si trascina, e resta solo per i lettori di schermo */
-.bk-reply { position: absolute; top: 2px; right: 6px; width: 32px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: #2d2d26; color: #fff; font-size: 14px; opacity: 0; pointer-events: none; cursor: pointer; }
+.bk-reply { display: flex; align-items: center; justify-content: center; position: absolute; top: 2px; right: 6px; width: 32px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: #2d2d26; color: #fff; font-size: 14px; opacity: 0; pointer-events: none; cursor: pointer; }
 .bk-reply:focus-visible { opacity: 1; }
 @media (hover: hover) { .bk-can:hover .bk-reply { opacity: .75; pointer-events: auto; } .bk-can .bk-reply:hover { opacity: 1; } }
 .bk-can { transition: transform .16s ease-out; }
 .bk-can.bk-pulled { transition: none; user-select: none; -webkit-user-select: none; }
+.bk-dragging, .bk-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+.bk-heart { position: fixed; z-index: 60; transform: translate(-50%, -50%); font-size: 44px; line-height: 1; pointer-events: none; animation: bk-heart .7s ease-out both; }
+@keyframes bk-heart { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 35% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; } 100% { transform: translate(-50%, -110%) scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bk-heart { animation: none; } }
 #bk-swipe { position: fixed; z-index: 50; width: 36px; height: 36px; border-radius: 50%; background: rgba(128, 128, 128, .35); display: flex; align-items: center; justify-content: center; pointer-events: none; }
 #bk-swipe[hidden] { display: none; }
 #bk-swipe.ok { background: #42b992; color: #fff; }
@@ -431,9 +442,9 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 /* ---- privacy.js ---- */
 .bk-notyping .kiwi-nicklist-user-typing, .bk-notyping .kiwi-typingstatusindicator { display: none !important; }
 .kiwi-typinguserslist.bk-typing { left: 0; padding: 2px 12px; border-radius: 0 8px 0 0; font-style: italic; }
-.bk-quicks { flex-wrap: wrap; }
-.bk-quicks button { flex: 1 0 auto; font-size: 13px; }
-.bk-type[aria-checked="true"] b { color: #42b992; }
+.bk-lists .bk-type { flex: none; width: 36px; font-size: 16px; }
+.bk-type[aria-checked="true"] { border-color: #2f9e77; background: #2f9e77; color: #fff; }
+.bk-lists .bk-type[aria-checked="true"]:hover { background: #278463; }
 .bk-asks { border-color: #f2b632 !important; }
 #bk-ask { position: fixed; z-index: 9520; left: 12px; right: 12px; bottom: calc(64px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; box-sizing: border-box; padding: 12px 14px; border: 1px solid #5a5f45; border-radius: 10px; background: #2a2d20; color: #f1efe6; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); font: 15px system-ui, sans-serif; }
 #bk-ask p { margin: 0 0 10px; }
@@ -446,3 +457,5 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-report textarea { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid #5a5f45; border-radius: 8px; background: #1b1d15; color: #f1efe6; font: inherit; }
 .bk-report label { display: block; margin-bottom: 10px; }
 .bk-report .bk-check { display: flex; }
+/* invio: una freccia, perche' l'aeroplanino ora vuol dire Telegram */
+.kiwi-controlinput-send.fa-paper-plane::before { content: "\f062"; }

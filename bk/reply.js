@@ -1,5 +1,5 @@
-// Better KiwiIrc web - rispondere a un singolo messaggio, nei canali e in privato: trascinandolo col dito, con un
-// doppio clic, o con la freccetta che compare passando col mouse.
+// Better KiwiIrc web - rispondere a un singolo messaggio, nei canali e in privato: trascinandolo di lato col dito o
+// col mouse, o con la freccetta che compare passando col mouse. Doppio tocco o doppio clic: cuoricino (react.js).
 // Stesso formato del Kiwi di SimosNap: il messaggio porta l'etichetta "+reply" col codice di quello citato e comincia
 // con "Nick: ". Cosi' la citazione si vede da entrambe le parti, chi e' citato in un canale riceve l'avviso, e con un
 // programma che non conosce le risposte si legge comunque a chi si parla.
@@ -71,6 +71,20 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     row.classList.add('bk-found');
     setTimeout(() => row.classList.remove('bk-found'), 1800);
   }
+  // nick, link, foto e pulsanti col doppio clic fanno quello che facevano gia'
+  const plain = (el) => !el.closest('a, button, input, img, video, audio, [data-nick]:not(.kiwi-messagelist-message)');
+  let finger = false; // l'ultimo tocco era col dito
+  // doppio tocco o doppio clic: cuoricino, come su WhatsApp. Il secondo doppio tocco lo toglie.
+  function love(b, m, at) {
+    if (!BK.msg.heart || !BK.msg.heart(b, m)) return;
+    const x = document.createElement('div');
+    x.className = 'bk-heart';
+    x.textContent = '\u2764\ufe0f';
+    x.style.left = at.clientX + 'px';
+    x.style.top = at.clientY + 'px';
+    document.body.append(x);
+    setTimeout(() => x.remove(), 700);
+  }
   const hasClass = (v, c) => !!v.data && String(v.data.staticClass || '').split(' ').includes(c);
   const quiet = (f) => (e) => { e.stopPropagation(); e.preventDefault(); f(e); };
   // quello che serve a react.js; menu e draw li mette lui
@@ -127,7 +141,7 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
       if (bus.ids < 0 || !root || !root.children || !(b.isChannel() || b.isQuery())) return root;
       // chat private: i temi a bolle (src/themes) si agganciano qui
       if (b.isQuery() && m.nick && m.nick !== '*' && ['privmsg', 'action', 'notice'].includes(m.type)) {
-        root.data.staticClass += ' bk-dm' + (low(m.nick) === low(b.getNetwork().nick) ? ' bk-mine' : '');
+        root.data.staticClass += ' bk-dm' + (low(m.nick) === low(b.getNetwork().nick) ? ' bk-out' : '');
         if (/^Bolle/.test(kiwi.themes.currentTheme().name)) noSeconds(root);
         const left = root.children[0];
         if (hasClass(left, 'kiwi-messagelist-modern-left') && !(left.children || []).some((v) => v.tag)) left.children = [h('div', { staticClass: 'kiwi-avatar bk-initial', attrs: { 'aria-hidden': 'true' } }, [m.nick[0].toUpperCase()])];
@@ -143,10 +157,9 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
         const twice = root.data.on.dblclick;
         root.data.on.dblclick = (e) => {
           twice(e);
-          // doppio clic su nick, link, foto e pulsanti: resta quello che facevano gia'
-          if (e.target.closest('a, button, input, img, video, audio, [data-nick]:not(.kiwi-messagelist-message)')) return;
+          if (finger || !plain(e.target)) return; // col dito ci pensa il doppio tocco, qui sotto
           getSelection().removeAllRanges(); // il doppio clic seleziona la parola
-          choose(b, m);
+          love(b, m, e);
         };
         root.children.push(h('button', {
           staticClass: 'bk-reply',
@@ -159,7 +172,8 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     };
   }
 
-  // ================================================================ col dito: messaggio trascinato di lato
+  // ================================================================ messaggio trascinato di lato, col dito o col mouse
+  // Col mouse un trascinamento in verticale, o con Alt premuto, seleziona il testo come sempre.
   // In su e in giu' scorre la lista (touch-action in client.css); vicino ai bordi c'e' il gesto "indietro" del telefono.
   const EDGE = 24;
   const ENOUGH = 56;
@@ -180,12 +194,17 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     mark.hidden = true;
     row.classList.remove('bk-pulled');
     row.style.transform = '';
+    document.documentElement.classList.remove('bk-dragging');
   }
   document.addEventListener('pointerdown', (e) => {
     clearTimeout(held);
     swallow = false;
+    finger = e.pointerType !== 'mouse';
     if (drag) release(); // secondo dito: niente risposta
-    else if (e.pointerType === 'touch' && e.isPrimary && e.clientX > EDGE && e.clientX < innerWidth - EDGE) {
+    else if (!finger) {
+      const row = e.button === 0 && !e.altKey && e.target.closest('.bk-can');
+      if (row && !e.target.closest('a, button, input, img, audio, video, #bk-once')) drag = { row, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false, mouse: true };
+    } else if (e.isPrimary && e.clientX > EDGE && e.clientX < innerWidth - EDGE) {
       const row = e.target.closest('.bk-can');
       if (row && !e.target.closest('input, audio, video')) drag = { row, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
       if (drag && BK.msg.menu && !e.target.closest('a, button, img')) {
@@ -204,9 +223,12 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     const dx = e.clientX - drag.x;
     if (Math.hypot(dx, e.clientY - drag.y) > 8) clearTimeout(held);
     if (!drag.on) {
+      const dy = Math.abs(e.clientY - drag.y);
+      if (drag.mouse && dy >= 10 && dy > Math.abs(dx)) { drag = null; return; }
       if (Math.abs(dx) < 10) return;
-      if (Math.abs(e.clientY - drag.y) > Math.abs(dx)) { drag = null; return; }
+      if (dy > Math.abs(dx)) { drag = null; return; }
       drag.on = true;
+      if (drag.mouse) { getSelection().removeAllRanges(); document.documentElement.classList.add('bk-dragging'); }
       drag.row.classList.add('bk-pulled');
       mark.hidden = false;
     }
@@ -220,11 +242,21 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     mark.style.opacity = Math.min(1, Math.abs(dx) / ENOUGH);
     mark.classList.toggle('ok', Math.abs(dx) >= ENOUGH);
   });
+  let last = null;
+  function tap(e, row) {
+    const near = last && last.id === row.dataset.messageId && Date.now() - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30;
+    last = near || swallow || !plain(e.target) ? null : { id: row.dataset.messageId, t: Date.now(), x: e.clientX, y: e.clientY };
+    if (!near || swallow || !plain(e.target)) return;
+    const [b, m] = byRow(row);
+    if (m) love(b, m, e);
+  }
   document.addEventListener('pointerup', (e) => {
     clearTimeout(held);
     if (!drag || e.pointerId !== drag.id) return;
-    const { row, dx, on } = drag;
+    const { row, dx, on, mouse } = drag;
     release();
+    if (!on && !mouse) tap(e, row);
+    if (on && mouse) swallow = true;
     if (!on || Math.abs(dx) < ENOUGH) return;
     const [b, m] = byRow(row);
     if (m) choose(b, m);
@@ -232,14 +264,14 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
   document.addEventListener('pointercancel', () => { clearTimeout(held); if (drag) release(); });
 
   // il gesto non si vede: si dice una volta sola, al primo messaggio di un'altra persona
-  const HINT = 'kbl_hint_reply';
+  const HINT = 'kbl_hint_gesti';
   kiwi.on('message.new', ({ buffer: b, message: m }) => {
     if (!m || m.type !== 'privmsg' || !idOf(m) || (m.tags && m.tags['bk/saved']) || b !== state.getActiveBuffer() || low(m.nick) === low(b.getNetwork().nick) || localStorage.getItem(HINT)) return;
     setTimeout(() => {
       const t = document.getElementById('bk-toast');
       if ((t && !t.hidden) || document.hidden || localStorage.getItem(HINT)) return;
       localStorage.setItem(HINT, '1');
-      BK.toast(BK.touch() ? 'Per rispondere a un messaggio trascinalo di lato.' : 'Per rispondere a un messaggio fai doppio clic.');
+      BK.toast('Trascina un messaggio di lato per rispondere. ' + (BK.touch() ? 'Doppio tocco: ❤️' : 'Doppio clic: ❤️'));
     }, 1500);
   });
 

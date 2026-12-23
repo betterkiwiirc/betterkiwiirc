@@ -445,11 +445,18 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
   });
   refresh([], false);
   kiwi.addUi('browser', {
-    data: () => ({ lists }),
+    data: () => ({ lists, typing: BK.typing }),
     template: `<div class="bk-lists">
       <button type="button" @click="open('amici')"><i class="fa fa-heart" aria-hidden="true"></i> Amici <b v-if="lists.friends">{{ lists.ready ? lists.online + '/' + lists.friends : lists.friends }}</b></button>
-      <button type="button" @click="open('bloccati')"><i class="fa fa-ban" aria-hidden="true"></i> Bloccati <b v-if="lists.blocked">{{ lists.blocked }}</b></button></div>`,
-    methods: { open: (tab) => BK.openPanel(tab) },
+      <button type="button" @click="open('bloccati')"><i class="fa fa-ban" aria-hidden="true"></i> Bloccati <b v-if="lists.blocked">{{ lists.blocked }}</b></button>
+      <button type="button" role="switch" class="bk-type" :aria-checked="String(typing.on)" :title="'&quot;Sta scrivendo…&quot;: ' + (typing.on ? 'acceso' : 'spento') + '. Se è spento non lo mandi e non lo vedi.'" aria-label="Mostra sta scrivendo" @click="flip"><i class="fa" :class="typing.on ? 'fa-commenting' : 'fa-commenting-o'" aria-hidden="true"></i></button></div>`,
+    methods: {
+      open: (tab) => BK.openPanel(tab),
+      flip() {
+        BK.setTyping(!this.typing.on);
+        BK.toast(this.typing.on ? '"Sta scrivendo…" acceso: vedi chi scrive, e chi lo tiene acceso vede quando scrivi tu.' : '"Sta scrivendo…" spento: nessuno vede quando scrivi, e tu non vedi gli altri.');
+      },
+    },
   });
 
   // ================================================================ blocchi

@@ -166,6 +166,12 @@ kiwi.plugin('better-kiwi-reazioni', (kiwi) => {
   state.$watch(() => state.getActiveBuffer(), closeMenu);
 
   // chiamate da reply.js
+  BK.msg.heart = (b, m) => { // vero se il cuoricino e' stato messo, non tolto
+    if (!canAct(b, m)) return false;
+    const mineNow = () => ((m.tags['bk/react'] || {})['❤️'] || []).some((x) => low(x) === low(b.getNetwork().nick));
+    react(b, m, '❤️');
+    return mineNow();
+  };
   BK.msg.menu = openMenu; // tocco lungo
   BK.msg.draw = ({ h, root, ml, m, after }) => {
     const b = ml.buffer;

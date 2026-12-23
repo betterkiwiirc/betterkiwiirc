@@ -81,7 +81,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         <label class="u-checkbox-wrapper"><span>Mostra messaggi tecnici del server</span><input v-model="raw" type="checkbox"></label>
         ${BK.home ? `<p class="bk-mine"><button type="button" @click="avatar">Il tuo avatar</button></p>
         <p class="bk-note">Per caricarlo serve un nick registrato.</p>` : ''}
-        <p class="bk-note">Il tema (chiaro, scuro, Telegram, Discord…) si sceglie nella scheda Generali.</p>
+        <p class="bk-note">Il tema (Bolle, Bolle Notte, Discord…) si sceglie nella scheda Generali.</p>
       </div></div>`,
     methods: { avatar: () => BK.openAvatar() },
     computed: { avatars: bind('buffers.nicklist_avatars'), joins: bind('buffers.show_joinparts'), raw: bind('buffers.show_raw') },
@@ -280,25 +280,55 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     return undefined;
   });
 
-  // ================================================================ file
-  function askFile(file) {
+  // ================================================================ video brevi, PDF e TXT
+  // Niente altri file: chi riceve non deve trovarsi davanti programmi o archivi. Conta il contenuto, non solo il nome.
+  const MB = 1e6;
+  const VIDEO = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
+  const LONGEST = 60; // secondi
+  const lasts = (file) => new Promise((ok) => {
+    const v = document.createElement('video');
+    const url = URL.createObjectURL(file);
+    const end = (n) => { clearTimeout(t); URL.revokeObjectURL(url); ok(n); };
+    const t = setTimeout(() => end(0), 4000); // formato che questo browser non legge: vale il peso
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => end(Number.isFinite(v.duration) ? v.duration : 0);
+    v.onerror = () => end(0);
+    v.src = url;
+  });
+  async function refusal(file, ext) {
+    const ONLY = 'Da qui si mandano solo video brevi, PDF e TXT.';
+    if (!VIDEO[ext] && ext !== 'pdf' && ext !== 'txt') return ONLY;
+    if (!file.size) return 'Il file è vuoto.';
+    const head = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+    const text = String.fromCharCode(...head.slice(0, 1024));
+    if (VIDEO[ext]) {
+      if (ext === 'webm' ? !text.startsWith('\x1aE\xdf\xa3') : text.slice(4, 8) !== 'ftyp') return 'Questo file non è davvero un video. ' + ONLY;
+      if (file.size > 20 * MB) return 'Il video è troppo pesante: il massimo è 20 MB. Accorcialo o abbassa la qualità.';
+      if (await lasts(file) > LONGEST + 1) return 'Il video è troppo lungo: il massimo è un minuto.';
+      return '';
+    }
+    if (ext === 'pdf' ? !text.includes('%PDF-') : head.includes(0)) return 'Questo file non è davvero un ' + ext.toUpperCase() + '. ' + ONLY;
+    return file.size > 5 * MB ? 'Il documento è troppo pesante: il massimo è 5 MB.' : '';
+  }
+  async function askFile(file) {
     const buffer = BK.target('il file');
     if (!buffer) return;
-    const p = openPop('file', 'Manda un file a ' + buffer.name);
+    const ext = ((/\.([a-z0-9]{1,8})$/i.exec(file.name) || [])[1] || '').toLowerCase();
+    const no = await refusal(file, ext).catch(() => 'Non riesco a leggere il file.');
+    if (no) { toast(no); return; }
+    const p = openPop('file', (VIDEO[ext] ? 'Manda il video a ' : 'Manda il documento a ') + buffer.name);
     p.sticky = true;
     const size = file.size > 1e6 ? (file.size / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(file.size / 1000)) + ' KB';
-    const ext = (/\.([a-z0-9]{1,8})$/i.exec(file.name) || [])[1] || 'bin';
     const send = el('button', 'bk-main', 'Manda');
     send.type = 'button';
-    const info = el('p', 'bk-hint', file.size > 20e6 ? 'È troppo grande: il massimo è 20 MB.' : 'Documenti e video possono contenere dati nascosti, come nome dell\'autore o luogo.');
+    const info = el('p', 'bk-hint', 'Documenti e video possono contenere dati nascosti, come nome dell\'autore o luogo.');
     info.setAttribute('role', 'status');
-    send.disabled = file.size > 20e6 || !file.size;
     send.onclick = async () => {
       if (!(await BK.agree())) return;
       send.disabled = true;
       p.busy = true;
       try {
-        const up = await BK.host.upload(file, { ext: ext.toLowerCase(), hours: Number(BK.life('file')), onProgress: (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; } });
+        const up = await BK.host.upload(file, { ext, hours: Number(BK.life('file')), onProgress: (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; } });
         const name = file.name.replace(/[\x00-\x1f()]/g, ' ').replace(/^(.{50}).*(\.[^.]{1,8})$/, '$1$2').slice(0, 70);
         if (BK.deliver(buffer, up.url, `File ${name} (${size}): `, 'il file')) toast('File mandato a ' + buffer.name + '.');
         if (pop === p) closePop();
@@ -312,18 +342,31 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     p.node.append(el('p', 'bk-file', file.name + ' · ' + size), BK.lifePicker('file'), BK.lifeWhere('file'), BK.lifeWarn(), send, info);
   }
   BK.askFile = askFile;
-  tool('fa-paperclip', 'Manda un file', () => {
-    if (!BK.target('il file')) return;
+  function choose(accept) {
     const i = el('input');
     i.type = 'file';
+    i.accept = accept;
     i.style.display = 'none';
     i.onchange = () => {
       const f = i.files[0];
       i.remove();
-      if (f) { if (/^image\/(?!gif|svg)/.test(f.type)) BK.sendPhotos([f]); else askFile(f); }
+      if (f) askFile(f);
     };
     document.body.appendChild(i);
     i.click();
+  }
+  tool('fa-film', 'Manda un video breve', () => {
+    if (pop && pop.name === 'filmato') return closePop();
+    const buffer = BK.target('il video');
+    if (!buffer) return undefined;
+    const p = openPop('filmato', 'Manda un video a ' + buffer.name);
+    const go = el('button', 'bk-main', 'Scegli un video');
+    const doc = el('button', 'bk-link', 'Oppure un documento PDF o TXT');
+    go.type = doc.type = 'button';
+    go.onclick = () => choose('video/*');
+    doc.onclick = () => choose('.pdf,.txt,application/pdf,text/plain');
+    p.node.append(go, el('p', 'bk-hint', 'Video brevi: fino a un minuto e 20 MB.'), doc);
+    return undefined;
   });
 
   // ================================================================ videochiamata e altre app
@@ -370,18 +413,21 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       BK.deliver(buffer, url, 'Ti invito a una videochiamata: ', 'l\'invito');
       closePop();
     });
-    const sylaps = el('details', 'bk-more');
-    sylaps.append(el('summary', '', 'Preferisco Sylaps'),
-      button('bk-plain', '1. Apri Sylaps e crea la stanza', () => window.open('https://sylaps.com/', '_blank', 'noopener')),
+    const steps = [
+      button('bk-main', '1. Apri Sylaps e crea la stanza', () => window.open('https://sylaps.com/', '_blank', 'noopener')),
       linkForm('2. Incolla qui il link della stanza', '3. Manda l\'invito', (v) => {
         const u = asUrl(v);
         return u && /(^|\.)sylaps\.com$/i.test(u.hostname) && u.pathname.length > 1 ? { url: u.href } : { error: 'Incolla il link della stanza, quello che inizia con sylaps.com/.' };
-      }, 'Ti invito a una videochiamata: ', 'l\'invito'));
-    p.node.append(start, el('p', 'bk-hint', 'Si apre in una nuova scheda, senza registrazione, su un server Jitsi gratuito.'), sylaps);
+      }, 'Ti invito a una videochiamata: ', 'l\'invito'),
+    ];
+    const jitsi = el('details', 'bk-more');
+    start.className = 'bk-plain';
+    jitsi.append(el('summary', '', 'Preferisco Jitsi: un clic solo'), start, el('p', 'bk-hint', 'Si apre in una nuova scheda, senza registrazione, su un server gratuito.'));
+    p.node.append(...steps, jitsi);
     return undefined;
   });
 
-  tool('fa-share-square-o', 'Continua su Telegram o Teams', () => {
+  tool('fa-telegram', 'Continua su Telegram o Teams', () => {
     if (pop && pop.name === 'altrove') return closePop();
     const buffer = privateChat('l\'invito', 'Apri prima la chat privata con la persona.');
     if (!buffer) return undefined;

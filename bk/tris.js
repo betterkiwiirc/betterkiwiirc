@@ -68,6 +68,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
     const g = games[low(nick)];
     if (g && g.net === n.id && g.phase !== 'chiusa') { g.small = false; return; }
     if (BK.isBlocked(nick)) { BK.toast('Hai bloccato ' + nick + ': sblocca per giocare.'); return; }
+    if (BK.ours(n, nick) === 'no') { BK.notOurs(n, nick); return; }
     const last = BK.read('tris_v1');
     make(n.id, nick, '', 'scelta', TIMES.includes(last) ? last : 30);
   };
@@ -235,8 +236,8 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
   }, 300);
 
   kiwi.addUi('header_query', {
-    template: '<div v-if="on" class="bk-head"><a class="bk-tris-go" title="Sfida a tris" aria-label="Sfida a tris" @click="go"><i class="fa fa-gamepad" aria-hidden="true"></i></a></div>',
-    computed: { on() { const b = state.getActiveBuffer(); return !!b && b.isQuery() && !BK.isService(b.name); } },
+    template: `<div v-if="on" class="bk-head"><a class="bk-tris-go" :class="{ off }" :title="off ? 'Tris: serve Better KiwiIrc da entrambe le parti' : 'Sfida a tris'" aria-label="Sfida a tris" :aria-disabled="String(off)" @click="go"><i class="fa fa-gamepad" aria-hidden="true"></i></a></div>`,
+    computed: { on() { const b = state.getActiveBuffer(); return !!b && b.isQuery() && !BK.isService(b.name); }, off() { const b = state.getActiveBuffer(); return !!b && BK.ours(b.getNetwork(), b.name) === 'no'; } },
     methods: { go() { const b = state.getActiveBuffer(); BK.tris(b.getNetwork(), b.name); } },
   });
 });

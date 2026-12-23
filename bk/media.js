@@ -123,6 +123,8 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   // ================================================================ cosa c'e' in un link
   const CALLS = /^(?:(?:www\.)?sylaps\.com|meet\.ffmuc\.net)$/i;
   const CHATS = /^(?:t\.me|teams\.live\.com|teams\.microsoft\.com)$/i;
+  // programmi, script e pagine: chi riceve non trova ne' il pulsante ne' il link
+  const RISKY = /^(?:exe|msi|msix|bat|cmd|com|scr|pif|cpl|ps1|vbs?|vbe|jse?|wsf|wsh|hta|jar|apk|xapk|ipa|app|dmg|pkg|deb|rpm|appimage|sh|run|lnk|url|reg|dll|iso|img|vhdx?|html?|xhtml|svg|docm|xlsm|pptm)$/i;
   function what(url) {
     let u;
     try { u = new URL(url); } catch (e) { return null; }
@@ -140,7 +142,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     const ext = KBLC.extOf(m ? m.name : u.pathname);
     const cat = KBLC.categoryOf(ext);
     const kind = { immagine: 'image', audio: 'audio', video: 'video' }[cat] || 'file';
-    return { kind, url: m ? m.viewer : u.href, src, ext, name: m ? m.name : '', read: !m };
+    return { kind, risky: RISKY.test(ext), url: m ? m.viewer : u.href, src, ext, name: m ? m.name : '', read: !m };
   }
   const BARE = /(^|[\s(])((?:betterkiwiirc\.github\.io\/betterkiwiirc\/v|filebin\.net|(?:www\.)?sylaps\.com|meet\.ffmuc\.net|t\.me|teams\.live\.com|teams\.microsoft\.com|(?:i\.)?ibb\.co|i\.postimg\.cc|nostr\.download|blossom\.primal\.net|24242\.io)\/[^\s<>"']+)/i;
   const LINK = /https:\/\/[^\s<>"']+/i;
@@ -174,7 +176,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     for (const b of ev.blocks) if (typeof b.content === 'string') b.content = b.content.replace(/ - per vederla scrivi nel browser ibb\.co\/ seguito dal codice/, '');
     for (const b of ev.blocks) {
       const w = b.type === 'url' && b.meta ? what(b.meta.url) : null;
-      if (w && w.once) Object.assign(b, { type: 'text', content: '', containsContent: false, meta: {} }); // si apre solo dal pulsante
+      if (w && (w.once || w.risky)) Object.assign(b, { type: 'text', content: '', containsContent: false, meta: {} }); // si apre solo dal pulsante
       else if (w) b.content = 'apri';
     }
   });
@@ -356,6 +358,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         <video v-if="img" :src="img" controls playsinline></video>
         <button v-else-if="!error" type="button" class="bk-pill" :disabled="busy" @click="show"><i class="fa fa-play" aria-hidden="true"></i> {{ busy ? 'Carico…' : 'Guarda il video' }}</button>
       </template>
+      <p v-else-if="item.risky" class="bk-warn">File .{{ item.ext }} fermato: può contenere un programma dannoso.</p>
       <button v-else-if="item.kind === 'file'" type="button" class="bk-pill" :disabled="busy" @click="save"><i class="fa fa-download" aria-hidden="true"></i> {{ busy ? 'Scarico…' : 'Scarica' + (item.ext ? ' .' + item.ext : '') }}</button>
       <template v-else-if="item.kind === 'page'">
         <button type="button" class="bk-pill" :disabled="busy" @click="find"><i class="fa fa-picture-o" aria-hidden="true"></i> {{ busy ? 'Cerco la foto…' : 'Mostra la foto' }}</button>
@@ -371,7 +374,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     data: () => ({ img: '', busy: false, error: '', gone: '', got: null }),
     computed: {
       file_() { return ['once', 'image', 'audio', 'video', 'file', 'page'].includes(this.item.kind); },
-      icon() { return { call: 'fa-video-camera', chat: 'fa-comments' }[this.item.kind]; },
+      icon() { return this.item.kind === 'call' ? 'fa-video-camera' : this.item.app === 'Telegram' ? 'fa-telegram' : 'fa-users'; },
       text() { return { call: 'Entra nella videochiamata', chat: 'Continua su ' + this.item.app }[this.item.kind]; },
     },
     created() { if (this.auto && this.item.kind === 'image') this.show(); },

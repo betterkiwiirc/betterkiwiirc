@@ -3,48 +3,58 @@
 @import '../default/theme.css';
 
 :root {
-    --bolle-chat: #dbe7ee;
+    --bolle-chat: #e4ebe6;
+    --bolle-sfondo: linear-gradient(155deg, #dde9ea 0%, #ece9dc 48%, #dcead9 100%);
+    --bolle-canale: linear-gradient(155deg, #f5f9f9 0%, #faf8f1 50%, #f4f9f2 100%);
     --bolle-in: #ffffff;
-    --bolle-out: #cdeafc;
+    --bolle-out: #d5ecfb;
     --bolle-text: #17232c;
-    --bolle-soft: #54656f;
-    --bolle-head: #2d6385;
+    --bolle-soft: #566770;
+    --bolle-head: #ffffff;
 
     --brand-primary: #2a7199;
     --brand-primary-hover: #1d5a7c;
-    --brand-midtone: #e3ecf1;
+    --brand-midtone: #e6ebec;
     --brand-darktone: #6d7f8a;
-    --brand-default-bg: #f7fafb;
+    --brand-default-bg: #fbfcfb;
     --brand-default-fg: var(--bolle-text);
     --brand-error: #b3403b;
     --brand-input-border: #c5d3db;
     --brand-input-fg: var(--bolle-text);
 
     --comp-header-bg: var(--bolle-head);
-    --comp-header-name-fg: #fff;
-    --comp-header-option-active-bg: #1f4c68;
-    --comp-header-option-active-fg: #fff;
+    --comp-header-name-fg: #17232c;
+    --comp-header-option-active-bg: #dfecf3;
+    --comp-header-option-active-fg: #1d5a7c;
     --comp-statebrowser-fg: #1f2f39;
-    --comp-statebrowser-bg: #eef4f7;
-    --comp-statebrowser-bg-networkname: #dbe7ee;
-    --comp-statebrowser-channel-active-bg: #2a7199;
-    --comp-statebrowser-channel-active-fg: #fff;
+    --comp-statebrowser-bg: #f5f7f6;
+    --comp-statebrowser-bg-networkname: #e8eeee;
+    --comp-statebrowser-channel-active-bg: #d3e6f1;
+    --comp-statebrowser-channel-active-fg: #154a68;
     --comp-usermenu-open-bg: #dbe7ee;
-    --comp-statebrowser-network-border: #c5d3db;
-    --comp-sidebar-bg: #f7fafb;
+    --comp-statebrowser-network-border: #dbe2e3;
+    --comp-sidebar-bg: #fbfcfb;
     --comp-sidebar-fg: var(--bolle-text);
     --comp-aboutbuffer-header-bg: var(--brand-primary);
-    --comp-border: #c5d3db;
+    --comp-border: #dbe2e3;
 }
 
-/* ---- testata ---- */
-.kiwi-header .kiwi-header-option a, .kiwi-header .kiwi-header-option > span, .kiwi-header .kiwi-header-option i { color: #fff; }
+/* ---- testata e colonna di sinistra: superfici chiare, il colore solo dove serve ---- */
+.kiwi-header .kiwi-header-option a, .kiwi-header .kiwi-header-option > span, .kiwi-header .kiwi-header-option i { color: var(--bolle-soft); }
+.kiwi-header .kiwi-header-option--active a, .kiwi-header .kiwi-header-option--active i, .kiwi-header .kiwi-header-option a:hover, .kiwi-header .kiwi-header-option a:hover i { color: var(--comp-header-option-active-fg); }
+.kiwi-header .kiwi-header-option.bk-tag.si i, .kiwi-header .kiwi-header-option.bk-tag.si > span, .kiwi-header .bk-tag.si i, .kiwi-header .bk-tag.si > span { color: #fff; }
+.kiwi-statebrowser .kiwi-statebrowser-channel { margin: 1px 6px; border-bottom: 0; border-left: 0; border-radius: 10px; }
+.kiwi-statebrowser-channel-active .kiwi-statebrowser-channel-leave { color: var(--comp-statebrowser-channel-active-fg); }
+.kiwi-statebrowser-channel-label { border-radius: 12px; }
+
+/* ---- canali: stessa luce dello sfondo, senza disegni sotto il testo ---- */
+.kiwi-messagelist { background: var(--bolle-canale); }
 
 /* ---- chat private ---- */
-.kiwi-messagelist:has(.bk-dm) { background: var(--bolle-chat); }
+.kiwi-messagelist:has(.bk-dm) { background: var(--bolle-chat); background-image: url(sfondo.svg), var(--bolle-sfondo); background-size: 420px 420px, 100% 100%, 100% 100%, 100% 100%; }
 .kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm { box-sizing: border-box; align-items: flex-end; gap: 8px; margin: 0; padding: 2px 14px; border-left: 0; background: none; }
 .kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.kiwi-messagelist-message--authorfirst { padding-top: 10px; }
-.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.bk-mine { flex-direction: row-reverse; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.bk-out { flex-direction: row-reverse; }
 .kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm .kiwi-messagelist-modern-left { display: flex; flex: none; align-self: flex-start; width: 36px; }
 .kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.kiwi-messagelist-message--authorfirst .kiwi-avatar:not(.bk-initial) { display: block; width: 36px; height: 36px; }
 .kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.kiwi-messagelist-message--authorfirst .bk-initial { display: flex; width: 36px; height: 36px; }
@@ -53,10 +63,10 @@
     display: flex; flex: 0 1 auto; flex-direction: column; box-sizing: border-box; width: auto; min-width: 76px; max-width: min(78%, 620px);
     margin: 0; padding: 7px 11px 4px; border-radius: 16px; background: var(--bolle-in); color: var(--bolle-text); box-shadow: 0 1px 1px rgba(20, 40, 55, .16);
 }
-.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.bk-mine .kiwi-messagelist-modern-right { background: var(--bolle-out); }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.bk-out .kiwi-messagelist-modern-right { background: var(--bolle-out); }
 /* l'angolo vicino all'avatar dice di chi e' il gruppo di messaggi */
-.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.kiwi-messagelist-message--authorfirst:not(.bk-mine) .kiwi-messagelist-modern-right { border-top-left-radius: 4px; }
-.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.bk-mine.kiwi-messagelist-message--authorfirst .kiwi-messagelist-modern-right { border-top-right-radius: 4px; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.kiwi-messagelist-message--authorfirst:not(.bk-out) .kiwi-messagelist-modern-right { border-top-left-radius: 4px; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.bk-out.kiwi-messagelist-message--authorfirst .kiwi-messagelist-modern-right { border-top-right-radius: 4px; }
 
 .kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm .kiwi-messagelist-body { margin: 0; }
 .kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm .kiwi-messagelist-top { display: block; order: 9; align-self: flex-end; margin: 1px 0 0; line-height: 1.2; }

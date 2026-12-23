@@ -72,34 +72,78 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
   const lists = Vue.observable({ n: 0 });
   BK.storage.onChanged.addListener((c) => { if (c[KBLC.KEYS.STATE]) lists.n += 1; });
 
+  // Chi usa Better KiwiIrc lo scrive nel nome reale (client.js), che arriva con l'elenco del canale o col WHOIS.
+  // 'si', 'no', oppure '' quando ancora non si sa: in quel caso non si nega niente.
+  const OURS = /(^|\] )Better KiwiIrc$/;
+  function ours(n, nick) {
+    const user = n && state.getUser(n.id, nick);
+    const w = n && store.seen[key(n, nick)];
+    const names = [user && user.realname, w && w.ev.real_name].map((x) => String(x || '').trim()).filter(Boolean);
+    if (names.some((x) => OURS.test(x))) return 'si';
+    if (w && w.ev.error) return '';
+    return names.length ? 'no' : '';
+  }
+  BK.ours = ours;
+  // Prepara l'invito senza mandarlo: lo decide chi scrive. Solo in privato, perche' molti canali vietano di segnalare altri siti.
+  BK.invite = async (n, nick) => {
+    const b = state.addBuffer(n.id, nick);
+    state.setActiveBuffer(n.id, b.name);
+    if (state.ui.is_narrow) state.$emit('userbox.hide');
+    const link = await BK.linksOk() ? 'https://betterkiwiirc.github.io/betterkiwiirc/' : 'betterkiwiirc.github.io/betterkiwiirc/';
+    setTimeout(() => {
+      const ed = document.querySelector('.kiwi-ircinput-editor');
+      if (!ed || state.getActiveBuffer() !== b) return;
+      ed.focus();
+      if (!ed.textContent.includes('betterkiwiirc.github.io')) document.execCommand('insertText', false, 'Provi Better KiwiIrc? Si entra da qui, gratis e senza registrarsi: ' + link);
+      BK.toast('Invito pronto nel campo di scrittura: premi Invio per mandarlo.');
+    }, 350);
+  };
+  BK.notOurs = (n, nick) => BK.toast(nick + ' non sta usando Better KiwiIrc :( Con un invito potreste giocare insieme.', false, { label: 'Invita', run: () => BK.invite(n, nick) });
+
+  // stato del nick: una casella con la spiegazione che si apre al tocco
+  function regOf(n, user) {
+    const who = accountOf(n, user);
+    const w = store.seen[key(n, user.nick)];
+    switch (standing(n, user)) {
+      case 'si': return { kind: 'si', icon: 'fa-check-circle', title: 'Nick registrato', text: who && low(who) !== low(user.nick) ? 'Accesso fatto con l\'account ' + who + '.' : 'Accesso fatto con password.' };
+      case 'altro': return { kind: 'altro', icon: 'fa-exclamation-triangle', title: 'Accesso non fatto', text: 'Il nick è registrato, ma chi lo usa ora non ha dato la password: potrebbe non essere la stessa persona.' };
+      case 'no': return BK.home
+        ? { kind: 'no', icon: 'fa-user-o', title: 'Nick non registrato', text: 'Chiunque può usare questo nome quando è libero. Tienine conto per amici e blocchi.' }
+        : { kind: 'no', icon: 'fa-user-o', title: 'Nessun accesso', text: 'Non risulta che chi usa questo nick abbia fatto l\'accesso: potrebbe non essere sempre la stessa persona.' };
+      default: return w && w.ev.error
+        ? { kind: 'no', icon: 'fa-power-off', title: 'Non è in linea', text: 'Ora non si può controllare se il nick è registrato.' }
+        : { kind: 'no', icon: 'fa-spinner fa-spin', title: 'Controllo il nick…', text: 'La risposta arriva dal server.' };
+    }
+  }
+  const Reg = {
+    props: ['network', 'user'],
+    template: `<button type="button" class="bk-reg" :class="reg.kind" :title="reg.text" @click="$emit('flip')"><i class="fa" :class="reg.icon" aria-hidden="true"></i> {{ reg.title }}</button>`,
+    computed: { reg() { return regOf(this.network, this.user); } },
+  };
+  const regMixin = {
+    components: { Reg },
+    data: () => ({ why: null }), // null: aperta da sola solo quando e' un avviso
+    computed: {
+      reg() { return regOf(this.network, this.user); },
+      said() { return this.why === null ? this.reg.kind === 'altro' : this.why; },
+    },
+  };
+
   kiwi.addUi('userbox_info', {
     props: PROPS,
+    mixins: [regMixin],
     template: `<div class="kiwi-userbox-basicinfo bk-user">
-      <div class="bk-reg" :class="reg.kind" role="status"><i class="fa" :class="reg.icon" aria-hidden="true"></i><div><b>{{ reg.title }}</b><small v-if="reg.text">{{ reg.text }}</small></div></div>
-      <p v-if="ours" class="bk-ours"><img src="bk/icons/icon-48.png" alt="" width="28" height="28"><span><b>Usa Better KiwiIrc</b><small>{{ mine ? 'Gli altri lo vedono nella tua scheda.' : 'Foto e audio a tempo si aprono in chat, e potete giocare a tris.' }}</small></span></p>
+      <p v-if="service" class="bk-ours"><i class="fa fa-cog" aria-hidden="true"></i><span><b>Servizio della rete</b></span></p>
+      <div v-else-if="is" class="bk-ours" :class="is" role="status"><img src="bk/icons/icon-48.png" alt="" width="30" height="30">
+        <span v-if="is === 'si'"><b>Usa Better KiwiIrc</b><small>{{ mine ? 'Gli altri lo vedono nella tua scheda.' : 'Potete usare tutte le funzioni, anche il tris.' }}</small></span>
+        <span v-else><b>Non sta usando Better KiwiIrc :(</b><small>Invita {{ user.nick }} a usarlo per sfruttare le funzionalità aggiuntive!</small></span>
+        <button v-if="is === 'no'" type="button" @click="invite">Invita</button></div>
+      <template v-if="mine"><reg :network="network" :user="user" @flip="why = !said"/><p v-if="said" class="bk-why-reg">{{ reg.text }}</p></template>
       <dl v-if="!service" class="bk-facts"><template v-for="f in facts"><dt :key="f[0]">{{ f[0] }}</dt><dd :key="f[0] + 1" :class="{ none: !f[1] }">{{ f[1] || 'non indicato' }}</dd></template></dl></div>`,
     computed: {
       service() { return isService(this.user.nick); },
       mine() { return this.user === this.network.currentUser(); },
-      // il client lo scrive nel nome reale (client.js), che arriva da solo con l'elenco del canale o col WHOIS
-      ours() {
-        const w = (store.seen[key(this.network, this.user.nick)] || {}).ev || {};
-        return !this.service && [this.user.realname, w.real_name].some((x) => /(^|\] )Better KiwiIrc$/.test(String(x || '').trim()));
-      },
-      reg() {
-        if (this.service) return { kind: 'si', icon: 'fa-cog', title: 'Servizio della rete', text: '' };
-        const who = accountOf(this.network, this.user);
-        const w = store.seen[key(this.network, this.user.nick)];
-        switch (standing(this.network, this.user)) {
-          case 'si': return { kind: 'si', icon: 'fa-check-circle', title: 'Nick registrato', text: who && low(who) !== low(this.user.nick) ? 'Accesso fatto con l\'account ' + who + '.' : 'Accesso fatto con password.' };
-          case 'altro': return { kind: 'altro', icon: 'fa-exclamation-triangle', title: 'Accesso non fatto', text: 'Il nick è registrato, ma chi lo usa ora non ha dato la password: potrebbe non essere la stessa persona.' };
-          case 'no': if (!BK.home) return { kind: 'no', icon: 'fa-user-o', title: 'Nessun accesso', text: 'Non risulta che chi usa questo nick abbia fatto l\'accesso: potrebbe non essere sempre la stessa persona.' };
-            return { kind: 'no', icon: 'fa-user-o', title: 'Nick non registrato', text: 'Chiunque può usare questo nome quando è libero. Tienine conto per amici e blocchi.' };
-          default: return w && w.ev.error
-            ? { kind: 'no', icon: 'fa-power-off', title: 'Non è in linea', text: 'Ora non si può controllare se il nick è registrato.' }
-            : { kind: 'no', icon: 'fa-spinner fa-spin', title: 'Controllo il nick…', text: '' };
-        }
-      },
+      is() { return ours(this.network, this.user.nick); },
       facts() {
         const a = this.user.asl || fromName(this.user.realname);
         const sex = GENDER[a.s] || (a.s === 'Non indicato' ? '' : a.s);
@@ -108,6 +152,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     },
     watch: { 'user.nick': { immediate: true, handler: 'look' } },
     methods: {
+      invite() { BK.invite(this.network, this.user.nick); },
       // informazioni generali subito aperte, senza toccare nulla
       look() {
         this.$nextTick(() => {
@@ -153,12 +198,16 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
 
   kiwi.addUi('userbox_button', {
     props: PROPS,
+    mixins: [regMixin],
     template: `<div v-if="show" class="bk-useracts"><a class="kiwi-userbox-action bk-act-friend" role="button" tabindex="0" @click="friend" @keydown.enter="friend"><i class="fa" :class="isFriend ? 'fa-heart' : 'fa-heart-o'" aria-hidden="true"></i> {{ isFriend ? 'Togli dagli amici' : 'Aggiungi agli amici' }}</a>
-      <a class="kiwi-userbox-action bk-act-tris" role="button" tabindex="0" @click="play" @keydown.enter="play"><i class="fa fa-gamepad" aria-hidden="true"></i> Sfida a tris</a>
+      <reg :network="network" :user="user" @flip="why = !said"/>
       <a class="kiwi-userbox-action bk-act-block" role="button" tabindex="0" @click="block" @keydown.enter="block"><i class="fa fa-ban" aria-hidden="true"></i> {{ blocked ? 'Sblocca' : 'Blocca' }}</a>
+      <p v-if="said" class="bk-why-reg">{{ reg.text }}</p>
+      <a class="kiwi-userbox-action bk-act-tris" :class="{ off: !plays }" role="button" tabindex="0" :aria-disabled="String(!plays)" :title="plays ? '' : 'Serve Better KiwiIrc da entrambe le parti'" @click="play" @keydown.enter="play"><i class="fa fa-gamepad" aria-hidden="true"></i> Sfida a tris</a>
       <a class="kiwi-userbox-action bk-act-report" role="button" tabindex="0" @click="report" @keydown.enter="report"><i class="fa fa-flag-o" aria-hidden="true"></i> Segnala</a></div>`,
     computed: {
       show() { return this.user !== this.network.currentUser() && !isService(this.user.nick); },
+      plays() { return ours(this.network, this.user.nick) !== 'no'; },
       blocked() { return lists.n >= 0 && BK.isBlocked(this.user.nick); },
       isFriend() { return lists.n >= 0 && KBLC.sanitizeState(BK.read(KBLC.KEYS.STATE)).friends.some((f) => low(f.nick) === low(this.user.nick)); },
     },
@@ -167,6 +216,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       block() { BK.askBlock(this.user.nick); },
       report() { BK.reportUser(this.network, this.user.nick); },
       play() {
+        if (!this.plays) { BK.notOurs(this.network, this.user.nick); return; }
         const b = state.addBuffer(this.network.id, this.user.nick);
         state.setActiveBuffer(this.network.id, b.name);
         if (state.ui.is_narrow) state.$emit('userbox.hide');
@@ -229,6 +279,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       blank() { const m = this.image.startsWith(BK.AVATARS) && /\/default\/([0-9a-f])[0-9a-f]{31}\.png/.exec(this.image); return m ? BK.AVATARS + 'default/' + m[1] + '0'.repeat(31) + '.png' : ''; },
       colour() { return this.user ? this.user.getColour() : undefined; },
       known() { return !!(this.user && this.user.account); },
+      ours() { return !!(this.network && this.user) && ours(this.network, this.user.nick) === 'si'; },
       status() {
         if (!this.network || !this.user) return false;
         if (this.forceShowStatus) return true;
@@ -245,7 +296,8 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
         <image v-if="image" :href="image" :mask="blank ? 'url(#' + id + ')' : null" width="100" height="100" preserveAspectRatio="xMidYMid slice" class="kiwi-avatar-image" @error="failed"/>
       </g>
       <circle v-if="status" :transform="turn" r="12" cx="50" cy="0" class="kiwi-avatar-status" :class="{ 'kiwi-avatar-status--toggle': allowToggle, 'kiwi-avatar-status--away': user.isAway(), 'kiwi-avatar-status--offline': user.isOffline() }" @click.stop="toggle"/>
-      <g v-if="known" class="bk-ava-known"><title>Nick registrato</title><circle cx="82" cy="82" r="18" fill="#1b7a3d" stroke="#fff" stroke-width="4"/><path d="M73 82l7 7 12-13" fill="none" stroke="#fff" stroke-width="6"/></g></svg>`,
+      <g v-if="known" class="bk-ava-known"><title>Nick registrato</title><circle cx="83" cy="83" r="15" fill="#1b7a3d" stroke="#fff" stroke-width="3.5"/><path d="M75.5 83l6 6 10-11" fill="none" stroke="#fff" stroke-width="5"/></g>
+      <g v-if="ours" class="bk-ava-ours"><title>Usa Better KiwiIrc</title><circle cx="17" cy="83" r="15" fill="#2a2d20" stroke="#fff" stroke-width="3.5"/><image href="bk/icons/icon-48.png" x="5.5" y="71.5" width="23" height="23"/></g></svg>`,
     methods: {
       failed() { const a = this.user && this.user.avatar; if (a) Object.assign(a, { small: '', large: '' }); },
       toggle() {

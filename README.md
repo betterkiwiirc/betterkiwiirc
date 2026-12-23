@@ -9,7 +9,7 @@ Dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.11.1
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.12.0
 
 <img src="immagini/computer-foto.png" width="820" alt="Una chat privata al computer, con una foto a una visualizzazione aperta e i pulsanti Ingrandisci, Scarta e Segnala">
 
@@ -24,6 +24,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 ## Cosa offre
 
 **Foto, audio e file**
+- Video brevi, PDF e TXT. Nessun altro tipo di file, e i programmi ricevuti da altri client vengono fermati.
 - Foto e note audio a tempo: una visualizzazione, 10 secondi, 1 minuto (gli audio: un ascolto) oppure circa 2 ore.
 - Si aprono dentro la chat, se anche chi riceve usa Better KiwiIrc. Negli altri client arriva un link.
 - Chi riceve può sempre ingrandire, scartare, verificare o segnalare. Chi manda viene avvisato che una foto ricevuta si può anche conservare.
@@ -42,8 +43,8 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Chat private aperte sempre a portata di dito, con contatori solo per privati e menzioni.
 - Rientro automatico dopo una caduta della connessione, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.
 - Scelta del server: SimosNap è il predefinito, le altre reti funzionano se accettano collegamenti da altri siti.
-- Risposta a un singolo messaggio, nei canali e in privato: si trascina di lato sul telefono, doppio clic al computer.
-- Reazioni ai messaggi ed eliminazione dei propri: tocco lungo sul telefono, faccina passando col mouse.
+- Risposta a un singolo messaggio, nei canali e in privato: si trascina di lato, col dito o col mouse.
+- Doppio tocco o doppio clic: cuoricino. Altre reazioni ed eliminazione dei propri messaggi: tocco lungo sul telefono, faccina passando col mouse.
 - "Sta scrivendo…" reciproco: lo vede solo chi lo tiene acceso per sé.
 - Tris nelle chat private, con tempo e punteggio.
 - Avatar per chi ha il nick registrato.

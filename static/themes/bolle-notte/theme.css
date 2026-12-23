@@ -2,31 +2,38 @@
 @import '../bolle/theme.css';
 
 :root {
-    --bolle-chat: #0f1a21;
-    --bolle-in: #22323d;
-    --bolle-out: #1f5674;
+    --bolle-chat: #0d1418;
+    --bolle-sfondo: radial-gradient(110% 80% at 0% 0%, #17323a 0%, transparent 60%), radial-gradient(110% 90% at 100% 100%, #232341 0%, transparent 62%), linear-gradient(#0d1418, #0d1418);
+    --bolle-canale: radial-gradient(110% 80% at 0% 0%, #14262c 0%, transparent 60%), radial-gradient(110% 90% at 100% 100%, #1a1b30 0%, transparent 62%), #10181c;
+    --bolle-in: #1f2c33;
+    --bolle-out: #1b4f63;
     --bolle-text: #e6eef2;
     --bolle-soft: #b3c4ce;
-    --bolle-head: #1a2932;
+    --bolle-head: #172126;
 
     --brand-primary: #5db1dc;
     --brand-primary-hover: #86c8e8;
-    --brand-midtone: #22323d;
+    --brand-midtone: #25333a;
     --brand-darktone: #93a5b0;
-    --brand-default-bg: #142028;
+    --brand-default-bg: #11191d;
     --brand-error: #d2605a;
     --brand-input-border: #3b4f5c;
 
-    --comp-header-option-active-bg: #2f4655;
+    --comp-header-name-fg: #e6eef2;
+    --comp-header-option-active-fg: #d8f0fa;
+    --comp-statebrowser-channel-active-fg: #e8f6fc;
+    --comp-header-option-active-bg: #21414f;
     --comp-statebrowser-fg: #d3dfe5;
-    --comp-statebrowser-bg: #17242d;
-    --comp-statebrowser-bg-networkname: #22323d;
-    --comp-statebrowser-channel-active-bg: #1f5674;
-    --comp-usermenu-open-bg: #22323d;
-    --comp-statebrowser-network-border: #3b4f5c;
-    --comp-sidebar-bg: #17242d;
+    --comp-statebrowser-bg: #141d22;
+    --comp-statebrowser-bg-networkname: #1d292f;
+    --comp-statebrowser-channel-active-bg: #21414f;
+    --comp-usermenu-open-bg: #1d292f;
+    --comp-statebrowser-network-border: #25333a;
+    --comp-sidebar-bg: #141d22;
     --comp-sidebar-fg: #d3dfe5;
     --comp-scroller-bg: #22323d;
     --comp-scroller-fg: #4d6270;
-    --comp-border: #2f4655;
+    --comp-border: #25333a;
 }
+
+.kiwi-messagelist:has(.bk-dm) { background-image: url(sfondo.svg), var(--bolle-sfondo); }

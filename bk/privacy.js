@@ -111,15 +111,10 @@ kiwi.plugin('better-kiwi-riservatezza', (kiwi) => {
 
   // ================================================================ sopra la lista delle chat
   kiwi.addUi('browser', {
-    data: () => ({ typing, gate }),
-    template: `<div class="bk-lists bk-quicks">
-      <button type="button" role="switch" class="bk-type" :aria-checked="String(typing.on)" title="Se è spento non lo mandi e non lo vedi" @click="flip"><i class="fa" :class="typing.on ? 'fa-commenting' : 'fa-commenting-o'" aria-hidden="true"></i> Sta scrivendo… <b>{{ typing.on ? 'acceso' : 'spento' }}</b></button>
-      <button v-if="gate.asks.length" type="button" class="bk-asks" @click="again"><i class="fa fa-user-plus" aria-hidden="true"></i> Richieste <b>{{ gate.asks.length }}</b></button></div>`,
+    data: () => ({ gate }),
+    template: `<div v-if="gate.asks.length" class="bk-lists">
+      <button type="button" class="bk-asks" @click="again"><i class="fa fa-user-plus" aria-hidden="true"></i> Richieste <b>{{ gate.asks.length }}</b></button></div>`,
     methods: {
-      flip() {
-        BK.setTyping(!typing.on);
-        BK.toast(typing.on ? 'Acceso: vedi chi sta scrivendo, e chi lo tiene acceso vede quando scrivi tu.' : 'Spento: nessuno vede quando scrivi, e tu non vedi gli altri.');
-      },
       again() { gate.asks.forEach((a) => { a.later = false; }); if (state.ui.is_narrow) state.$emit('statebrowser.hide'); },
     },
   });
