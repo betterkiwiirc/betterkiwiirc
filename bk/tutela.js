@@ -94,7 +94,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
   BK.life = life;
   BK.lifePicker = lifePicker;
   // dove finisce il file: detto prima di mandarlo
-  BK.lifeWhere = (what) => el('p', 'bk-hint', `Dove va: su ${BKOnce.HOST}, un sito gratuito esterno${what === 'file' ? '. Chi ha il link può scaricarlo' : `. Le durate brevi sono cifrate e si aprono da una nostra pagina, che non conserva copie. Con "${OPTIONS[what]().pop()[1]}" può vederlo chiunque abbia il link`}.`);
+  BK.lifeWhere = (what) => el('p', 'bk-hint', `Dove va: su ${BKOnce.HOST}, un sito gratuito esterno${what === 'file' ? '. Chi ha il link può scaricarlo' : `. Le durate brevi sono cifrate e si aprono da una nostra pagina, che non conserva copie. Se il sito è fermo, te ne propongo uno di riserva. Con "${OPTIONS[what]().pop()[1]}" può vederlo chiunque abbia il link`}.`);
   BK.lifeWarn = () => el('p', 'bk-warn', BKOnce.WARN);
 
   // ================================================================ avviso prima del primo invio
@@ -117,6 +117,38 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
       yes.focus();
     });
     return asking;
+  };
+
+  // Il sito dei file cifrati e' fermo: si puo' usare la riserva, che pero' vede il file. Si chiede una volta per
+  // sessione; dopo il primo si' resta solo un avviso breve. Chi aspetta viene richiesto al prossimo invio.
+  const PLAIN = 'bk:non-cifrato';
+  let offering = null;
+  BK.agreePlain = (kind) => {
+    const audio = kind === 'audio';
+    let said = false;
+    try { said = !!sessionStorage.getItem(PLAIN); } catch (e) { /* niente memoria: si chiede ogni volta */ }
+    if (said) {
+      BK.toast(`${BKOnce.HOST} è ancora fermo: uso ${BKOnce.PLAIN}, non cifrato.`);
+      return Promise.resolve(true);
+    }
+    if (offering) return offering;
+    offering = new Promise((resolve) => {
+      const done = (v) => { offering = null; resolve(v); };
+      const d = dialog('Il sito cifrato non risponde', () => done(false));
+      const list = el('ul', 'bk-list');
+      list.append(
+        el('li', '', `${audio ? 'L\'audio' : 'La foto'} non sarebbe cifrat${audio ? 'o' : 'a'}: chi gestisce ${BKOnce.PLAIN} potrebbe veder${audio ? 'lo' : 'la'}.`),
+        el('li', '', 'La durata resta quella scelta: dopo l\'apertura chiediamo al sito di cancellare il file. Non possiamo verificare se ne tiene copie.'),
+        el('li', '', 'Se il contenuto è intimo o riconoscibile, meglio aspettare.'),
+      );
+      const yes = button('bk-go', 'Manda non cifrat' + (audio ? 'o' : 'a'), () => { try { sessionStorage.setItem(PLAIN, '1'); } catch (e) { /* niente memoria */ } d.close(true); done(true); });
+      const no = button('bk-second', 'Aspetta, non mandare', () => d.close());
+      d.card.append(el('p', '', `${BKOnce.HOST} ora è fermo. Posso usare un sito gratuito di riserva, con questi limiti:`), list, yes, no,
+        el('p', 'bk-hint', 'Se scegli di mandare, per questa sessione non te lo chiedo più.'));
+      no.style.cssText = 'width:100%;min-height:44px;margin:8px 0 10px';
+      no.focus();
+    });
+    return offering;
   };
 
   // ================================================================ foto vera o presa dal web?
@@ -180,11 +212,12 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
       `Link: ${item.url}`,
     ];
     if (item.once) {
+      const coded = item.once.plain ? '' : ' cifrato';
       out.push(
-        hash ? `Indirizzo del file cifrato: ${BKOnce.fileUrl(hash)}` : `Il file non risulta più su ${BKOnce.HOST}.`,
-        `Impronta SHA-256 del file cifrato: ${hash || 'non disponibile'}`,
+        hash ? `Indirizzo del file${coded}: ${BKOnce.fileUrl(hash, item.once)}` : `Il file non risulta più su ${BKOnce.hostOf(item.once)}.`,
+        `Impronta SHA-256 del file${coded}: ${hash || 'non disponibile'}`,
         item.once.life === 'h' ? 'Il file scade da solo dopo poche ore.' : 'Attenzione: aprire il link dal browser cancella il file dal sito dopo la visione.',
-        `Per decifrare senza cancellare: scaricare dall'indirizzo qui sopra; AES-256-GCM, IV di 12 byte a zero, chiave = SHA-256 del testo "bk-chiave:${item.once.code}"; il primo byte dice quanto è lungo il tipo, che precede il file.`,
+        item.once.plain ? 'Il file non è cifrato: per vederlo senza cancellarlo si scarica dall\'indirizzo qui sopra.' : `Per decifrare senza cancellare: scaricare dall'indirizzo qui sopra; AES-256-GCM, IV di 12 byte a zero, chiave = SHA-256 del testo "bk-chiave:${item.once.code}"; il primo byte dice quanto è lungo il tipo, che precede il file.`,
       );
     } else if (/\/[0-9a-f]{64}\./.test(item.src || '')) out.push(`Impronta SHA-256 del file: ${/\/([0-9a-f]{64})\./.exec(item.src)[1]}`);
     if (info) out.push(`Contenuto visto: ${info.type}, ${info.size} byte, impronta SHA-256 ${info.hash}`);

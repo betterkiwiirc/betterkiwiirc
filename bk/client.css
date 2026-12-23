@@ -478,17 +478,10 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 #bk-panel .bk-voice a { color: #f2c55c; }
 @media (max-width: 799px) { .bk-home > .bk-voice { order: 3; } }
 
-.bk-tell { border: 1px solid #434733; border-radius: 12px; }
-.bk-tell summary { padding: 12px 16px; font-weight: 600; text-align: center; color: #f1efe6; cursor: pointer; }
-.bk-tell > div { display: grid; align-items: end; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 4px 16px 14px; text-align: center; }
-.bk-tell h3 { margin: 0 0 8px; padding: 0; font-size: 15px; color: #f1efe6; }
-.bk-tell a { display: block; margin-top: 8px; padding: 9px 6px; border: 1px solid #7a7f62; border-radius: 8px; font-weight: 600; text-decoration: none; }
-.bk-tell p { grid-column: 1 / -1; margin: 0; font-size: 13px; }
-.bk-tell code { font-size: 13px; overflow-wrap: anywhere; user-select: all; }
-.bk-tell button { min-height: 32px; margin: 0 0 4px 6px; padding: 0 10px; border: 1px solid #7a7f62; border-radius: 8px; background: none; color: inherit; font: 600 13px system-ui, sans-serif; cursor: pointer; }
-#bk-panel .bk-tell { border: 0; }
-#bk-panel .bk-tell summary { padding: 6px 0; }
-#bk-panel .bk-tell > div { padding: 4px 0 6px; }
+.bk-voice p { margin: 0; }
+.bk-voice button { min-height: 32px; margin-left: 6px; padding: 0 10px; border: 1px solid #7a7f62; border-radius: 8px; background: none; color: inherit; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+.bk-home > .bk-voice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; padding: 10px 16px; border: 1px solid #434733; border-radius: 12px; }
+@media (max-width: 799px) { .bk-home > .bk-voice { line-height: 2.1; } .bk-home > .bk-voice button { margin-left: 0; } }
 /* pagina della netiquette */
 .bk-doc { margin: 0 auto; width: 100%; max-width: 680px; }
 .bk-doc .bk-logo { max-width: 420px; }

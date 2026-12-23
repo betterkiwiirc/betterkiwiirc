@@ -584,19 +584,11 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     const q = kind === 'problema' ? { template: 'problema.yml', versione: BK.version, dispositivo: browser + ' su ' + system } : { template: 'idea.yml' };
     return PROJECT + '/issues/new?' + new URLSearchParams(q);
   }
-  // un solo riquadro con due colonne uguali: per ognuna si sceglie tra mail privata e GitHub, pubblico
-  function voiceBox(kind, name, subject) {
-    const git = voiceUrl(kind).replace(/&/g, '&amp;');
-    const text = kind === 'problema' ? `\n\n\nVersione ${BK.version}` : '';
-    const mail = conf.mail && `mailto:${conf.mail}?subject=${encodeURIComponent(subject)}${text ? '&amp;body=' + encodeURIComponent(text) : ''}`;
-    return `<section><h3>${name}</h3>
-      ${mail ? `<a href="${mail}">Scrivi una mail</a>` : ''}
-      <a href="${git}" target="_blank" rel="noopener noreferrer">Scrivi su GitHub</a></section>`;
-  }
-  const VOICE = `<details class="bk-tell"><summary>Segnala un problema o proponi un'idea</summary><div>
-    ${voiceBox('problema', 'Segnala un problema', 'Problema con Better KiwiIrc')}${voiceBox('idea', 'Proponi un\'idea', 'Un\'idea per Better KiwiIrc')}
-    <p>${conf.mail ? `La mail la leggiamo solo noi: <code>${conf.mail}</code> <button type="button" data-bk-copy="${conf.mail}">Copia indirizzo</button><br>` : ''}
-      Su GitHub la pagina è pubblica e serve un account. Non mandare password, chat private o dati di altre persone.</p></div></details>`;
+  // una mail sola per tutto; su GitHub ogni richiesta ha il suo modulo
+  const git = (kind, name) => `<a href="${voiceUrl(kind).replace(/&/g, '&amp;')}" target="_blank" rel="noopener noreferrer">${name}</a>`;
+  const VOICE = `${conf.mail ? `<p><b>Problemi o idee?</b> <a href="mailto:${conf.mail}?subject=Better%20KiwiIrc">Contattaci via mail</a>
+      <button type="button" data-bk-copy="${conf.mail}" title="${conf.mail}">Copia indirizzo</button></p>` : ''}
+    <p>${conf.mail ? 'Oppure apri' : 'Apri'} su GitHub, in pubblico: ${git('problema', 'segnala un problema')} · ${git('idea', 'proponi un\'idea')}</p>`;
   document.addEventListener('click', async (e) => {
     const b = e.target.closest && e.target.closest('[data-bk-copy]');
     if (!b) return;

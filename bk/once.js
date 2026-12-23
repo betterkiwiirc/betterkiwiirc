@@ -6,6 +6,10 @@
 (function () {
   'use strict';
   const HOST = 'nostr.download'; // l'unico provato che accetta file cifrati (gli altri li rifiutano)
+  // Riserva per le durate brevi, solo col consenso di chi manda: accetta soltanto foto e audio leggibili, quindi
+  // NON cifrati. Il resto e' uguale: il codice trova il file e permette di cancellarlo. Nel link la lettera e' maiuscola.
+  const PLAIN = 'cdn.nostrcheck.me';
+  const hostOf = (it) => (it.plain ? PLAIN : HOST);
   const VIEW = 'https://betterkiwiirc.github.io/betterkiwiirc/v/';
   const STORE = 'bk:once_v1';
   const LOOK = 5 * 60; // "una visualizzazione" lasciata aperta si chiude da sola
@@ -48,8 +52,14 @@
   const aes = async (code, use) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', text('bk-chiave:' + code)), 'AES-GCM', false, [use]);
   const ownKey = (code) => sha(text('bk-cancella:' + code));
   const IV = new Uint8Array(12); // ogni file ha la sua chiave, mai riusata
-  async function seal(blob, kind, life) {
+  async function seal(blob, kind, life, spare) {
     const code = newCode();
+    if (spare) {
+      // qualche byte a caso in coda (foto e audio li ignorano): lo stesso file mandato due volte resta due file distinti
+      const body = new Blob([blob, crypto.getRandomValues(new Uint8Array(16))], { type: (blob.type || '').split(';')[0] });
+      const up = Object.keys(TYPES).find((k) => TYPES[k][0] === kind && TYPES[k][1] === life).toUpperCase();
+      return { host: PLAIN, hash: await sha(await body.arrayBuffer()), key: await ownKey(code), body, url: `${VIEW}#${up}${code}` };
+    }
     const type = text((blob.type || '').split(';')[0].slice(0, 100));
     const plain = new Uint8Array(await new Blob([new Uint8Array([type.length]), type, blob]).arrayBuffer());
     const body = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: IV }, await aes(code, 'encrypt'), plain);
@@ -60,8 +70,10 @@
     let u;
     try { u = new URL(url); } catch (e) { return null; }
     if ((u.host !== new URL(VIEW).host && u.host !== location.host) || !u.pathname.endsWith('/v/')) return null;
-    const m = /^#([usmhab])([A-Za-z0-9]{16})$/.exec(u.hash);
-    return m ? { kind: TYPES[m[1]][0], life: TYPES[m[1]][1], code: m[2], url: u.href } : null;
+    const m = /^#([usmhabUSMA])([A-Za-z0-9]{16})$/.exec(u.hash);
+    if (!m) return null;
+    const [kind, life] = TYPES[m[1].toLowerCase()];
+    return { kind, life, code: m[2], url: u.href, plain: m[1] < 'a' };
   }
   const GONE = 'non c\'è più: è già stata aperta, cancellata o è scaduta';
   // chiede al sito quale file corrisponde al codice; '' se non c'e' piu'
@@ -72,7 +84,7 @@
     const { schnorr } = await import(new URL('bk/lib/secp256k1.js', document.baseURI).href);
     let r;
     try {
-      r = await fetch(`https://${HOST}/list/${hex(schnorr.getPublicKey(bytes(key)))}`, { headers: { Authorization: await permit('list', '', key) }, credentials: 'omit', cache: 'no-store' });
+      r = await fetch(`https://${hostOf(it)}/list/${hex(schnorr.getPublicKey(bytes(key)))}`, { headers: { Authorization: await permit('list', '', key) }, credentials: 'omit', cache: 'no-store' });
     } catch (e) { throw new Error('il sito non è raggiungibile, riprova'); }
     if (r.status === 404) return '';
     if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
@@ -81,7 +93,7 @@
     found.set(it.code, f.sha256);
     return f.sha256;
   }
-  const fileUrl = (hash) => `https://${HOST}/${hash}`;
+  const fileUrl = (hash, it) => `https://${hostOf(it)}/${hash}`;
   const name = (it) => ((it.kind === 'audio' ? 'Audio ' : 'Foto ') + LIFE[it.life][it.kind]).trim();
 
   // ---------------------------------------------------------------- che fine ha fatto ogni file (solo su questo dispositivo)
@@ -94,6 +106,7 @@
   function mark(it, state, del) {
     const b = book();
     b[it.code] = { s: state, t: Date.now() };
+    if (it.plain) b[it.code].p = 1; // sta sul sito di riserva
     if (del) b[it.code].del = 1; // finche' il sito non conferma la cancellazione
     const rows = Object.entries(b).sort((x, y) => y[1].t - x[1].t).slice(0, 400);
     const cut = Object.fromEntries(rows);
@@ -108,28 +121,33 @@
     if (!hash) throw new Error(GONE);
     let r;
     try {
-      r = await fetch(fileUrl(hash), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+      r = await fetch(fileUrl(hash, it), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
     } catch (e) { throw new Error('il sito non è raggiungibile, riprova'); }
     if (r.status === 404 || r.status === 410) throw new Error(GONE);
     if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
     const body = await r.arrayBuffer();
     if (await sha(body) !== hash) throw new Error('il file è rovinato');
+    const good = it.kind === 'audio' ? /^audio\/[\w.+-]+$/ : /^image\/(?:jpeg|png|webp|gif|avif)$/;
+    if (it.plain) {
+      const got = (r.headers.get('content-type') || '').split(';')[0];
+      if (!good.test(got)) throw new Error('il contenuto non è quello annunciato');
+      return { blob: new Blob([body], { type: got }), hash };
+    }
     let plain;
     try {
       plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: IV }, await aes(it.code, 'decrypt'), body));
     } catch (e) { throw new Error('il link non è completo'); }
     const type = new TextDecoder().decode(plain.subarray(1, 1 + plain[0]));
-    const good = it.kind === 'audio' ? /^audio\/[\w.+-]+$/ : /^image\/(?:jpeg|png|webp|gif|avif)$/;
     if (!good.test(type)) throw new Error('il contenuto non è quello annunciato');
     const data = plain.slice(1 + plain[0]);
     return { blob: new Blob([data], { type }), hash: await sha(data) };
   }
-  const wipe = (hash, auth) => fetch(fileUrl(hash), { method: 'DELETE', headers: { Authorization: auth }, credentials: 'omit', keepalive: true });
+  const wipe = (it, hash, auth) => fetch(fileUrl(hash, it), { method: 'DELETE', headers: { Authorization: auth }, credentials: 'omit', keepalive: true });
   // 'ok' = cancellato adesso, 'gone' = non c'era gia' piu'
   async function remove(it, auth) {
     const hash = await locate(it);
     if (!hash) return 'gone';
-    const r = await wipe(hash, auth || await permit('delete', hash, await ownKey(it.code)));
+    const r = await wipe(it, hash, auth || await permit('delete', hash, await ownKey(it.code)));
     if (r.status === 404) return 'gone';
     if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
     return 'ok';
@@ -148,7 +166,7 @@
   function retry() {
     for (const [code, r] of Object.entries(book())) {
       if (!r.del || (current && current.code === code) || Date.now() - r.t < (LOOK + DECIDE + 30) * 1000) continue;
-      erase({ code });
+      erase({ code, plain: !!r.p });
     }
   }
   setTimeout(retry, 6000);
@@ -291,7 +309,7 @@
   }
 
   window.BKOnce = {
-    HOST, LIFE, WARN, GONE, sha, hex, permit, seal, parse, name, stateOf, mark, open, remove, locate, fileUrl, read: fetchFile,
+    HOST, PLAIN, hostOf, LIFE, WARN, GONE, sha, hex, permit, seal, parse, name, stateOf, mark, open, remove, locate, fileUrl, read: fetchFile,
     watch(f) { watchers.add(f); return () => watchers.delete(f); },
     // il riquadro aperto torna nel suo messaggio quando si rientra nella chat
     adopt(it, into) {

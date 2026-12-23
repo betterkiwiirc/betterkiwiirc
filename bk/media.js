@@ -54,12 +54,19 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   // foto o audio a tempo, cifrati (vedi once.js). Se nessuno li apre, dopo un giorno (o alla scadenza) li cancella chi li ha mandati.
   async function once(blob, { kind, life, hours, onProgress }) {
     const links = BK.linksOk(); // intanto controllo se i link passano: serve a deliver()
-    const f = await BKOnce.seal(blob, kind, life);
+    let f = await BKOnce.seal(blob, kind, life);
     if (f.body.size > MAX) throw new Error('il file supera i 20 MB');
     try {
       await put(f.host, f.body, f.body.type, await permit('upload', f.hash, f.key), onProgress);
     } catch (e) {
-      throw new Error(e.message + '. Per ora le durate brevi non sono disponibili: riprova o scegli una durata in ore');
+      if (life === 'h') throw e; // chi chiama passa da solo agli altri siti
+      if (!(await BK.agreePlain(kind))) throw new Error('il sito dei file cifrati non risponde: riprova più tardi');
+      f = await BKOnce.seal(blob, kind, life, true);
+      try {
+        await put(f.host, f.body, f.body.type, await permit('upload', f.hash, f.key), onProgress);
+      } catch (x) {
+        throw new Error(x.message + '. Non risponde nemmeno il sito di riserva: riprova più tardi');
+      }
     }
     const expires = Date.now() + (life === 'h' ? hours : 24) * HOUR;
     BK.write(SENT, sent().concat({ host: f.host, hash: f.hash, key: f.key, expires }).slice(-300));

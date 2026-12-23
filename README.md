@@ -7,7 +7,7 @@ Dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.14.2
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.15.0
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -88,7 +88,7 @@ Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. Noi facciamo 
 | **Password e chat private** | Restano nel tuo browser solo se scegli "Ricordami": le chat, quelle degli ultimi 14 giorni. |
 | **Pubblicità** | Nessuna. |
 | **Conteggio delle visite** | Contiamo quante volte si apre la pagina e quante si entra in chat, e su quale rete tra quelle in elenco. Usiamo [GoatCounter](https://www.goatcounter.com/help/privacy): niente cookie, nessun nick, canale o messaggio. Il servizio stima anche browser, sistema e Paese, e dichiara di non salvare l'indirizzo IP. |
-| **Foto e audio a tempo breve** | Sono cifrati nel tuo browser prima dell'invio e cancellati dopo l'apertura. Se nessuno li apre, li cancella il client di chi li ha mandati, dopo 24 ore e quando è aperto. |
+| **Foto e audio a tempo breve** | Sono cifrati nel tuo browser prima dell'invio e cancellati dopo l'apertura. Se nessuno li apre, li cancella il client di chi li ha mandati, dopo 24 ore e quando è aperto. Se il sito dei file cifrati è fermo, proponiamo una riserva **non cifrata**: chi manda viene avvisato prima e può scegliere di aspettare. |
 
 **I limiti, detti con chiarezza**
 - I messaggi passano dal server che scegli, di partenza SimosNap, come con qualunque altro client.

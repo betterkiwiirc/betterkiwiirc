@@ -12,8 +12,8 @@
 <meta property="og:image" content="https://betterkiwiirc.github.io/betterkiwiirc/bk/icons/icon-192.png">
 <title>Better KiwiIrc - file a tempo</title>
 <link rel="icon" type="image/png" href="bk/icons/icon-48.png">
-<link rel="stylesheet" href="bk/client.css?v=8a72c63d">
-<script src="bk/once.js?v=8a72c63d"></script>
+<link rel="stylesheet" href="bk/client.css?v=52b84a94">
+<script src="bk/once.js?v=52b84a94"></script>
 </head>
 <body>
 <div class="bk-start"><main class="bk-card" id="card">
@@ -29,13 +29,15 @@
     </ul>
     <a class="bk-enter" href="./" target="_blank" rel="noopener">Entra in chat</a>
   </section>
-  <footer>Il file sta su nostr.download, cifrato. Questa pagina lo apre e non ne conserva copie.</footer>
+  <footer id="where"></footer>
 </main></div>
 <script>
 (function () {
   'use strict';
   const body = document.getElementById('body');
   const it = BKOnce.parse(location.href);
+  const coded = it && it.plain ? '' : ' cifrato';
+  if (it) document.getElementById('where').textContent = `Il file sta su ${BKOnce.hostOf(it)}, ${it.plain ? 'non cifrato' : 'cifrato'}. Questa pagina lo apre e non ne conserva copie.`;
   const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; body.append(e); return e; };
   const link = (href, text) => { const a = document.createElement('a'); a.href = href; a.textContent = text; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
   function save(blob, name) {
@@ -59,9 +61,9 @@
       const t = new Date();
       const rows = ['SEGNALAZIONE DI CONTENUTO ILLEGALE - chat IRC', '', 'Il file segnalato NON è allegato.', '',
         'Inviato da: ' + (nick.value.trim() || 'non indicato'), 'Segnalazione preparata: ' + t.toLocaleString('it-IT') + ' (UTC ' + t.toISOString().slice(0, 19).replace('T', ' ') + ')',
-        'Link: ' + it.url, 'Indirizzo del file cifrato: ' + (hash ? BKOnce.fileUrl(hash) : 'non risulta più sul sito'), 'Impronta SHA-256 del file cifrato: ' + (hash || 'non disponibile'),
+        'Link: ' + it.url, 'Indirizzo del file' + coded + ': ' + (hash ? BKOnce.fileUrl(hash, it) : 'non risulta più sul sito'), 'Impronta SHA-256 del file' + coded + ': ' + (hash || 'non disponibile'),
         'Attenzione: aprire il link dal browser cancella il file dal sito dopo la visione.',
-        'Per decifrare senza cancellare: scaricare dall\'indirizzo qui sopra; AES-256-GCM, IV di 12 byte a zero, chiave = SHA-256 del testo "bk-chiave:' + it.code + '"; il primo byte dice quanto è lungo il tipo, che precede il file.',
+        it.plain ? 'Il file non è cifrato: per vederlo senza cancellarlo si scarica dall\'indirizzo qui sopra.' : 'Per decifrare senza cancellare: scaricare dall\'indirizzo qui sopra; AES-256-GCM, IV di 12 byte a zero, chiave = SHA-256 del testo "bk-chiave:' + it.code + '"; il primo byte dice quanto è lungo il tipo, che precede il file.',
         info ? 'Contenuto visto: ' + info.type + ', ' + info.size + ' byte, impronta SHA-256 ' + info.hash : '', '', 'Testo della chat (incollalo qui sotto):', ''];
       save(new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/plain' }), 'segnalazione_' + t.toISOString().slice(0, 10) + '.txt');
     };
