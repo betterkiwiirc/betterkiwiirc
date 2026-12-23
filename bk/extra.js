@@ -79,8 +79,8 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         <label class="u-checkbox-wrapper"><span>Mostra avatar nella lista utenti</span><input v-model="avatars" type="checkbox"></label>
         <label class="u-checkbox-wrapper"><span>Mostra ingressi e uscite nel canale</span><input v-model="joins" type="checkbox"></label>
         <label class="u-checkbox-wrapper"><span>Mostra messaggi tecnici del server</span><input v-model="raw" type="checkbox"></label>
-        <p class="bk-mine"><button type="button" @click="avatar">Il tuo avatar</button></p>
-        <p class="bk-note">Per caricarlo serve un nick registrato.</p>
+        ${BK.home ? `<p class="bk-mine"><button type="button" @click="avatar">Il tuo avatar</button></p>
+        <p class="bk-note">Per caricarlo serve un nick registrato.</p>` : ''}
         <p class="bk-note">Il tema (chiaro, scuro, Telegram, Discord…) si sceglie nella scheda Generali.</p>
       </div></div>`,
     methods: { avatar: () => BK.openAvatar() },
@@ -431,14 +431,14 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         <label>Password<input v-model="pass" type="password" autocomplete="new-password" minlength="5" required></label>
         <label>Ripeti la password<input v-model="again" type="password" autocomplete="new-password" required></label>
         <p v-if="bad" class="bk-bad">{{ bad }}</p>
-        <button class="bk-go" :disabled="!!bad || !mail || !pass || !again || left > 0 || busy">{{ left > 0 ? 'Aspetta ' + left + ' s: SimosNap vuole il nick in uso da un minuto' : busy ? 'Aspetto NickServ…' : 'Registra' }}</button>
+        <button class="bk-go" :disabled="!!bad || !mail || !pass || !again || left > 0 || busy">{{ left > 0 ? 'Aspetta ' + left + ' s: il server vuole il nick in uso da un minuto' : busy ? 'Aspetto NickServ…' : 'Registra' }}</button>
       </form>
       <form v-if="step === 'login'" @submit.prevent="identify">
         <label>Password del nick<input v-model="pass" type="password" autocomplete="current-password" required></label>
         <button class="bk-go" :disabled="!pass || busy">{{ busy ? 'Aspetto NickServ…' : 'Accedi' }}</button>
       </form>
       <form v-if="step === 'code'" @submit.prevent="confirm">
-        <p>Se ti è arrivata un'email da SimosNap, copia qui il codice che contiene. Guarda anche nello spam.</p>
+        <p>Se ti è arrivata un'email dal server, copia qui il codice che contiene. Guarda anche nello spam.</p>
         <label>Codice di conferma<input v-model.trim="code" autocomplete="one-time-code" autocapitalize="off" required></label>
         <button class="bk-go" :disabled="!code || busy">Conferma</button>
       </form>
@@ -542,12 +542,12 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
 
   // riga in alto a sinistra: il proprio nick al posto del nome della rete
   kiwi.addUi('browser', {
-    data: () => ({ nick }),
+    data: () => ({ nick, home: BK.home }),
     computed: {
       me() { const n = network(); return n ? n.nick : ''; },
       on() { const n = network(); return !!n && n.state === 'connected'; },
     },
-    template: '<div class="bk-me"><b>{{ me }}</b><small>{{ on ? "Connesso" : "Non in linea" }}<template v-if="on"> · <a v-if="nick.known" @click="photo">cambia avatar</a><a v-else @click="go">registra il nick</a></template></small></div>',
+    template: '<div class="bk-me"><b>{{ me }}</b><small>{{ on ? "Connesso" : "Non in linea" }}<template v-if="on"> · <a v-if="nick.known && home" @click="photo">cambia avatar</a><a v-else-if="!nick.known" @click="go">registra il nick</a></template></small></div>',
     methods: { go: openAccount, photo: () => BK.openAvatar() },
   });
 });

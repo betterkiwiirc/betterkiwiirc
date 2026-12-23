@@ -23,17 +23,17 @@
     ],
     "plugins": [
         { "name": "asl", "url": "static/plugins/plugin-asl.js" },
-        { "name": "better-kiwi", "url": "bk/client.js?v=d2c05d17" },
-        { "name": "better-kiwi-chats", "url": "bk/chats.js?v=d2c05d17" },
-        { "name": "better-kiwi-scheda", "url": "bk/userbox.js?v=d2c05d17" },
-        { "name": "better-kiwi-tris", "url": "bk/tris.js?v=d2c05d17" },
-        { "name": "better-kiwi-simosnap", "url": "bk/simosnap.js?v=d2c05d17" },
-        { "name": "better-kiwi-tutela", "url": "bk/tutela.js?v=d2c05d17" },
-        { "name": "better-kiwi-media", "url": "bk/media.js?v=d2c05d17" },
-        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=d2c05d17" },
-        { "name": "better-kiwi-extra", "url": "bk/extra.js?v=d2c05d17" },
-        { "name": "better-kiwi-avatar", "url": "bk/avatar.js?v=d2c05d17" },
-        { "name": "better-columns", "url": "bk/columns.js?v=d2c05d17" }
+        { "name": "better-kiwi", "url": "bk/client.js?v=fb8808fa" },
+        { "name": "better-kiwi-chats", "url": "bk/chats.js?v=fb8808fa" },
+        { "name": "better-kiwi-scheda", "url": "bk/userbox.js?v=fb8808fa" },
+        { "name": "better-kiwi-tris", "url": "bk/tris.js?v=fb8808fa" },
+        { "name": "better-kiwi-simosnap", "url": "bk/simosnap.js?v=fb8808fa" },
+        { "name": "better-kiwi-tutela", "url": "bk/tutela.js?v=fb8808fa" },
+        { "name": "better-kiwi-media", "url": "bk/media.js?v=fb8808fa" },
+        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=fb8808fa" },
+        { "name": "better-kiwi-extra", "url": "bk/extra.js?v=fb8808fa" },
+        { "name": "better-kiwi-avatar", "url": "bk/avatar.js?v=fb8808fa" },
+        { "name": "better-columns", "url": "bk/columns.js?v=fb8808fa" }
     ],
     "startupOptions": {
         "server": "kiwi-sock-01.simosnap.com",
@@ -46,6 +46,14 @@
         "remember_buffers": false
     },
     "betterKiwi": {
+        "version": "fb8808fa",
+        "servers": [
+            { "id": "simosnap", "name": "SimosNap", "channel": "#chatitaly", "note": "Rete italiana. Funziona tutto: avatar, controllo dei nick, foto." },
+            { "id": "swiftirc", "name": "SwiftIRC", "url": "wss://fiery.swiftirc.net:4443", "channel": "#swiftirc", "note": "Rete internazionale, si parla in inglese." },
+            { "id": "unrealircd", "name": "UnrealIRCd", "url": "wss://irc.unrealircd.org/", "channel": "#unreal-support", "note": "Assistenza sui server IRC, in inglese." },
+            { "id": "ergo", "name": "Ergo", "url": "wss://irc.ergo.chat/webirc", "channel": "", "note": "Rete del programma Ergo, in inglese." },
+            { "id": "libertacasa", "name": "LibertaCasa", "url": "wss://liberta.casa/webirc", "channel": "", "note": "Rete internazionale, si parla in inglese." }
+        ],
         "routes": [
             { "name": "diretta", "direct": true, "server": "kiwi-sock-01.simosnap.com", "port": 7002, "tls": true },
             { "name": "gateway", "direct": false, "server": "kiwi-sock-01.simosnap.com", "port": 7002, "tls": true }

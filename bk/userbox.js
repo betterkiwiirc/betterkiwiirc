@@ -17,6 +17,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
   const key = (n, nick) => n.id + '/' + low(nick);
   const taken = new Map(); // nick -> Promise: qualcuno l'ha registrato?
   function isTaken(nick) {
+    if (!BK.home) return Promise.resolve('no'); // il registro dei nick si puo' chiedere solo a SimosNap
     if (!taken.has(low(nick))) {
       const p = fetch(CHECK + encodeURIComponent(nick), { credentials: 'omit', referrerPolicy: 'no-referrer' })
         .then((r) => (r.ok ? r.json() : {}))
@@ -78,7 +79,8 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
         switch (standing(this.network, this.user)) {
           case 'si': return { kind: 'si', icon: 'fa-check-circle', title: 'Nick registrato', text: who && low(who) !== low(this.user.nick) ? 'Accesso fatto con l\'account ' + who + '.' : 'Accesso fatto con password.' };
           case 'altro': return { kind: 'altro', icon: 'fa-exclamation-triangle', title: 'Accesso non fatto', text: 'Il nick è registrato, ma chi lo usa ora non ha dato la password: potrebbe non essere la stessa persona.' };
-          case 'no': return { kind: 'no', icon: 'fa-user-o', title: 'Nick non registrato', text: 'Chiunque può usare questo nome quando è libero. Tienine conto per amici e blocchi.' };
+          case 'no': if (!BK.home) return { kind: 'no', icon: 'fa-user-o', title: 'Nessun accesso', text: 'Non risulta che chi usa questo nick abbia fatto l\'accesso: potrebbe non essere sempre la stessa persona.' };
+            return { kind: 'no', icon: 'fa-user-o', title: 'Nick non registrato', text: 'Chiunque può usare questo nome quando è libero. Tienine conto per amici e blocchi.' };
           default: return w && w.ev.error
             ? { kind: 'no', icon: 'fa-power-off', title: 'Non è in linea', text: 'Ora non si può controllare se il nick è registrato.' }
             : { kind: 'no', icon: 'fa-spinner fa-spin', title: 'Controllo il nick…', text: '' };
@@ -167,7 +169,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
         return n ? { n, nick: b.name, on: n.state === 'connected' } : null;
       },
       kind() { return this.here ? standing(this.here.n, state.getUser(this.here.n.id, this.here.nick)) : ''; },
-      text() { return { si: 'Registrato', no: 'Non registrato', altro: 'Accesso non fatto' }[this.kind] || ''; },
+      text() { return { si: 'Registrato', no: BK.home ? 'Non registrato' : 'Nessun accesso', altro: 'Accesso non fatto' }[this.kind] || ''; },
       icon() { return { si: 'fa-check-circle', no: 'fa-user-o', altro: 'fa-exclamation-triangle' }[this.kind] || ''; },
     },
     watch: {

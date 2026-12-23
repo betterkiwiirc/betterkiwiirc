@@ -15,11 +15,20 @@
   // ---------------------------------------------------------------- memoria
   // Se la memoria del browser non e' disponibile (o "Ricordami" e' spento per la password)
   // i dati restano solo in questa pagina.
+  // Un nick non e' la stessa persona su due reti: amici, bloccati, password e chat sono separati per server.
+  // SimosNap usa i nomi di sempre, gli altri aggiungono "@server".
+  const HOME = 'simosnap';
+  const OWN = new Set(['kbl_state_v2', 'kbl_state_v1', SECRET, 'history_v1']);
+  let server = null; // null = SimosNap, altrimenti { id, name, url }
+  try { server = JSON.parse(sessionStorage.getItem(PREFIX + 'server') || localStorage.getItem(PREFIX + 'server')); } catch (e) { /* niente memoria */ }
+  if (!server || !server.id || server.id === HOME || !/^wss?:\/\//.test(server.url)) server = null;
+  const at = (key) => (server && OWN.has(key) ? key + '@' + server.id : key);
   const mem = new Map();
   let keepSecrets = false;
   try { keepSecrets = localStorage.getItem(PREFIX + 'keep') === '1'; } catch (e) { /* niente memoria */ }
 
-  function read(key) {
+  function read(name) {
+    const key = at(name);
     let v;
     try {
       const raw = localStorage.getItem(PREFIX + key);
@@ -27,13 +36,14 @@
     } catch (e) {
       v = undefined;
     }
-    if (key === SECRET) return mem.has(key) ? clone(mem.get(key)) : v;
+    if (name === SECRET) return mem.has(key) ? clone(mem.get(key)) : v;
     return v === undefined ? clone(mem.get(key)) : v;
   }
 
-  function write(key, value) {
+  function write(name, value) {
+    const key = at(name);
     let disk = value;
-    if (key === SECRET) {
+    if (name === SECRET) {
       mem.set(key, clone(value));
       if (!keepSecrets && value && value.password) {
         disk = Object.assign({}, value);
@@ -42,7 +52,7 @@
     }
     try {
       localStorage.setItem(PREFIX + key, JSON.stringify(disk));
-      if (key !== SECRET) mem.delete(key);
+      if (name !== SECRET) mem.delete(key);
     } catch (e) {
       mem.set(key, clone(value)); // memoria piena o vietata
     }
@@ -58,7 +68,10 @@
   }
   window.addEventListener('storage', (ev) => {
     if (!ev.key || !ev.key.startsWith(PREFIX + 'kbl_') || ev.newValue === null) return;
-    const key = ev.key.slice(PREFIX.length);
+    let key = ev.key.slice(PREFIX.length);
+    const name = key.replace(/@.*/, '');
+    if (at(name) !== key) return; // dati di un altro server
+    key = name;
     if (key === SECRET) return; // la password in memoria di questa scheda vince
     try {
       notify({ [key]: { newValue: JSON.parse(ev.newValue) } });
@@ -275,7 +288,7 @@
   };
 
   const BK = {
-    version: '0.7.2',
+    version: '0.8.0',
     storage,
     downloads,
     saveCard,
@@ -308,6 +321,15 @@
         update: async () => BK.closePanelOnPhone && BK.closePanelOnPhone(),
       },
     }),
+    get server() { return server; },
+    get home() { return !server; }, // SimosNap: solo li' ci sono avatar, controllo dei nick e caricamenti ufficiali
+    get serverName() { return server ? server.name : 'SimosNap'; },
+    // cambia server: chi chiama ricarica la pagina, perche' ogni parte legge i dati all'avvio
+    setServer(s) {
+      server = s && s.id !== HOME ? { id: s.id, name: s.name, url: s.url } : null;
+      const text = JSON.stringify(server || { id: HOME });
+      try { sessionStorage.setItem(PREFIX + 'server', text); localStorage.setItem(PREFIX + 'server', text); } catch (e) { /* niente memoria */ }
+    },
     // "Ricordami": decide se la password resta sul dispositivo
     keepSecrets(on) {
       const cur = read(SECRET);
@@ -321,7 +343,7 @@
     // tolto "Ricordami": via dal dispositivo anche chat e foto salvate prima
     forgetChats() {
       try {
-        localStorage.removeItem(PREFIX + 'history_v1');
+        for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX + 'history_v1')) localStorage.removeItem(k);
         indexedDB.deleteDatabase('bk-foto');
         indexedDB.deleteDatabase('emoji-picker-element-it');
       } catch (e) { /* niente memoria */ }

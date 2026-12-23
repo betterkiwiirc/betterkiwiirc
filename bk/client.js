@@ -14,6 +14,10 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   const HIST_MSGS = 200;
   const HIST_CHARS = 1500000;
 
+  // Dopo un aggiornamento il browser puo' tenere per qualche minuto la pagina vecchia coi pezzi nuovi:
+  // se non combaciano si ricarica, una volta sola.
+  const loaded = (/[?&]v=(\w+)/.exec((document.querySelector('script[src*="bk/addon.js"]') || {}).src) || [])[1];
+
   // ---------------------------------------------------------------- memoria
   const ss = {
     get(k) { try { return JSON.parse(sessionStorage.getItem('bk:' + k)); } catch (e) { return null; } },
@@ -21,6 +25,10 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     del(k) { try { sessionStorage.removeItem('bk:' + k); } catch (e) { /* niente memoria */ } },
   };
   let login = BK.read(LOGIN) || {};
+  if (conf.version && loaded && conf.version !== loaded && ss.get('reloaded') !== conf.version) {
+    ss.set('reloaded', conf.version);
+    location.reload();
+  }
   let session = ss.get('session'); // presente se la pagina e' stata ricaricata o chiusa dal telefono
   let remember = !!login.remember;
   let net = null;
@@ -52,13 +60,45 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     if (remember) BK.write(HIST, hist);
     else ss.set(HIST, hist);
   }
+  // Ultimi messaggi dei canali: solo in questa scheda, per ritrovarli se il telefono la ricarica.
+  const ROOM_MSGS = 60;
+  let rooms = (session && ss.get('rooms')) || {};
+  let roomTimer = null;
+  function saveRooms() {
+    clearTimeout(roomTimer);
+    roomTimer = null;
+    ss.set('rooms', rooms);
+  }
+  function keepRoom(b, m) {
+    if (!['privmsg', 'action'].includes(m.type) || !m.nick) return;
+    const key = low(b.name);
+    const list = rooms[key] || (rooms[key] = []);
+    list.push({ t: m.time, n: m.nick, m: m.message, y: m.type });
+    if (list.length > ROOM_MSGS) list.shift();
+    if (!roomTimer) roomTimer = setTimeout(saveRooms, 5000);
+  }
+  function restoreRooms() {
+    restoring = true;
+    try {
+      for (const b of net.buffers.filter((x) => x.isChannel())) {
+        b.last_read = Date.now();
+        for (const m of rooms[low(b.name)] || []) {
+          if (!isBlocked(m.n)) state.addMessage(b, { time: m.t, nick: m.n, message: m.m, type: m.y, tags: { 'bk/saved': '1' } });
+        }
+      }
+    } finally {
+      restoring = false;
+    }
+  }
   function touchHistory() {
     if (!histTimer) histTimer = setTimeout(saveHistory, 1500);
   }
   kiwi.on('message.new', (ev) => {
     const m = ev && ev.message;
     const b = ev && ev.buffer;
-    if (restoring || !m || !b || m.ignore || !b.isQuery() || isService(b.name)) return;
+    if (restoring || !m || !b || m.ignore) return;
+    if (b.isChannel()) keepRoom(b, m);
+    if (!b.isQuery() || isService(b.name)) return;
     if (!['privmsg', 'action', 'notice'].includes(m.type) || !m.nick || m.nick === '*') return;
     const key = low(b.name);
     const chat = hist[key] || (hist[key] = { name: b.name, msgs: [] });
@@ -67,7 +107,9 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     touchHistory();
   });
   kiwi.on('buffer.close', (ev) => {
-    if (leaving || !ev || !ev.buffer || !ev.buffer.isQuery()) return;
+    if (leaving || !ev || !ev.buffer) return;
+    if (inChat && ev.buffer.isChannel()) delete rooms[low(ev.buffer.name)];
+    if (!ev.buffer.isQuery()) return;
     delete hist[low(ev.buffer.name)]; // chat chiusa a mano: non torna
     touchHistory();
   });
@@ -200,7 +242,8 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   }
 
   // ---------------------------------------------------------------- collegamento: prima diretto, poi gateway
-  const routes = (conf.routes && conf.routes.length) ? conf.routes : [Object.assign({ name: 'diretta' }, state.settings.startupOptions)];
+  const other = BK.server && new URL(BK.server.url);
+  const routes = other ? [{ name: 'diretta', direct: true, server: other.hostname, port: Number(other.port) || (other.protocol === 'wss:' ? 443 : 80), tls: other.protocol === 'wss:', path: other.pathname + other.search }] : (conf.routes && conf.routes.length) ? conf.routes : [Object.assign({ name: 'diretta' }, state.settings.startupOptions)];
   const trace = [];
   const note = (s) => { trace.push(new Date().toTimeString().slice(0, 8) + ' ' + s); log(s); };
 
@@ -341,9 +384,10 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     if (document.hidden) {
       hiddenAt = Date.now();
       if (histTimer) saveHistory();
+      saveRooms();
     } else if (Date.now() - hiddenAt > 15000 || (net && net.state !== 'connected')) checkAlive();
   });
-  window.addEventListener('pagehide', () => { if (histTimer) saveHistory(); });
+  window.addEventListener('pagehide', () => { if (histTimer) saveHistory(); if (inChat && !leaving) saveRooms(); });
   window.addEventListener('pageshow', (e) => { if (e.persisted) checkAlive(); });
   window.addEventListener('online', () => setTimeout(checkAlive, 500));
 
@@ -355,8 +399,71 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       session.channels = joined;
       ss.set('session', session);
     }
+    const b = state.getActiveBuffer();
+    if (b && ss.get('active') !== b.name) ss.set('active', b.name);
   }
   setInterval(rememberChannels, 3000);
+
+  // ---------------------------------------------------------------- il proprio nick dopo una caduta
+  // Per qualche minuto il server puo' credere ancora vivo il collegamento di prima, e il nick risulta occupato:
+  // Kiwi ne prende uno simile e resterebbe quello. Chi ha la password lo recupera subito (page.js);
+  // per gli altri lo si richiede finche' si libera. Vale solo per un nick gia' avuto in questa sessione.
+  const TRY = [3, 7, 15, 30]; // secondi tra una richiesta e l'altra, poi sempre 30
+  const TRIES = 24; // circa 11 minuti
+  let nickTimer = null;
+  let nickAsked = 0;
+  let chosen = ''; // nick chiesto da chi usa la chat
+  const hasNick = () => !!net && !!session && low(net.nick) === low(session.nick);
+  function reclaim(i) {
+    clearTimeout(nickTimer);
+    if (i >= TRIES || !session || !session.had || secret() || hasNick()) return;
+    nickTimer = setTimeout(() => {
+      if (!inChat || leaving || net.state !== 'connected' || hasNick()) return;
+      nickAsked = Date.now();
+      net.ircClient.raw('NICK', session.nick);
+      reclaim(i + 1);
+    }, TRY[Math.min(i, TRY.length - 1)] * 1000);
+  }
+  kiwi.on('irc.raw.433', (cmd, ev, n) => { // ancora occupato: niente riga rossa nelle chat, lo dice l'avviso
+    if (n !== net || !session || !session.had) return;
+    if (net.state === 'connected') {
+      if (Date.now() - nickAsked < 10000) ev.handled = true;
+      return;
+    }
+    ev.handled = true;
+    net.ircClient.raw('NICK', session.nick.slice(0, 26) + (1 + Math.floor(Math.random() * 98)));
+  });
+  function onNick(ev) {
+    if (!session || !ev || low(ev.new_nick) !== low(net.nick)) return;
+    if (low(ev.new_nick) === low(session.nick)) {
+      if (nickAsked) BK.toast('Hai di nuovo il tuo nick, ' + session.nick + '.');
+      nickAsked = 0;
+      clearTimeout(nickTimer);
+    } else if (low(ev.new_nick) === chosen) { // cambiato apposta: da ora e' questo da ritrovare
+      clearTimeout(nickTimer);
+      nickAsked = 0;
+      session.nick = ev.new_nick;
+      net.connection.nick = ev.new_nick;
+      ss.set('session', session);
+    }
+  }
+  let back = !!session; // rientro: ricarica della pagina o collegamento caduto
+  function welcomeBack() {
+    if (!session || leaving) return;
+    if (session.enter) { // primo ingresso su un altro server: la pagina si e' ricaricata per questo
+      delete session.enter;
+      back = false;
+    }
+    if (hasNick()) session.had = true;
+    if (inChat) ss.set('session', session);
+    if (back) {
+      BK.toast(hasNick()
+        ? 'Di nuovo in chat come ' + net.nick + ': canali e chat sono dove li avevi lasciati.'
+        : 'Di nuovo in chat. ' + session.nick + ' risulta ancora occupato: lo riprendo appena si libera.');
+      reclaim(0);
+    }
+    back = true;
+  }
 
   // Il server non offre SASL: ci si identifica con NickServ subito dopo. Senza questo Kiwi scrive
   // "Accesso fallito" in rosso anche quando l'accesso riesce.
@@ -366,7 +473,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   function leave(wipe, message) {
     leaving = true;
     saveHistory();
-    ss.del('session');
+    for (const k of ['session', 'rooms', 'active']) ss.del(k);
     if (!wipe && !remember) ss.del(HIST);
     // "cancella tutto" toglie anche foto, audio e file ancora in rete
     const online = wipe && BK.host ? Promise.race([BK.host.clean(true), new Promise((r) => setTimeout(r, 5000))]) : null;
@@ -381,93 +488,155 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   }
 
   // ---------------------------------------------------------------- schermata d'ingresso
+  // Un server si puo' usare da qui solo se accetta collegamenti da altri siti. Non si sa in anticipo:
+  // quando qualcuno lo sceglie si prova ad aprire il collegamento, senza entrare.
+  const probes = new Map();
+  function probe(url) {
+    if (!probes.has(url)) {
+      probes.set(url, new Promise((resolve) => {
+        let w = null;
+        const drop = () => { if (w) { w.onopen = w.onclose = null; w.close(); } };
+        const done = (v) => { clearTimeout(t); drop(); if (!v) probes.delete(url); resolve(v); };
+        const t = setTimeout(() => done(false), 8000);
+        const attempt = (protocol) => { // come Kiwi: col protocollo IRC, poi senza
+          drop();
+          w = protocol ? new WebSocket(url, protocol) : new WebSocket(url);
+          w.onopen = () => done(true);
+          w.onclose = () => (protocol ? attempt('') : done(false));
+        };
+        try { attempt('text.ircv3.net'); } catch (e) { done(false); }
+      }));
+    }
+    return probes.get(url);
+  }
+  const SERVERS = (conf.servers || [{ id: 'simosnap', name: 'SimosNap', channel: '#chatitaly', note: '' }]);
+  const INFO = [
+    { id: 'insieme', name: 'Stare bene insieme', html: `<ul>
+      <li>Saluta, usa parole gentili, non scrivere tutto in maiuscolo.</li>
+      <li>In privato accetta un "no": chi insiste si blocca con un tocco.</li>
+      <li>Niente insulti, spam o pubblicità. I moderatori possono allontanare chi disturba.</li>
+      <li>Non fingerti un'altra persona, anche nel genere, e non mandare foto di altri senza permesso.</li>
+      <li>Per entrare servono almeno {{ minAge }} anni, e alcuni canali sono riservati a chi ne ha 18. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li></ul>` },
+    { id: 'anonima', name: 'Quanto è anonima', html: `
+      <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda.</p>
+      <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
+      <p>Il server predefinito non ammette VPN, proxy o Tor non autorizzati.</p>` },
+    { id: 'nick', name: 'Nick e rientro', html: `
+      <p>Registrare il nick non serve: chat, amici, bloccati, foto, audio, file e videochiamate funzionano anche senza. Registrarlo lo tiene tuo e permette di avere un avatar. Si fa dalla chat.</p>
+      <p>Se cade la linea o il telefono chiude il collegamento, al ritorno rientri da solo: stesse chat, stessi canali, e il tuo nick appena il server lo libera. Con il nick registrato è subito.</p>
+      <p>I messaggi scritti mentre eri fuori linea non arrivano: il server non li conserva.</p>` },
+    { id: 'dati', name: 'I tuoi dati', html: `
+      <p>Amici, bloccati e impostazioni restano in questo browser anche senza "Ricordami" e senza nick registrato.</p>
+      <p>In una finestra in incognito spariscono quando la chiudi. Per conservarli usa Backup, nel pannello Better KiwiIrc.</p>
+      <p>Su un dispositivo non tuo scegli "Esci e cancella tutto da qui".</p>` },
+    { id: 'chi', name: 'Chi siamo', html: `
+      <p>Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. IRC è un sistema di chat aperto: noi facciamo la finestra, i canali e i moderatori sono del server a cui ti colleghi.</p>
+      <p>Il server predefinito è <a href="https://www.simosnap.org/" target="_blank" rel="noopener noreferrer">SimosNap</a>, rete IRC italiana. È un progetto indipendente: non siamo affiliati né approvati da SimosNap, dalle altre reti in elenco o dagli autori di KiwiIRC.</p>
+      <p><a href="CREDITI.txt" target="_blank">Crediti e licenze</a> · <a href="https://github.com/betterkiwiirc/betterkiwiirc" target="_blank" rel="noopener noreferrer">Pagina del progetto</a></p>` },
+  ];
   const Start = {
     template: `
       <div class="bk-start">
         <main v-if="!auto" class="bk-home">
+        <div class="bk-side">
         <section class="bk-hero">
           <p class="bk-brand"><img src="bk/icons/icon-192.png" alt="" width="44" height="44"> Better KiwiIrc</p>
           <h1>Conosci gente nuova, senza registrarti</h1>
           <p class="bk-lead">Una chat anonima e gratuita: scegli un nome, entra e saluta. C'è chi ha voglia di parlare, in compagnia o a tu per tu.</p>
-          <ul class="bk-perks">
-            <li><i class="fa fa-comments" aria-hidden="true"></i><span><b>Incontra persone</b> nei canali, poi continua in privato con chi ti va.</span></li>
-            <li><i class="fa fa-camera" aria-hidden="true"></i><span><b>Foto e audio a tempo</b>, anche per una sola visualizzazione.</span></li>
-            <li><i class="fa fa-shield" aria-hidden="true"></i><span><b>Decidi tu con chi parlare</b>: i blocchi restano anche dopo una disconnessione.</span></li>
-          </ul>
         </section>
+        <ul class="bk-perks">
+          <li><i class="fa fa-comments" aria-hidden="true"></i><span><b>Incontra persone</b> nei canali, poi continua in privato con chi ti va.</span></li>
+          <li><i class="fa fa-camera" aria-hidden="true"></i><span><b>Foto e audio a tempo</b>, anche per una sola visualizzazione.</span></li>
+          <li><i class="fa fa-shield" aria-hidden="true"></i><span><b>Decidi tu con chi parlare</b>: i blocchi restano anche dopo una disconnessione.</span></li>
+          <li><i class="fa fa-refresh" aria-hidden="true"></i><span><b>Cade la linea? Rientri da solo</b>, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.</span></li>
+        </ul>
+        <section class="bk-more-info">
+          <div class="bk-pick" role="tablist" aria-label="Da sapere">
+            ${INFO.map((x) => `<button type="button" role="tab" id="bk-t-${x.id}" aria-controls="bk-p-${x.id}" :aria-selected="String(info === '${x.id}')" :class="{ on: info === '${x.id}' }" @click="info = '${x.id}'">${x.name}</button>`).join('')}
+          </div>
+          <div class="bk-pages">
+            ${INFO.map((x) => `<div role="tabpanel" id="bk-p-${x.id}" aria-labelledby="bk-t-${x.id}" :class="{ on: info === '${x.id}' }">${x.html}</div>`).join('')}
+          </div>
+        </section>
+        </div>
         <form class="bk-card" @submit.prevent="go(false)">
           <p v-if="message" class="bk-info">{{ message }}</p>
           <div v-if="error" class="bk-error" role="alert">{{ error }}
             <details v-if="trace"><summary>Dettagli tecnici</summary><pre>{{ trace }}</pre></details></div>
           <div v-if="busyNick" class="bk-info">La chat è già aperta in un'altra scheda{{ busyNick === '?' ? '' : ' come ' + busyNick }}.
             <button type="button" class="bk-second" @click="takeOver">Spostala qui</button></div>
-          <label class="bk-name">Come vuoi farti chiamare?<input v-model.trim="nick" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="31" placeholder="il tuo nick" required></label>
-          <p v-if="nick && !nickOk" class="bk-bad">Il nick non può iniziare con un numero né contenere spazi, accenti o punti.</p>
-          <button class="bk-go" :disabled="working || !ready">{{ working ? 'Mi collego…' : 'Entra in chat' }}</button>
-          <p class="bk-pact">Entrando accetti di trattare gli altri con rispetto, secondo la <a href="https://www.simosnap.org/index.php/info/netiquette" target="_blank" rel="noopener noreferrer">netiquette</a>.</p>
-          <details class="bk-fold bk-about-me" :open="!!(age || sex || city) || !ageOk"><summary>Raccontati un po' <span>facoltativo</span></summary>
-            <p>Età, genere e città non sono obbligatori. Se li scrivi, li vede chiunque sia in chat.</p>
-            <div class="bk-row">
+          <label class="bk-name">Come vuoi farti chiamare?<input v-model.trim="nick" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="31" placeholder="il tuo nick" required aria-describedby="bk-h-nick"></label>
+          <p id="bk-h-nick" class="bk-help" :class="{ bad: nick && !nickOk }">Senza spazi, accenti o punti. Non può iniziare con un numero.</p>
+          <fieldset><legend>Raccontati un po' <span>facoltativo, consigliato</span></legend>
+            <div class="bk-row bk-asl">
               <label>Età<input v-model.number="age" type="number" inputmode="numeric" :min="minAge" max="99"></label>
               <label>Genere<select v-model="sex"><option value="">Non indicato</option><option value="F">Donna</option><option value="M">Uomo</option><option value="O">Altro</option></select></label>
+              <label>Città<input v-model.trim="city" maxlength="40" autocomplete="off"></label>
             </div>
-            <p v-if="!ageOk" class="bk-bad">L'età deve essere tra {{ minAge }} e 99 anni, oppure vuota.</p>
-            <label>Città<input v-model.trim="city" maxlength="40" autocomplete="off"></label>
-            <p>Scegli il genere in cui ti riconosci: fingersi qualcun altro non è permesso. Alcuni canali sono riservati a chi ha almeno 18 anni.</p></details>
-          <details class="bk-fold bk-mine-nick" :open="!!password"><summary>Ho già un nick registrato</summary>
-            <label>Password del nick<input v-model="password" type="password" name="password" autocomplete="current-password"></label></details>
-          <details class="bk-fold"><summary>Scegli i canali</summary>
-            <label>Canali <span>separati da virgola</span><input v-model.trim="channels" name="channels" autocapitalize="off" spellcheck="false"></label>
-            <p>Un canale è una stanza dove si parla in gruppo. Dopo l'ingresso puoi sfogliare l'elenco completo.</p></details>
+            <p class="bk-help" :class="{ bad: !ageOk }">{{ ageOk ? 'Aiutano a trovare con chi parlare. Li vede chiunque sia in chat.' : 'L\\u2019età va da ' + minAge + ' a 99 anni, oppure lasciala vuota.' }}</p>
+          </fieldset>
+          <div class="bk-row">
+            <label>Server<select v-model="server" name="server"><option v-for="s in servers" :key="s.id" :value="s.id">{{ s.name }}</option><option value="*">Altro indirizzo…</option></select></label>
+            <label>Indirizzo<input :value="address" name="address" :readonly="server !== '*'" :placeholder="server === '*' ? 'wss://…' : ''" autocapitalize="off" spellcheck="false" @input="custom = $event.target.value.trim()"></label>
+          </div>
+          <p class="bk-help bk-server" :class="{ bad: reach === 'no' || (server === '*' && custom && !place) }" role="status">{{ serverNote }}</p>
+          <div class="bk-row">
+            <label>Canali<input v-model.trim="channels" name="channels" autocapitalize="off" spellcheck="false" placeholder="#canale"></label>
+            <label>Password del nick<input v-model="password" type="password" name="password" autocomplete="current-password" placeholder="solo se registrato"></label>
+          </div>
           <label class="bk-check"><input v-model="keep" type="checkbox"><span>Ricordami su questo dispositivo
             <small>Conserva questi dati, la password e le chat private degli ultimi 14 giorni. Lascialo spento sui dispositivi condivisi.</small></span></label>
+          <button class="bk-go" :disabled="working || !ready">{{ working ? 'Mi collego…' : 'Entra in chat' }}</button>
+          <p class="bk-pact">Entrando accetti di trattare gli altri con rispetto, secondo la <a href="https://www.simosnap.org/index.php/info/netiquette" target="_blank" rel="noopener noreferrer">netiquette</a>.</p>
         </form>
-        <section class="bk-more-info">
-          <details class="bk-fold"><summary>Per stare bene insieme</summary>
-            <ul>
-              <li>Saluta, usa parole gentili, non scrivere tutto in maiuscolo.</li>
-              <li>In privato accetta un "no": chi insiste si blocca con un tocco.</li>
-              <li>Niente insulti, spam o pubblicità. I moderatori possono allontanare chi disturba.</li>
-              <li>Non fingerti un'altra persona e non mandare foto di altri senza permesso.</li>
-              <li>Per entrare servono almeno {{ minAge }} anni. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li>
-            </ul></details>
-          <details class="bk-fold"><summary>Quanto è anonima?</summary>
-            <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda.</p>
-            <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
-            <p>Il server predefinito non ammette VPN, proxy o Tor non autorizzati.</p></details>
-          <details class="bk-fold"><summary>Serve registrare il nick?</summary>
-            <p>No: chat, amici, bloccati, foto, audio, file e videochiamate funzionano anche senza.</p>
-            <p>Registrarlo serve a tenerlo tuo: nessun altro può usarlo, lo ritrovi dopo una disconnessione e puoi avere un avatar. Si fa dalla chat.</p></details>
-          <details class="bk-fold"><summary>Cosa resta su questo dispositivo?</summary>
-            <p>Amici, bloccati e impostazioni restano in questo browser anche senza "Ricordami" e senza nick registrato.</p>
-            <p>In una finestra in incognito spariscono quando la chiudi. Per conservarli usa Backup, nel pannello Better KiwiIrc.</p>
-            <p>Su un dispositivo non tuo scegli "Esci e cancella tutto da qui".</p></details>
-          <details class="bk-fold"><summary>Come funziona e chi gestisce la chat</summary>
-            <p>Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. IRC è un sistema di chat aperto: noi facciamo la finestra, i canali e i moderatori sono del server a cui ti colleghi.</p>
-            <p>Il server predefinito è <a href="https://www.simosnap.org/" target="_blank" rel="noopener noreferrer">SimosNap</a>, rete IRC italiana. È un progetto indipendente: non siamo affiliati né approvati da SimosNap o dagli autori di KiwiIRC.</p>
-            <p><a href="CREDITI.txt" target="_blank">Crediti e licenze</a> · <a href="https://github.com/betterkiwiirc/betterkiwiirc" target="_blank" rel="noopener noreferrer">Pagina del progetto</a></p></details>
-        </section>
         </main>
         <div v-else class="bk-card bk-auto" role="status">
           <img src="bk/icons/icon-192.png" alt="" width="72" height="72">
-          <p>Rientro in chat come <b>{{ nick }}</b>…</p>
+          <p>{{ first ? 'Entro' : 'Rientro' }} in chat come <b>{{ nick }}</b>…</p>
           <button type="button" class="bk-second" @click="stopAuto">Annulla</button>
         </div>
       </div>`,
     data() {
       const s = session || login;
+      const listed = !BK.server || SERVERS.some((x) => x.id === BK.server.id);
       return {
         nick: s.nick || '', password: secret(), age: s.age || '', sex: s.sex || '', city: s.city || '',
-        channels: decodeURIComponent(location.hash || '') || s.channels || state.settings.startupOptions.channel || '',
-        keep: remember, working: false, auto: !!session, error: '', trace: '', busyNick: '',
-        message: ss.get('message') || '',
+        channels: decodeURIComponent(location.hash || '') || (s.channels === undefined ? this.usual(BK.server ? BK.server.id : 'simosnap') : s.channels),
+        keep: remember, working: false, auto: !!session, first: !!(session && session.enter), error: '', trace: '', busyNick: '',
+        message: ss.get('message') || '', info: 'insieme',
+        servers: SERVERS, server: BK.server ? (listed ? BK.server.id : '*') : 'simosnap', custom: listed ? '' : BK.server.url, reach: '',
         minAge: state.getSetting('settings.plugin-asl.allowedAge').min,
       };
     },
     computed: {
       nickOk() { return /^[a-z_\\[\]{}^`|][a-z0-9_\-\\[\]{}^`|]*$/i.test(this.nick); },
       ageOk() { return this.age === '' || (Number.isInteger(this.age) && this.age >= this.minAge && this.age <= 99); },
-      ready() { return this.nickOk && this.ageOk; },
+      ready() { return this.nickOk && this.ageOk && !!this.place; },
+      row() { return SERVERS.find((x) => x.id === this.server); },
+      address() { return this.server === '*' ? this.custom : this.row.url || state.settings.startupOptions.server; },
+      // server scelto, o null se l'indirizzo scritto a mano non va
+      place() {
+        if (this.server !== '*') return this.row;
+        try {
+          const u = new URL(/^wss:\/\//i.test(this.custom) ? this.custom : 'wss://' + this.custom);
+          return this.custom && /\./.test(u.hostname) ? { id: u.host + (u.pathname === '/' ? '' : u.pathname), name: u.hostname, url: u.href } : null;
+        } catch (e) { return null; }
+      },
+      serverNote() {
+        if (this.server === '*' && !this.place) return this.custom ? 'Indirizzo non valido: deve essere simile a wss://irc.esempio.org' : 'Scrivi l\'indirizzo per browser (wss://) della rete.';
+        const check = { wait: ' Controllo se risponde…', si: ' Risponde.', no: '' }[this.reach] || '';
+        if (this.reach === 'no') return 'Da questa pagina non risponde: forse accetta solo il proprio sito.';
+        return (this.server === '*' ? 'Rete aggiunta da te.' : this.row.note) + check;
+      },
+    },
+    watch: {
+      place(now) {
+        this.look();
+        if (!now) return;
+        const same = now.id === (BK.server ? BK.server.id : 'simosnap');
+        this.password = same ? secret() : ''; // la password di una rete non va mandata a un'altra
+        if (!this.channels || SERVERS.some((x) => x.channel === this.channels)) this.channels = this.usual(now.id);
+      },
     },
     created() {
       ss.del('message');
@@ -477,6 +646,17 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       }
     },
     methods: {
+      usual(id) { return (SERVERS.find((x) => x.id === id) || {}).channel || ''; },
+      look() {
+        clearTimeout(this.lookTimer);
+        const url = this.place && this.place.url;
+        this.reach = url ? 'wait' : '';
+        if (!url) return;
+        this.lookTimer = setTimeout(async () => {
+          const v = await probe(url);
+          if (this.place && this.place.url === url) this.reach = v ? 'si' : 'no';
+        }, this.server === '*' ? 900 : 0);
+      },
       stopAuto() {
         ss.del('session');
         location.reload();
@@ -492,6 +672,15 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         this.working = true;
         this.error = '';
         this.message = '';
+        const id = BK.server ? BK.server.id : 'simosnap';
+        if (this.place.id !== id) { // amici, bloccati e chat sono separati per server: si riparte coi dati giusti
+          BK.setServer(this.place);
+          this.store();
+          session.enter = true;
+          ss.set('session', session);
+          location.reload();
+          return;
+        }
         if (!force) {
           this.busyNick = await otherTab();
           if (this.busyNick) {
@@ -509,7 +698,8 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           this.trace = trace.slice(-8).join('\n');
           this.error = res.refused
             ? 'Il server ha rifiutato l\'ingresso: ' + res.refused
-            : 'Non riesco a raggiungere SimosNap. Controlla la connessione e riprova tra poco.';
+            : BK.home ? 'Non riesco a raggiungere SimosNap. Controlla la connessione e riprova tra poco.'
+              : BK.serverName + ' non risponde: potrebbe accettare solo il proprio sito, o essere spento. Riprova o scegli un altro server.';
           return;
         }
         this.finish();
@@ -529,16 +719,20 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         login = remember ? Object.assign({ remember: true, route: login.route }, data) : { route: login.route };
         BK.write(LOGIN, login);
         // la sessione della scheda basta a rientrare dopo un ricaricamento
-        session = Object.assign(remember ? {} : { password: this.password }, data);
+        const had = session && low(session.nick) === low(this.nick) ? { had: session.had, enter: session.enter } : {};
+        session = Object.assign(remember ? {} : { password: this.password }, data, had);
       },
       prepare() {
         const r = routes[0];
         const asl = this.age || this.sex || this.city
-          ? '[' + [this.age || '*', this.sex || 'U'].concat(this.city ? this.city.replace(/[[\]/]/g, ' ') : []).join('/') + ']' : 'SimosNap Webchat User';
+          ? '[' + [this.age || '*', this.sex || 'U'].concat(this.city ? this.city.replace(/[[\]/]/g, ' ') : []).join('/') + ']' : BK.home ? 'SimosNap Webchat User' : 'Better KiwiIrc';
         if (!net) {
-          net = state.addNetwork('SimosNap', this.nick, { server: r.server, port: r.port, tls: r.tls, direct: r.direct, path: r.path || '' });
+          net = state.addNetwork(BK.serverName, this.nick, { server: r.server, port: r.port, tls: r.tls, direct: r.direct, path: r.path || '' });
           net.ircClient.on('raw', (ev) => { if (ev && ev.from_server) lastLine = Date.now(); });
-          net.ircClient.on('registered', () => { connectedAt = Date.now(); joining = 0; identifySoon(); });
+          net.ircClient.on('registered', () => { connectedAt = Date.now(); joining = 0; identifySoon(); setTimeout(welcomeBack, 1200); });
+          net.ircClient.on('nick', (ev) => setTimeout(onNick, 0, ev));
+          const change = net.ircClient.changeNick;
+          net.ircClient.changeNick = function (n) { chosen = low(n); return change.apply(this, arguments); };
           net.ircClient.on('close', onGivenUp);
           net.ircClient.on('connecting', () => { links = null; linksNow = false; setKnown(false); joining = Date.now(); });
         }
@@ -556,7 +750,9 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           first = first || b;
         }
         restoreChats();
-        state.setActiveBuffer(net.id, (first || net.serverBuffer()).name);
+        restoreRooms();
+        const last = this.auto && ss.get('active');
+        state.setActiveBuffer(net.id, (last && state.getBufferByName(net.id, last) ? { name: last } : first || net.serverBuffer()).name);
       },
       finish() {
         inChat = true;

@@ -160,13 +160,13 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
     const who = await BK.page.findHost(n, nick) || { ident: '', host: '' };
     const whois = await BK.page.whoisReport(nick);
     const out = [
-      'SEGNALAZIONE DI CONTENUTO ILLEGALE - chat IRC SimosNap',
+      'SEGNALAZIONE DI CONTENUTO ILLEGALE - chat IRC ' + BK.serverName,
       '======================================================',
       'Il file segnalato NON è allegato e non è stato salvato da Better KiwiIrc con questa segnalazione.',
       '',
       `Motivo indicato: ${kind}`,
       `Inviato da: ${nick}`,
-      `Ident e host (identificativo SimosNap): ${who.ident || '?'}@${who.host || '?'}`,
+      `Ident e host (identificativo ${BK.serverName}): ${who.ident || '?'}@${who.host || '?'}`,
       `Dove: ${buffer.isQuery() ? 'chat privata' : 'canale ' + buffer.name}`,
       `Ricevuto: ${when(Number(message.time) || Date.now())}`,
       `Segnalazione preparata: ${when(Date.now())}`,

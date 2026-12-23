@@ -9,7 +9,7 @@ Dal computer e dal telefono, senza installare nulla e senza registrarti.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.7.2
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.8.0
 
 <img src="immagini/computer-foto.png" width="820" alt="Una chat privata al computer, con una foto a una visualizzazione aperta e i pulsanti Tieni, Scarta e Segnala">
 
@@ -37,7 +37,8 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 
 **Comodità**
 - Chat private aperte sempre a portata di dito, con contatori solo per privati e menzioni.
-- Rientro in chat dopo una caduta della connessione.
+- Rientro automatico dopo una caduta della connessione, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.
+- Scelta del server: SimosNap è il predefinito, le altre reti funzionano se accettano collegamenti da altri siti.
 - Tris nelle chat private, con tempo e punteggio.
 - Avatar per chi ha il nick registrato.
 - Lista amici, videochiamate, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
@@ -76,7 +77,7 @@ Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. Noi facciamo 
 | **Foto e audio a tempo breve** | Sono cifrati nel tuo browser prima dell'invio e cancellati dopo l'apertura. Se nessuno li apre, li cancella il client di chi li ha mandati, dopo 24 ore e quando è aperto. |
 
 **I limiti, detti con chiarezza**
-- I messaggi passano dai server di SimosNap, come con qualunque altro client.
+- I messaggi passano dal server che scegli, di partenza SimosNap, come con qualunque altro client.
 - Il server predefinito non ammette VPN, proxy o Tor non autorizzati.
 - SimosNap, GitHub e i siti che ospitano foto, file e videochiamate possono vedere il tuo indirizzo IP.
 - Con la durata di 2 ore e per i file generici il contenuto può non essere cifrato: chi ha il link può aprirlo.

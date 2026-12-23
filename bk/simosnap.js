@@ -12,7 +12,7 @@ kiwi.plugin('better-kiwi-simosnap', (kiwi) => {
   let checked = 0;
 
   async function check() {
-    if (Date.now() - checked < 15 * 60000) return;
+    if (!BK.home || Date.now() - checked < 15 * 60000) return;
     checked = Date.now();
     try {
       await fetch(SERVER + '/better-kiwiirc/permesso', { credentials: 'omit', cache: 'no-store' });

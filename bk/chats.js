@@ -316,7 +316,7 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     const u = n && state.getUser(n.id, nick);
     if (!u) return;
     const account = u.account;
-    const url = account ? await findPhoto(account) : '';
+    const url = account && BK.home ? await findPhoto(account) : '';
     if (u.account !== account) return;
     if (u.avatar.large !== url) Object.assign(u.avatar, { small: '', large: url });
   }
