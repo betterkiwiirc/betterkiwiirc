@@ -385,3 +385,5 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-times { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 .bk-times button { flex: 1 0 28%; min-height: 40px; border: 1px solid #7a7f62; border-radius: 8px; background: transparent; color: inherit; font: 14px system-ui, sans-serif; cursor: pointer; }
 .bk-times button[aria-pressed="true"] { border-color: #f2b632; box-shadow: inset 0 0 0 1px #f2b632; font-weight: 700; }
+
+.bk-cues { display: flex; flex-wrap: wrap; gap: 6px; }

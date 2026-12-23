@@ -31,22 +31,25 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
     const g = {
       net, nick, id, phase, secs, host: phase !== 'invito', here: false, sent: 0, small: false, round: 0,
       me: 'X', turn: false, cells: Array(9).fill(''), line: null, until: Date.now() + WAIT * 1000,
-      won: '', why: '', alone: false, again: false, asked: false, score: old && old.net === net ? old.score : { me: 0, other: 0, even: 0 },
+      won: '', why: '', rung: false, alone: false, again: false, asked: false, score: old && old.net === net ? old.score : { me: 0, other: 0, even: 0 },
     };
     Vue.set(games, low(nick), g);
     return games[low(nick)];
   }
-  const limit = (g) => { g.until = g.secs ? Date.now() + g.secs * 1000 : Infinity; };
+  const limit = (g) => { g.until = g.secs ? Date.now() + g.secs * 1000 : Infinity; g.rung = false; };
+  const ringAt = (g) => (g.secs > 10 ? 5000 : 3000); // campanella: quanti millisecondi prima della fine
   // chi inizia ha la X; la prima volta tocca a chi e' stato sfidato, poi a turno
   function begin(g, round) {
     const mine = (round % 2 === 1) !== g.host;
     Object.assign(g, { phase: 'gioco', round, me: mine ? 'X' : 'O', turn: mine, cells: Array(9).fill(''), line: null, won: '', why: '', again: false, asked: false });
     limit(g);
+    if (mine) BK.gameCue('turno');
   }
   function end(g, won, why) {
     if (g.phase !== 'gioco') return;
     Object.assign(g, { phase: 'fine', won, why, turn: false });
     g.score[won] += 1;
+    BK.gameCue({ me: 'vinta', other: 'persa', even: 'pari' }[won]);
   }
   function stop(g, why, alone) { Object.assign(g, { phase: 'chiusa', why, alone: !!alone, turn: false }); }
   function put(g, i, mark) {
@@ -56,6 +59,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
     g.line = winner(g.cells);
     if (g.line) end(g, mark === g.me ? 'me' : 'other', '');
     else if (g.cells.every(Boolean)) end(g, 'even', '');
+    else BK.gameCue(g.turn ? 'turno' : 'mossa');
   }
   const ready = (g) => { const ok = tags(g); if (!ok) BK.toast('Ora non si può giocare: riprova appena torna la connessione.'); return ok; };
 
@@ -161,6 +165,9 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
       } else if (g.phase === 'gioco' && !g.turn && now > g.until + GRACE * 1000) {
         send(g, 'w', g.round);
         end(g, 'me', 'tempo scaduto');
+      } else if (g.phase === 'gioco' && g.turn && g.secs && !g.rung && g.until - now <= ringAt(g)) {
+        g.rung = true;
+        BK.gameCue('tempo');
       }
     }
     if (live) clock.now = now;
@@ -180,7 +187,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
 
   // ================================================================ tavola
   const Board = Vue.extend({
-    data: () => ({ games, clock, right: 12 }),
+    data: () => ({ games, clock, right: 12, sound: BK.sound }),
     computed: {
       g() { const b = state.getActiveBuffer(); const x = b && b.isQuery() && this.games[low(b.name)]; return x && x.net === b.networkid ? x : null; },
       left() { return Math.max(0, Math.min(this.g.secs, Math.ceil((this.g.until - this.clock.now) / 1000))); },
@@ -198,6 +205,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
     },
     template: `<div v-if="g" id="bk-tris" :style="{ right: right + 'px' }" role="region" aria-label="Partita a tris">
       <header><b>{{ g.small ? say : 'Tris con ' + g.nick }}</b>
+        <button type="button" class="bk-tris-snd" :aria-label="sound.game ? 'Togli i suoni del tris' : 'Attiva i suoni del tris'" @click="hush"><i class="fa" :class="sound.game ? 'fa-volume-up' : 'fa-volume-off'" aria-hidden="true"></i></button>
         <button type="button" :aria-label="g.small ? 'Apri la partita' : 'Riduci'" @click="g.small = !g.small"><i class="fa" :class="g.small ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i></button>
         <button type="button" aria-label="Chiudi la partita" @click="close(g)">×</button></header>
       <template v-if="!g.small">
@@ -216,7 +224,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
         <button v-if="g.alone" type="button" class="bk-plain" @click="propose(g)">Manda il link per entrare da qui</button>
       </template></div>`,
     created() { this.times = TIMES; },
-    methods: { challenge, propose, move, accept, rematch, close },
+    methods: { hush() { BK.setSound({ game: !BK.sound.game }); }, challenge, propose, move, accept, rematch, close },
   });
   const view = new Board().$mount(document.body.appendChild(document.createElement('div')));
   BK.trisView = view;

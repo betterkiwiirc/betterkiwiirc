@@ -122,7 +122,11 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
   ];
   const canBuzz = typeof navigator.vibrate === 'function' && BK.touch();
   // sul telefono parte spento: una pagina non sa se la suoneria e' in vibrazione
-  const sound = Vue.observable(Object.assign({ type: BK.touch() ? 'off' : 'toc', last: 'toc', volume: 50, buzz: canBuzz }, BK.read('sound_v1')));
+  const saved = BK.read('sound_v1') || {};
+  // dal 23/12 sul telefono i messaggi avvisano solo con la vibrazione: chi aveva acceso il suono lo ritrova nella scelta
+  if (canBuzz && !saved.v) Object.assign(saved, { type: 'off', buzz: true });
+  const sound = Vue.observable(Object.assign({ type: BK.touch() ? 'off' : 'toc', last: 'toc', volume: 50, buzz: canBuzz, game: true, gameBuzz: canBuzz }, saved));
+  const buzz = (pattern) => { if (canBuzz) navigator.vibrate(pattern); };
   let ctx = null;
   function wake() {
     const A = window.AudioContext || window.webkitAudioContext;
@@ -192,7 +196,7 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     delete clips.mio;
   }
   function play() {
-    if (sound.buzz && canBuzz) navigator.vibrate(80);
+    if (sound.buzz) buzz(80);
     if (sound.type === 'off' || !(sound.volume > 0) || !wake()) return;
     if (sound.type === 'kiwi' || sound.type === 'mio') playClip(sound.type);
     if (sound.type === 'toc') note(420, 160, 0, 0.13, 0.9, 'triangle');
@@ -201,6 +205,21 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     if (sound.type === 'soffio') note(330, 300, 0, 0.35, 0.35);
   }
   BK.playSound = play;
+  // tris: un suono e una vibrazione riconoscibile per ogni momento. Le note: da, a, inizio, durata, forza, forma
+  const GAME = {
+    mossa: { buzz: 25, notes: [[300, 170, 0, 0.08, 0.9, 'triangle']] },
+    turno: { buzz: [35, 60, 35], notes: [[520, 380, 0, 0.09, 0.8, 'triangle'], [660, 500, 0.11, 0.09, 0.6, 'triangle']] },
+    tempo: { buzz: [150, 80, 150, 80, 150], notes: [[1320, 1310, 0, 0.35, 0.5], [1320, 1310, 0.22, 0.35, 0.5], [1320, 1310, 0.44, 0.6, 0.5]] },
+    vinta: { buzz: [60, 50, 60, 50, 350], notes: [[523, 523, 0, 0.16, 0.6], [659, 659, 0.13, 0.16, 0.6], [784, 784, 0.26, 0.16, 0.6], [1046, 1046, 0.39, 0.5, 0.7]] },
+    persa: { buzz: 600, notes: [[392, 380, 0, 0.25, 0.6], [330, 320, 0.22, 0.25, 0.6], [262, 220, 0.44, 0.6, 0.6]] },
+    pari: { buzz: [120, 100, 120], notes: [[440, 440, 0, 0.16, 0.6], [440, 440, 0.2, 0.25, 0.6]] },
+  };
+  BK.sound = sound;
+  BK.gameCue = (what) => {
+    const cue = GAME[what];
+    if (sound.gameBuzz) buzz(cue.buzz);
+    if (sound.game && sound.volume > 0 && wake()) cue.notes.forEach((n) => note(...n));
+  };
   const audio = parts.libs && parts.libs.AudioManager;
   if (audio && audio.AudioManager) {
     audio.AudioManager.prototype.play = function () {
@@ -212,25 +231,43 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
   function setSound(o) {
     Object.assign(sound, o);
     if (sound.type !== 'off') sound.last = sound.type;
-    BK.write('sound_v1', { type: sound.type, last: sound.last, volume: sound.volume, buzz: sound.buzz });
+    BK.write('sound_v1', { type: sound.type, last: sound.last, volume: sound.volume, buzz: sound.buzz, game: sound.game, gameBuzz: sound.gameBuzz, v: 2 });
   }
+  BK.setSound = setSound;
+  // come avvisano i messaggi, dove il telefono puo' vibrare
+  const WAYS = [['vibra', 'Solo vibrazione'], ['suono', 'Solo suono'], ['tutto', 'Suono e vibrazione'], ['zitto', 'Niente']];
+  const way = () => (sound.type === 'off' ? (sound.buzz ? 'vibra' : 'zitto') : sound.buzz ? 'tutto' : 'suono');
+  const setWay = (w) => setSound({ type: w === 'suono' || w === 'tutto' ? sound.last || 'toc' : 'off', buzz: w === 'vibra' || w === 'tutto' });
   kiwi.addTab('settings', 'Suoni', {
-    data: () => ({ sound, sounds: SOUNDS, canBuzz, mine: (BK.read(MINE) || {}).name || '', bad: '' }),
+    data: () => ({ sound, sounds: canBuzz ? SOUNDS.slice(1) : SOUNDS, ways: WAYS, canBuzz, phone: BK.touch(), mine: (BK.read(MINE) || {}).name || '', bad: '', cues: [['mossa', 'Mossa'], ['turno', 'Tocca a te'], ['tempo', 'Tempo che finisce'], ['vinta', 'Vittoria'], ['persa', 'Sconfitta'], ['pari', 'Pareggio']] }),
+    computed: { way },
     template: `<div class="kiwi-appsettings-block bk-look">
-      <h3>Suono dei messaggi</h3>
+      <h3>Avviso dei messaggi</h3>
       <div class="kiwi-appsettings-section">
-        <label><span>Suono</span><select class="bk-sound" :value="sound.type" @change="pick($event)"><option v-for="s in sounds" :key="s[0]" :value="s[0]">{{ s[1] }}</option></select></label>
+        <label v-if="canBuzz"><span>Quando arriva un messaggio</span><select class="bk-way" :value="way" @change="go($event.target.value)"><option v-for="w in ways" :key="w[0]" :value="w[0]">{{ w[1] }}</option></select></label>
+        <label v-if="!canBuzz || sound.type !== 'off'"><span>Suono</span><select class="bk-sound" :value="sound.type" @change="pick($event)"><option v-for="s in sounds" :key="s[0]" :value="s[0]">{{ s[1] }}</option></select></label>
         <p v-if="bad" class="bk-note" role="alert"><b>{{ bad }}</b></p>
         <p v-if="sound.type === 'mio'" class="bk-note bk-mine">{{ mine }} <button type="button" @click="$refs.file.click()">Cambia file</button><br>Suonano al massimo i primi 4 secondi. Il file resta in questo browser.</p>
         <input ref="file" class="bk-mine-file" type="file" accept="audio/*" hidden @change="load">
         <p v-if="sound.type !== 'off'" class="bk-mine"><button type="button" @click="test">Ascolta</button></p>
-        <label v-if="sound.type !== 'off'"><span>Volume</span><input type="range" min="5" max="100" step="5" :value="sound.volume" @change="set({ volume: Number($event.target.value) }); test()"></label>
-        <label v-if="canBuzz" class="u-checkbox-wrapper"><span>Vibrazione</span><input type="checkbox" :checked="sound.buzz" @change="set({ buzz: $event.target.checked }); test()"></label>
-        <p class="bk-note">Avvisa per i messaggi privati e quando qualcuno ti nomina in un canale. Il browser non sa se il telefono è in silenzioso: in quel caso scegli "Nessuno".</p>
+        <p class="bk-note">Avvisa per i messaggi privati e quando qualcuno ti nomina in un canale. <template v-if="canBuzz">La vibrazione funziona con la chat aperta sullo schermo: il browser la blocca se cambi app o spegni lo schermo.</template><template v-else>Il browser non sa se il telefono è in silenzioso: in quel caso scegli "Nessuno".{{ phone ? ' Questo browser non fa vibrare il telefono: succede su iPhone e con Firefox, mentre Chrome per Android lo permette.' : '' }}</template></p>
+      </div>
+      <h3>Tris</h3>
+      <div class="kiwi-appsettings-section">
+        <label class="u-checkbox-wrapper"><span>Suoni: mossa, tempo che finisce, vittoria e sconfitta</span><input class="bk-game" type="checkbox" :checked="sound.game" @change="set({ game: $event.target.checked })"></label>
+        <label v-if="canBuzz" class="u-checkbox-wrapper"><span>Vibrazioni, una diversa per ogni momento</span><input class="bk-game-buzz" type="checkbox" :checked="sound.gameBuzz" @change="set({ gameBuzz: $event.target.checked })"></label>
+        <p class="bk-mine bk-cues"><button v-for="c in cues" :key="c[0]" type="button" @click="cue(c[0])">{{ c[1] }}</button></p>
+      </div>
+      <h3>Volume</h3>
+      <div class="kiwi-appsettings-section">
+        <label><span>Volume dei suoni</span><input type="range" min="5" max="100" step="5" :value="sound.volume" @change="set({ volume: Number($event.target.value) }); heard()"></label>
       </div></div>`,
     methods: {
       set: setSound,
       test: play,
+      cue: BK.gameCue,
+      go(w) { setWay(w); play(); },
+      heard() { if (sound.type !== 'off') play(); else if (sound.game) BK.gameCue('turno'); },
       pick(ev) {
         const type = ev.target.value;
         this.bad = '';
@@ -259,10 +296,23 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
   // campanella accanto a "Better KiwiIrc"
   BK.Bell = Vue.extend({
     data: () => ({ sound }),
-    template: `<button type="button" class="bk-exit" :title="label" :aria-label="label" :aria-pressed="String(sound.type !== 'off')" @click="flip"><i class="fa" :class="sound.type === 'off' ? 'fa-bell-slash' : 'fa-bell'" aria-hidden="true"></i></button>`,
-    computed: { label() { return this.sound.type === 'off' ? 'Attiva il suono dei messaggi' : 'Togli il suono dei messaggi'; } },
+    template: `<button type="button" class="bk-exit" :title="label" :aria-label="label" :aria-pressed="String(way !== 'zitto')" @click="flip"><i class="fa" :class="icon" aria-hidden="true"></i></button>`,
+    computed: {
+      way,
+      icon() { return { vibra: 'fa-mobile', zitto: 'fa-bell-slash' }[canBuzz || this.sound.type !== 'off' ? this.way : 'zitto'] || 'fa-bell'; },
+      label() {
+        if (canBuzz) return 'Avviso dei messaggi: ' + WAYS.find((w) => w[0] === this.way)[1].toLowerCase() + '. Tocca per cambiare';
+        return this.sound.type === 'off' ? 'Attiva il suono dei messaggi' : 'Togli il suono dei messaggi';
+      },
+    },
     methods: {
       flip() {
+        if (canBuzz) { // vibrazione, suono, niente
+          setWay({ vibra: 'suono', suono: 'zitto', tutto: 'zitto', zitto: 'vibra' }[way()]);
+          play();
+          BK.toast({ vibra: 'Messaggi: solo vibrazione.', suono: 'Messaggi: solo suono.', zitto: 'Messaggi: nessun avviso.' }[way()]);
+          return;
+        }
         setSound({ type: sound.type === 'off' ? sound.last || 'toc' : 'off' });
         play();
         BK.toast(sound.type === 'off' ? 'Suono dei messaggi spento.' : 'Suono dei messaggi acceso.');
