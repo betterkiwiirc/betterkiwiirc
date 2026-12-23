@@ -250,7 +250,7 @@
   };
 
   const BK = {
-    version: '0.5.6',
+    version: '0.5.7',
     storage,
     downloads,
     saveCard,

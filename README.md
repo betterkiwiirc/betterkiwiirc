@@ -9,7 +9,7 @@ Dal computer e dal telefono, senza installare nulla e senza registrare il nick.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.5.6
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.5.7
 
 <img src="immagini/computer-foto.png" width="820" alt="Una chat privata al computer, con una foto a una visualizzazione aperta e i pulsanti Tieni, Scarta e Segnala">
 
@@ -36,7 +36,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 **Comodità**
 - Chat private aperte sempre a portata di dito, con contatori solo per privati e menzioni.
 - Rientro in chat dopo una caduta della connessione.
-- Lista amici, videochiamate, faccine, temi, carattere e dimensione del testo.
+- Lista amici, videochiamate, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
 
 ## Sul telefono
 

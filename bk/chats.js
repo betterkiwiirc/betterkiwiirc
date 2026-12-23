@@ -113,10 +113,12 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
   // ================================================================ suono dei messaggi
   const SOUNDS = [
     ['off', 'Nessuno'],
+    ['kiwi', 'Classico di KiwiIRC'],
     ['toc', 'Toc'],
     ['goccia', 'Goccia'],
     ['campanello', 'Campanello'],
     ['soffio', 'Soffio leggero'],
+    ['mio', 'Un mio file audio…'],
   ];
   const canBuzz = typeof navigator.vibrate === 'function' && BK.touch();
   // sul telefono parte spento: una pagina non sa se la suoneria e' in vibrazione
@@ -143,9 +145,56 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     o.start(t);
     o.stop(t + len + 0.03);
   }
+  // suoni da file: quello originale di Kiwi e quello scelto da chi usa il client (resta in questo browser)
+  const MINE = 'suono_mio_v1';
+  const MAX_FILE = 400 * 1024;
+  const MAX_SEC = 4;
+  const clips = {};
+  // i browser vecchi rispondono solo con le funzioni, i nuovi anche con una promessa: basta la prima risposta
+  const decode = (bytes) => new Promise((y, n) => { const p = ctx.decodeAudioData(bytes, y, n); if (p && p.catch) p.catch(n); });
+  function clip(type) {
+    if (!clips[type]) {
+      const mine = type === 'mio' && BK.read(MINE);
+      const src = type === 'kiwi' ? 'static/highlight.mp3' : mine && mine.data;
+      if (!src) return Promise.resolve(null);
+      clips[type] = fetch(src).then((r) => r.arrayBuffer()).then((b) => decode(b));
+      clips[type].catch(() => { delete clips[type]; });
+    }
+    return clips[type];
+  }
+  let playing = null;
+  async function playClip(type) {
+    const buf = await clip(type).catch(() => null);
+    if (!buf) { note(420, 160, 0, 0.13, 0.9, 'triangle'); return; } // file mancante o illeggibile: Toc
+    if (playing) { try { playing.stop(); } catch (e) { /* gia' finito */ } }
+    const s = ctx.createBufferSource();
+    const g = ctx.createGain();
+    const len = Math.min(buf.duration, MAX_SEC);
+    const vol = sound.volume / 100;
+    s.buffer = buf;
+    g.gain.setValueAtTime(vol, ctx.currentTime);
+    if (buf.duration > MAX_SEC) {
+      g.gain.setValueAtTime(vol, ctx.currentTime + len - 0.4);
+      g.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + len);
+    }
+    s.connect(g).connect(ctx.destination);
+    s.start(0, 0, len);
+    playing = s;
+  }
+  async function useFile(file) {
+    if (file.size > MAX_FILE) throw new Error('Il file è troppo grande: al massimo 400 KB. Per un avviso bastano pochi secondi.');
+    if (!wake()) throw new Error('Questo browser non può riprodurre suoni.');
+    const data = await new Promise((y, n) => { const r = new FileReader(); r.onload = () => y(r.result); r.onerror = n; r.readAsDataURL(file); });
+    const bytes = await file.arrayBuffer();
+    await decode(bytes).catch(() => { throw new Error('Il browser non riesce a leggere questo file: prova con un MP3.'); });
+    BK.write(MINE, { name: file.name, data });
+    if ((BK.read(MINE) || {}).data !== data) throw new Error('Non c\'è spazio per conservare il file in questo browser: scegline uno più piccolo.');
+    delete clips.mio;
+  }
   function play() {
     if (sound.buzz && canBuzz) navigator.vibrate(80);
     if (sound.type === 'off' || !(sound.volume > 0) || !wake()) return;
+    if (sound.type === 'kiwi' || sound.type === 'mio') playClip(sound.type);
     if (sound.type === 'toc') note(420, 160, 0, 0.13, 0.9, 'triangle');
     if (sound.type === 'goccia') note(500, 1150, 0, 0.14, 0.6);
     if (sound.type === 'campanello') { note(1046, 1040, 0, 0.5, 0.45); note(1568, 1560, 0.09, 0.6, 0.3); }
@@ -166,11 +215,15 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     BK.write('sound_v1', { type: sound.type, last: sound.last, volume: sound.volume, buzz: sound.buzz });
   }
   kiwi.addTab('settings', 'Suoni', {
-    data: () => ({ sound, sounds: SOUNDS, canBuzz }),
+    data: () => ({ sound, sounds: SOUNDS, canBuzz, mine: (BK.read(MINE) || {}).name || '', bad: '' }),
     template: `<div class="kiwi-appsettings-block bk-look">
       <h3>Suono dei messaggi</h3>
       <div class="kiwi-appsettings-section">
-        <label><span>Suono</span><select class="bk-sound" :value="sound.type" @change="pick($event.target.value)"><option v-for="s in sounds" :key="s[0]" :value="s[0]">{{ s[1] }}</option></select></label>
+        <label><span>Suono</span><select class="bk-sound" :value="sound.type" @change="pick($event)"><option v-for="s in sounds" :key="s[0]" :value="s[0]">{{ s[1] }}</option></select></label>
+        <p v-if="bad" class="bk-note" role="alert"><b>{{ bad }}</b></p>
+        <p v-if="sound.type === 'mio'" class="bk-note bk-mine">{{ mine }} <button type="button" @click="$refs.file.click()">Cambia file</button><br>Suonano al massimo i primi 4 secondi. Il file resta in questo browser.</p>
+        <input ref="file" class="bk-mine-file" type="file" accept="audio/*" hidden @change="load">
+        <p v-if="sound.type !== 'off'" class="bk-mine"><button type="button" @click="test">Ascolta</button></p>
         <label v-if="sound.type !== 'off'"><span>Volume</span><input type="range" min="5" max="100" step="5" :value="sound.volume" @change="set({ volume: Number($event.target.value) }); test()"></label>
         <label v-if="canBuzz" class="u-checkbox-wrapper"><span>Vibrazione</span><input type="checkbox" :checked="sound.buzz" @change="set({ buzz: $event.target.checked }); test()"></label>
         <p class="bk-note">Avvisa per i messaggi privati e quando qualcuno ti nomina in un canale. Il browser non sa se il telefono è in silenzioso: in quel caso scegli "Nessuno".</p>
@@ -178,7 +231,29 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     methods: {
       set: setSound,
       test: play,
-      pick(type) { setSound({ type }); play(); },
+      pick(ev) {
+        const type = ev.target.value;
+        this.bad = '';
+        if (type === 'mio' && !this.mine) {
+          ev.target.value = sound.type; // cambia solo quando il file e' stato scelto
+          this.$refs.file.click();
+          return;
+        }
+        setSound({ type });
+        play();
+      },
+      async load(ev) {
+        const file = ev.target.files[0];
+        ev.target.value = '';
+        if (!file) return;
+        this.bad = '';
+        try {
+          await useFile(file);
+          this.mine = file.name;
+          setSound({ type: 'mio' });
+          play();
+        } catch (e) { this.bad = e.message; }
+      },
     },
   });
   // campanella accanto a "Better KiwiIrc"
