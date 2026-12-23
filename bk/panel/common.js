@@ -1,4 +1,4 @@
-// Better KiwiIrc (SimosNap) - dati e regole comuni a pagina, ponte, background e pannello.
+// Better Kiwi (SimosNap) - dati e regole comuni a pagina, ponte, background e pannello.
 (function (g) {
   'use strict';
   if (g.KBLC) return;

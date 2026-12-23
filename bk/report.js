@@ -1,4 +1,4 @@
-// Better KiwiIrc web - segnalare un utente a chi puo' intervenire, su qualsiasi server:
+// Better Kiwi web - segnalare un utente a chi puo' intervenire, su qualsiasi server:
 // lo staff di SimosNap (servizio "Reports", come il suo Kiwi), chi modera un canale in comune, i contatti del server (ADMIN).
 /* global kiwi, BK */
 kiwi.plugin('better-kiwi-segnala', (kiwi) => {

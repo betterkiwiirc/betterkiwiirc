@@ -1,4 +1,4 @@
-// Better KiwiIrc web - foto, audio, video e file per tutti, anche senza nick registrato.
+// Better Kiwi web - foto, audio, video e file per tutti, anche senza nick registrato.
 // Caricamento: server Blossom gratuiti (protocollo aperto, https://github.com/hzrd149/blossom).
 // Non vogliono un account: ogni invio e' firmato con una chiave usa e getta, che poi serve a cancellarlo.
 // In chat i file si aprono sul posto: lettore audio, foto, video, scarica.
@@ -153,7 +153,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   }
   BK.linkKind = (url) => (what(url) || {}).kind || '';
   BK.linkIn = (text) => BK.linkKind(firstLink(String(text)));
-  const BARE = /(^|[\s(])((?:betterkiwiirc\.github\.io\/betterkiwiirc\/v|filebin\.net|(?:www\.)?sylaps\.com|meet\.ffmuc\.net|t\.me|teams\.live\.com|teams\.microsoft\.com|(?:i\.)?ibb\.co|i\.postimg\.cc|nostr\.download|blossom\.primal\.net|24242\.io)\/[^\s<>"']+)/i;
+  const BARE = /(^|[\s(])((?:betterkiwi\.it\/v|betterkiwiirc\.github\.io\/betterkiwiirc\/v|filebin\.net|(?:www\.)?sylaps\.com|meet\.ffmuc\.net|t\.me|teams\.live\.com|teams\.microsoft\.com|(?:i\.)?ibb\.co|i\.postimg\.cc|nostr\.download|blossom\.primal\.net|24242\.io)\/[^\s<>"']+)/i;
   const LINK = /https:\/\/[^\s<>"']+/i;
   function firstLink(text) {
     const m = LINK.exec(text);

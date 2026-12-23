@@ -1,8 +1,8 @@
-// Better KiwiIrc web - tutela dei minori: chi indica meno di 18 anni chatta, ma non manda e non apre
+// Better Kiwi web - tutela dei minori: chi indica meno di 18 anni chatta, ma non manda e non apre
 // foto, audio, video, file, videochiamate e inviti su altre app. Vale nei due sensi: nemmeno chi e' maggiorenne
 // puo' mandargliene, e quelli che arrivano da chi ha indicato meno di 18 anni restano chiusi.
 // Chi non ha indicato l'eta' deve dichiarare di avere almeno 18 anni prima del primo file da mandare o da aprire.
-// Limite: conta l'eta' dichiarata, e solo dentro Better KiwiIrc. Gli altri client e i siti esterni non dipendono da noi.
+// Limite: conta l'eta' dichiarata, e solo dentro Better Kiwi. Gli altri client e i siti esterni non dipendono da noi.
 /* global kiwi, BK */
 kiwi.plugin('better-kiwi-minori', (kiwi) => {
   'use strict';

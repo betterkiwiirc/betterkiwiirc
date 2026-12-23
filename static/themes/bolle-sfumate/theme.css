@@ -1,4 +1,4 @@
-/* Better KiwiIrc - tema "Bolle sfumate": come Bolle, con la sola sfumatura e senza disegni. */
+/* Better Kiwi - tema "Bolle sfumate": come Bolle, con la sola sfumatura e senza disegni. */
 @import '../bolle/theme.css';
 
 .kiwi-messagelist:has(.bk-dm) { background-image: var(--bolle-sfondo); background-size: 100% 100%; }

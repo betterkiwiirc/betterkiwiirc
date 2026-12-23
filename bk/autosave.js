@@ -1,4 +1,4 @@
-// Better KiwiIrc web - salvataggio automatico delle foto ricevute in privato. Solo da computer e spento di partenza:
+// Better Kiwi web - salvataggio automatico delle foto ricevute in privato. Solo da computer e spento di partenza:
 // si accende dal pannello (Impostazioni, "File ricevuti in privato"). Quali foto valgono lo decide media.js.
 /* global kiwi, BK */
 kiwi.plugin('better-kiwi-salva', (kiwi) => {

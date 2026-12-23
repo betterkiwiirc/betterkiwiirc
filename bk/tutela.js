@@ -1,4 +1,4 @@
-// Better KiwiIrc web - responsabilita' e tutela: durata scelta da chi invia, avviso chiaro,
+// Better Kiwi web - responsabilita' e tutela: durata scelta da chi invia, avviso chiaro,
 // segnalazione di contenuti illegali senza conservare il file.
 /* global kiwi, BK, KBLC, BKOnce */
 kiwi.plugin('better-kiwi-tutela', (kiwi) => {
@@ -196,7 +196,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
     const out = [
       'SEGNALAZIONE DI CONTENUTO ILLEGALE - chat IRC ' + BK.serverName,
       '======================================================',
-      'Il file segnalato NON è allegato e non è stato salvato da Better KiwiIrc con questa segnalazione.',
+      'Il file segnalato NON è allegato e non è stato salvato da Better Kiwi con questa segnalazione.',
       '',
       `Motivo indicato: ${kind}`,
       `Inviato da: ${nick}`,

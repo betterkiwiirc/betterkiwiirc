@@ -1,4 +1,4 @@
-// Better KiwiIrc web - tris nelle chat private, con tempo a scelta e punteggio. Solo tra due Better KiwiIrc:
+// Better Kiwi web - tris nelle chat private, con tempo a scelta e punteggio. Solo tra due Better Kiwi:
 // sfida e mosse sono messaggi invisibili (TAGMSG) che passano dal server della chat, come i messaggi normali.
 // Chi usa un altro programma non riceve nulla: se non arriva risposta lo dico a chi ha sfidato.
 /* global kiwi, BK */
@@ -7,9 +7,9 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
   const state = kiwi.state;
   const Vue = kiwi.Vue;
   const TAG = '+betterkiwiirc.github.io/tris';
-  const PAGE = 'https://betterkiwiirc.github.io/betterkiwiirc/';
+  const PAGE = 'https://betterkiwi.it/';
   const TIMES = [10, 20, 30, 60, 0]; // secondi per mossa, 0 = senza limite
-  const HELLO = 8; // secondi entro cui un Better KiwiIrc risponde da solo
+  const HELLO = 8; // secondi entro cui un Better Kiwi risponde da solo
   const WAIT = 120; // secondi per accettare la sfida
   const GRACE = 6; // ritardo della rete tollerato prima di dire che il tempo e' finito
   const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
@@ -157,7 +157,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
     for (const g of Object.values(games)) {
       if (!['gioco', 'attesa', 'invito'].includes(g.phase)) continue;
       live = true;
-      if (g.phase === 'attesa' && !g.here && now > g.sent + HELLO * 1000) stop(g, g.nick + ' non sembra usare Better KiwiIrc: il tris si gioca solo tra chi lo usa.', true);
+      if (g.phase === 'attesa' && !g.here && now > g.sent + HELLO * 1000) stop(g, g.nick + ' non sembra usare Better Kiwi: il tris si gioca solo tra chi lo usa.', true);
       else if (g.phase === 'attesa' && now > g.until) stop(g, g.nick + ' non ha risposto alla sfida.');
       else if (g.phase === 'invito' && now > g.until) stop(g, 'La sfida è scaduta.');
       else if (g.phase === 'gioco' && g.turn && now > g.until) {
@@ -236,7 +236,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
   }, 300);
 
   kiwi.addUi('header_query', {
-    template: `<div v-if="on" class="bk-head"><a class="bk-tris-go" :class="{ off }" :title="off ? 'Tris: serve Better KiwiIrc da entrambe le parti' : 'Sfida a tris'" aria-label="Sfida a tris" :aria-disabled="String(off)" @click="go"><i class="fa fa-gamepad" aria-hidden="true"></i></a></div>`,
+    template: `<div v-if="on" class="bk-head"><a class="bk-tris-go" :class="{ off }" :title="off ? 'Tris: serve Better Kiwi da entrambe le parti' : 'Sfida a tris'" aria-label="Sfida a tris" :aria-disabled="String(off)" @click="go"><i class="fa fa-gamepad" aria-hidden="true"></i></a></div>`,
     computed: { on() { const b = state.getActiveBuffer(); return !!b && b.isQuery() && !BK.isService(b.name); }, off() { const b = state.getActiveBuffer(); return !!b && BK.ours(b.getNetwork(), b.name) === 'no'; } },
     methods: { go() { const b = state.getActiveBuffer(); BK.tris(b.getNetwork(), b.name); } },
   });

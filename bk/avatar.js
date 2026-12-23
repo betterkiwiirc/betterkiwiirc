@@ -1,4 +1,4 @@
-// Better KiwiIrc web - avatar di chi ha il nick registrato, sul servizio di SimosNap.
+// Better Kiwi web - avatar di chi ha il nick registrato, sul servizio di SimosNap.
 // Protocollo del loro plugin-avatar-upload.js: gettone EXTJWT in "authorization", PNG 200x200 nel campo "image".
 /* global kiwi, BK */
 kiwi.plugin('better-kiwi-avatar', (kiwi) => {

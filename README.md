@@ -1,13 +1,13 @@
 <div align="center">
 
-<h1><img src="immagini/logo.png" width="560" alt="Better KiwiIrc"></h1>
+<h1><img src="immagini/logo.png" width="560" alt="Better Kiwi"></h1>
 
 **La chat anonima che ti tutela.**<br>
 Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza registrarti.
 
-### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
+### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.16.1
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.17.0
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -15,7 +15,7 @@ Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.16.1
 
 ## Perché esiste
 
-Chi entra in una chat senza registrarsi ha diritto a un servizio completo. **L'anonimato, nel rispetto degli altri e della [netiquette](https://betterkiwiirc.github.io/betterkiwiirc/netiquette/), è l'obiettivo del progetto**: chat, foto, audio, file e videochiamate funzionano anche senza un nick registrato e senza dare un'email.
+Chi entra in una chat senza registrarsi ha diritto a un servizio completo. **L'anonimato, nel rispetto degli altri e della [netiquette](https://betterkiwi.it/netiquette/), è l'obiettivo del progetto**: chat, foto, audio, file e videochiamate funzionano anche senza un nick registrato e senza dare un'email.
 
 Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello che manda, e chi riceve ha gli strumenti per tutelarsi.
 
@@ -24,13 +24,13 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 **Foto, audio e file**
 - Video brevi, PDF e TXT. Nessun altro tipo di file, e i programmi ricevuti da altri client vengono fermati.
 - Foto e note audio a tempo: una visualizzazione, 10 secondi, 1 minuto (gli audio: un ascolto) oppure circa 2 ore.
-- Si aprono dentro la chat, se anche chi riceve usa Better KiwiIrc. Negli altri client arriva un link.
+- Si aprono dentro la chat, se anche chi riceve usa Better Kiwi. Negli altri client arriva un link.
 - Chi riceve può sempre ingrandire, scartare, verificare o segnalare. Chi manda viene avvisato che una foto ricevuta si può anche conservare.
 
 **Protezione dalle molestie**
 - Blocchi che restano anche dopo una disconnessione, con avviso a chi viene bloccato.
 - Blocco automatico per le parole e i tipi di file che scegli.
-- Scheda utente che dice subito se il nick è registrato e se la persona usa Better KiwiIrc.
+- Scheda utente che dice subito se il nick è registrato e se la persona usa Better Kiwi.
 - Filtro sui privati: ti scrive solo chi approvi.
 - Segnalazione di un utente allo staff, a chi modera il canale o ai contatti del server.
 - Controllo rapido di una foto sospetta con Google Lens o TinEye.
@@ -38,7 +38,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 
 **Tutela dei minori**
 - Chi indica meno di 18 anni può chattare, ma non può mandare o aprire foto, audio, video e file, né fare videochiamate.
-- Anche chi è maggiorenne non può mandargliene da Better KiwiIrc.
+- Anche chi è maggiorenne non può mandargliene da Better Kiwi.
 - Chi non indica l'età deve dichiarare di avere almeno 18 anni prima del primo file da mandare o aprire.
 - Conta l'età dichiarata, e il blocco non vale negli altri client. Le foto a tempo aperte da lì chiedono comunque la stessa dichiarazione.
 
@@ -50,14 +50,14 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Risposta a un singolo messaggio, nei canali e in privato: si trascina di lato, col dito o col mouse.
 - Doppio tocco o doppio clic: cuoricino. Altre reazioni ed eliminazione dei propri messaggi: tocco lungo sul telefono, faccina passando col mouse.
 - "Sta scrivendo…" reciproco: lo vede solo chi lo tiene acceso per sé.
-- Tris nelle chat private con chi usa Better KiwiIrc, con tempo e punteggio.
+- Tris nelle chat private con chi usa Better Kiwi, con tempo e punteggio.
 - Avatar per chi ha il nick registrato.
 - Lista amici, videochiamate dal browser, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
 
 ## Al computer
 
 <div align="center">
-<img src="immagini/computer-ingresso.png" width="820" alt="La pagina di ingresso al computer, con il nome Better KiwiIrc in grande">
+<img src="immagini/computer-ingresso.png" width="820" alt="La pagina di ingresso al computer, con il nome Better Kiwi in grande">
 <img src="immagini/computer-canale.png" width="410" alt="Un canale al computer col tema scuro">
 <img src="immagini/computer-chiaro.png" width="410" alt="Una chat privata al computer col tema chiaro">
 </div>
@@ -77,14 +77,14 @@ Si può aggiungere alla schermata Home: apri il menu del browser e scegli **Aggi
 
 ## Come si entra
 
-1. Apri **[Better KiwiIrc](https://betterkiwiirc.github.io/betterkiwiirc/)**.
-2. Scegli un nick, conferma di aver letto [regole, consigli e netiquette](https://betterkiwiirc.github.io/betterkiwiirc/netiquette/) e tocca **Entra in chat**.
+1. Apri **[Better Kiwi](https://betterkiwi.it/)**.
+2. Scegli un nick, conferma di aver letto [regole, consigli e netiquette](https://betterkiwi.it/netiquette/) e tocca **Entra in chat**.
 
 Età, genere e città sono facoltativi. L'ingresso è vietato sotto i 14 anni. La password serve solo se il nick è registrato.
 
 ## Come funziona
 
-Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. Noi facciamo la finestra della chat: canali e moderatori sono del server a cui ti colleghi, di partenza la rete italiana SimosNap. Non gestiamo server, canali o utenti: diamo gli strumenti per salvare la chat, bloccare e segnalare. Nella pagina [Regole, consigli e netiquette](https://betterkiwiirc.github.io/betterkiwiirc/netiquette/) trovi come stare bene insieme, che cosa è vietato e come difendersi dai reati più comuni.
+Better Kiwi è un client IRC per il browser, basato su KiwiIRC. Noi facciamo la finestra della chat: canali e moderatori sono del server a cui ti colleghi, di partenza la rete italiana SimosNap. Non gestiamo server, canali o utenti: diamo gli strumenti per salvare la chat, bloccare e segnalare. Nella pagina [Regole, consigli e netiquette](https://betterkiwi.it/netiquette/) trovi come stare bene insieme, che cosa è vietato e come difendersi dai reati più comuni.
 
 ## Riservatezza, in chiaro
 
@@ -113,10 +113,10 @@ Se ricevi materiale che mostra abusi su minori, sesso con animali o altri conten
 - Scrivi a [betterkiwiirc@protonmail.com](mailto:betterkiwiirc@protonmail.com): è privato e non serve un account.
 - Su GitHub, in pubblico e con un account gratuito: [segnala un problema](https://github.com/betterkiwiirc/betterkiwiirc/issues/new?template=problema.yml) oppure [proponi un'idea](https://github.com/betterkiwiirc/betterkiwiirc/issues/new?template=idea.yml)
 
-Gli stessi collegamenti sono nella pagina di ingresso e in fondo al pannello Better KiwiIrc. Non mandare password, chat private o dati di altre persone.
+Gli stessi collegamenti sono nella pagina di ingresso e in fondo al pannello Better Kiwi. Non mandare password, chat private o dati di altre persone.
 
 ## Crediti
 
 Basato su [KiwiIRC](https://github.com/kiwiirc/kiwiirc) 1.7.1 ([licenza Apache 2.0](LICENSE-KiwiIRC.txt)). Gli altri componenti sono elencati in [CREDITI.txt](CREDITI.txt).
 
-Better KiwiIrc non è gestito né approvato da SimosNap o dagli autori di KiwiIRC.
+Better Kiwi non è gestito né approvato da SimosNap o dagli autori di KiwiIRC.

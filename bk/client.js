@@ -1,4 +1,4 @@
-// Better KiwiIrc web - parti che l'addon non ha perche' le faceva il sito di SimosNap:
+// Better Kiwi web - parti che l'addon non ha perche' le faceva il sito di SimosNap:
 // ingresso, collegamento con due strade, identificazione, rientro automatico,
 // chat private conservate, pannello, uscita.
 /* global kiwi, BK, KBLC */
@@ -218,7 +218,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     if (!net || net.state !== 'connected') return Promise.resolve(false);
     if (!links) {
       const mine = net.nick;
-      const text = 'https://betterkiwiirc.github.io/betterkiwiirc/ prova ' + Math.random().toString(36).slice(2);
+      const text = 'https://betterkiwi.it/ prova ' + Math.random().toString(36).slice(2);
       BK.linkProbe = text;
       const test = new Promise((resolve) => {
         const no = ['404', '408', '477', '531', '936', '937'];
@@ -567,7 +567,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <li>Per entrare servono almeno {{ minAge }} anni, e alcuni canali sono riservati a chi ne ha 18. Se non indichi l'età, al primo file chiediamo se sei maggiorenne. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li></ul>
       <p><a href="netiquette/" target="_blank" rel="noopener">Regole, consigli e netiquette</a></p>` },
     { id: 'anonima', name: 'Anonimato', html: `
-      <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda. Chi guarda la tua scheda vede che usi Better KiwiIrc.</p>
+      <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda. Chi guarda la tua scheda vede che usi Better Kiwi.</p>
       <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
       <p>Il server predefinito non ammette VPN, proxy o Tor non autorizzati.</p>` },
     { id: 'nick', name: 'Nick e rientro', html: `
@@ -577,10 +577,10 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     { id: 'dati', name: 'I tuoi dati', html: `
       <p>Amici, bloccati e impostazioni restano in questo browser anche senza "Ricordami" e senza nick registrato.</p>
       <p>Contiamo solo quante volte si apre la pagina e quante si entra in chat, con <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer">GoatCounter</a>: niente cookie, nick, canali o messaggi.</p>
-      <p>In una finestra in incognito spariscono quando la chiudi. Per conservarli usa Backup, nel pannello Better KiwiIrc.</p>
+      <p>In una finestra in incognito spariscono quando la chiudi. Per conservarli usa Backup, nel pannello Better Kiwi.</p>
       <p>Su un dispositivo non tuo scegli "Esci e cancella tutto da qui".</p>` },
     { id: 'chi', name: 'Chi siamo', html: `
-      <p>Better KiwiIrc è un client IRC per il browser, basato su KiwiIRC. IRC è un sistema di chat aperto: noi facciamo la finestra, i canali e i moderatori sono del server a cui ti colleghi.</p>
+      <p>Better Kiwi è un client IRC per il browser, basato su KiwiIRC. IRC è un sistema di chat aperto: noi facciamo la finestra, i canali e i moderatori sono del server a cui ti colleghi.</p>
       <p>Il server predefinito è SimosNap, rete IRC italiana. È un progetto indipendente: non siamo affiliati né approvati da SimosNap, dalle altre reti in elenco o dagli autori di KiwiIRC.</p>
       <p><a href="CREDITI.txt" target="_blank">Crediti e licenze</a> · <a href="https://github.com/betterkiwiirc/betterkiwiirc" target="_blank" rel="noopener noreferrer">Pagina del progetto</a></p>` },
   ];
@@ -596,7 +596,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   }
   // una mail sola per tutto; su GitHub ogni richiesta ha il suo modulo
   const git = (kind, name) => `<a href="${voiceUrl(kind).replace(/&/g, '&amp;')}" target="_blank" rel="noopener noreferrer">${name}</a>`;
-  const VOICE = `${conf.mail ? `<p><b>Problemi o idee?</b> <a href="mailto:${conf.mail}?subject=Better%20KiwiIrc">Contattaci via mail</a>
+  const VOICE = `${conf.mail ? `<p><b>Problemi o idee?</b> <a href="mailto:${conf.mail}?subject=Better%20Kiwi">Contattaci via mail</a>
       <button type="button" data-bk-copy="${conf.mail}" title="${conf.mail}">Copia indirizzo</button></p>` : ''}
     <p>${conf.mail ? 'Oppure apri' : 'Apri'} su GitHub, in pubblico: ${git('problema', 'segnala un problema')} · ${git('idea', 'proponi un\'idea')}</p>`;
   document.addEventListener('click', async (e) => {
@@ -626,7 +626,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         <main v-if="!auto" class="bk-home">
         <div class="bk-side">
         <section class="bk-hero">
-          <h1 class="bk-logo"><img class="bk-logo-icon" src="bk/icons/icon-192.png" alt="" width="116" height="116"><img class="bk-logo-name" src="bk/icons/nome.svg" alt="Better KiwiIrc" width="311" height="134"></h1>
+          <h1 class="bk-logo"><img class="bk-logo-icon" src="bk/icons/icon-192.png" alt="" width="116" height="116"><img class="bk-logo-name" src="bk/icons/nome.svg" alt="Better Kiwi" width="499" height="83"></h1>
           <p class="bk-claim">La chat anonima che ti tutela</p>
           <p class="bk-lead">Conosci gente nuova, gratis e senza registrarti: scegli un nome, entra e saluta. C'è chi ha voglia di parlare, in compagnia o a tu per tu.</p>
         </section>
@@ -820,7 +820,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       prepare() {
         const r = routes[0];
         const asl = this.age || this.sex || this.city
-          ? '[' + [this.age || '*', this.sex || 'U'].concat(this.city ? this.city.replace(/[[\]/]/g, ' ') : []).join('/') + '] Better KiwiIrc' : 'Better KiwiIrc'; // dopo la parentesi c'e' posto per un testo libero: ci riconosciamo da quello (userbox.js)
+          ? '[' + [this.age || '*', this.sex || 'U'].concat(this.city ? this.city.replace(/[[\]/]/g, ' ') : []).join('/') + '] Better Kiwi' : 'Better Kiwi'; // dopo la parentesi c'e' posto per un testo libero: ci riconosciamo da quello (userbox.js)
         if (!net) {
           net = state.addNetwork(BK.serverName, this.nick, { server: r.server, port: r.port, tls: r.tls, direct: r.direct, path: r.path || '' });
           BK.askEcho(net.ircClient);
@@ -864,27 +864,34 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
 
   // ---------------------------------------------------------------- pannello
   let panel = null;
+  // Logo compatto: fetta e nome su una riga.
+  const MARK = '<img src="bk/icons/icon-192.png" alt=""><img src="bk/icons/nome.svg" alt="Better Kiwi">';
   const phone = () => window.innerWidth <= 769;
   function togglePanel(show) {
     if (!panel) {
       panel = document.createElement('aside');
       panel.id = 'bk-panel';
-      panel.setAttribute('aria-label', 'Pannello Better KiwiIrc');
+      panel.setAttribute('aria-label', 'Pannello Better Kiwi');
       const bar = document.createElement('header');
-      const icon = document.createElement('img');
-      icon.src = 'bk/icons/icon-32.png';
-      icon.alt = '';
-      const title = document.createElement('b');
-      title.textContent = 'Better KiwiIrc';
+      const logo = document.createElement('b');
+      logo.className = 'bk-mark';
+      logo.innerHTML = MARK;
       const x = document.createElement('button');
       x.type = 'button';
       x.textContent = '\u00d7';
       x.setAttribute('aria-label', 'Chiudi il pannello');
       x.onclick = () => togglePanel(false);
-      bar.append(icon, title, x);
+      bar.append(logo, x);
       const frame = document.createElement('iframe');
-      frame.title = 'Pannello Better KiwiIrc';
+      frame.title = 'Pannello Better Kiwi';
       frame.src = 'bk/panel/index.html';
+      // Nella configurazione iniziale il logo grande sta dentro: qui sopra non si ripete.
+      frame.addEventListener('load', () => {
+        const body = frame.contentDocument.body;
+        const sync = () => panel.classList.toggle('setup', body.classList.contains('setup'));
+        new MutationObserver(sync).observe(body, { attributes: true, attributeFilter: ['class'] });
+        sync();
+      });
       const voice = document.createElement('div');
       voice.className = 'bk-voice';
       voice.innerHTML = VOICE;
@@ -914,7 +921,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   kiwi.addUi('browser', {
     template: `
       <div class="bk-tools">
-        <button type="button" class="bk-open" @click="open"><img src="bk/icons/icon-32.png" alt=""> Better KiwiIrc</button>
+        <button type="button" class="bk-open bk-mark" title="Apri il pannello Better Kiwi" @click="open">${MARK}</button>
         <component :is="bell" v-if="bell"/>
         <button type="button" class="bk-exit" title="Esci dalla chat" aria-label="Esci dalla chat" @click="menu = !menu"><i class="fa fa-sign-out" aria-hidden="true"></i></button>
         <div v-if="menu" class="bk-menu">

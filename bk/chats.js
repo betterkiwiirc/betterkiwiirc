@@ -1,4 +1,4 @@
-// Better KiwiIrc web - chat aperte (barra veloce, contatori), suono dei messaggi, foto profilo,
+// Better Kiwi web - chat aperte (barra veloce, contatori), suono dei messaggi, foto profilo,
 // blocco dal riquadro della persona e controllo che l'avviso di blocco sia partito.
 /* global kiwi, BK, KBLC */
 kiwi.plugin('better-kiwi-chats', (kiwi) => {
@@ -113,7 +113,7 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
   // ================================================================ suono dei messaggi
   const SOUNDS = [
     ['off', 'Nessuno'],
-    ['kiwi', 'Classico di KiwiIRC'],
+    ['kiwi', 'Classico'],
     ['toc', 'Toc'],
     ['goccia', 'Goccia'],
     ['campanello', 'Campanello'],
@@ -293,7 +293,7 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
       },
     },
   });
-  // campanella accanto a "Better KiwiIrc"
+  // campanella accanto a "Better Kiwi"
   BK.Bell = Vue.extend({
     data: () => ({ sound }),
     template: `<button type="button" class="bk-exit" :title="label" :aria-label="label" :aria-pressed="String(way !== 'zitto')" @click="flip"><i class="fa" :class="icon" aria-hidden="true"></i></button>`,

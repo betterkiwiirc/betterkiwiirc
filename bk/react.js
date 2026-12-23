@@ -1,7 +1,7 @@
-// Better KiwiIrc web - reazioni ai messaggi, menu del messaggio, eliminazione. Valgono su ogni server con message-tags.
+// Better Kiwi web - reazioni ai messaggi, menu del messaggio, eliminazione. Valgono su ogni server con message-tags.
 // Reazioni: formato del Kiwi di SimosNap e della bozza IRCv3, TAGMSG con "+reply" e "+draft/react" o "+draft/unreact".
 // Eliminazione: REDACT se il server offre draft/message-redaction; altrimenti un'etichetta nostra, capita solo da
-// Better KiwiIrc: gli altri programmi continuano a mostrare il messaggio, e chi elimina lo legge prima di confermare.
+// Better Kiwi: gli altri programmi continuano a mostrare il messaggio, e chi elimina lo legge prima di confermare.
 /* global kiwi, BK, BKOnce */
 kiwi.plugin('better-kiwi-reazioni', (kiwi) => {
   'use strict';
@@ -75,7 +75,7 @@ kiwi.plugin('better-kiwi-reazioni', (kiwi) => {
     if (!tagsOn(n)) { BK.toast('Non sei in linea: riprova appena torna la connessione.'); return; }
     const all = redacts(n);
     if (!window.confirm('Eliminare questo messaggio?\n\n'
-      + (all ? 'Sparisce per chi usa un programma aggiornato.' : 'Sparisce per te e per chi usa Better KiwiIrc. Negli altri programmi resta visibile.')
+      + (all ? 'Sparisce per chi usa un programma aggiornato.' : 'Sparisce per te e per chi usa Better Kiwi. Negli altri programmi resta visibile.')
       + '\n\nChi l\'ha già ricevuto può averlo salvato, e resta nelle segnalazioni.')) return;
     if (all) n.ircClient.raw('REDACT', b.name, idOf(m));
     else n.ircClient.tagmsg(b.name, { [GONE]: idOf(m) });

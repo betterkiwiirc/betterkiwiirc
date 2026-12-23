@@ -1,4 +1,4 @@
-// Better KiwiIrc web - caricamento ufficiale di SimosNap (media.simosnap.com) per chi e' registrato.
+// Better Kiwi web - caricamento ufficiale di SimosNap (media.simosnap.com) per chi e' registrato.
 // Il server dei file accetta solo le pagine nel suo elenco (CorsOrigins). Il client lo chiede ogni tanto:
 // appena SimosNap aggiunge il nostro indirizzo, foto e note audio passano da qui senza aggiornamenti.
 // Protocollo: tus 1.0.0 + EXTJWT, come il plugin fileuploader di KiwiIRC. Mai provato sul server vero.

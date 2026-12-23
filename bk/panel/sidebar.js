@@ -1,5 +1,5 @@
 (function (browser) {
-// Better KiwiIrc (SimosNap) - pannello laterale.
+// Better Kiwi (SimosNap) - pannello laterale.
 (() => {
   'use strict';
   const api = typeof browser !== 'undefined' ? browser : chrome;
@@ -89,7 +89,7 @@
   async function pageAction(action, args) {
     const tabs = await kiwiTabs();
     if (!tabs.length) {
-      toast('Apri prima KiwiIRC in una scheda.', true);
+      toast('Entra prima in chat.', true);
       return false;
     }
     let ok = false;
@@ -101,14 +101,14 @@
         /* scheda senza estensione attiva */
       }
     }
-    if (!ok) toast('KiwiIRC non risponde: ricarica la pagina di Kiwi.', true);
+    if (!ok) toast('Better Kiwi non risponde: ricarica la pagina.', true);
     return ok;
   }
 
   // Azione che aspetta una risposta dalla pagina di Kiwi (prima scheda che risponde).
   async function pageRequest(action, args) {
     const tabs = await kiwiTabs();
-    if (!tabs.length) return { ok: false, error: 'Apri prima KiwiIRC in una scheda.' };
+    if (!tabs.length) return { ok: false, error: 'Entra prima in chat.' };
     for (const t of tabs) {
       try {
         const r = await api.tabs.sendMessage(t.id, { type: 'page-action', action, args: args || {}, wantReply: true });
@@ -117,7 +117,7 @@
         /* scheda senza estensione attiva */
       }
     }
-    return { ok: false, error: 'KiwiIRC non risponde: ricarica la pagina di Kiwi.' };
+    return { ok: false, error: 'Better Kiwi non risponde: ricarica la pagina.' };
   }
 
   // Sezioni apribili e richiudibili; lo stato resta salvato nel pannello.
@@ -287,7 +287,7 @@
     root.appendChild(h('h2', { text: 'Connessione' }));
     root.appendChild(
       h('div', { class: 'card kv' },
-        h('span', { class: 'k', text: 'Kiwi' }),
+        h('span', { class: 'k', text: 'Chat' }),
         h('span', {}, h('span', { class: 'badge ' + (connected ? 'ok' : kiwiOpen ? 'warn' : 'bad'), text: connected ? 'Connessione attiva' : kiwiOpen ? 'Senza connessione' : 'Kiwi non aperto' })),
         h('span', { class: 'k', text: 'Nick attuale' }),
         h('span', {}, st.nick || '-', ' ', state.myNick && st.nick ? h('span', { class: 'badge ' + (nickOk ? 'ok' : 'warn'), text: nickOk ? 'giusto' : 'sostitutivo' }) : null),
@@ -336,7 +336,7 @@
     root.appendChild(
       h('div', { class: 'footer' },
         h('img', { src: '../icons/icon-32.png', alt: '', width: '16', height: '16' }),
-        h('span', { text: 'Better KiwiIrc ' + (VERSION ? 'v' + VERSION : '') }),
+        h('span', { text: 'Better Kiwi ' + (VERSION ? 'v' + VERSION : '') }),
         DONATE_URL ? h('a', { href: DONATE_URL, target: '_blank', rel: 'noopener', text: 'Sostieni il progetto' }) : null)
     );
   }
@@ -707,7 +707,7 @@
             h('button', { class: 'btn', text: parent.BK.auto.folder ? 'Cambia cartella' : 'Scegli la cartella', onclick: async () => { await parent.BK.auto.pick(); if (!settingsDirty) renderImpostazioni(true); } }),
             parent.BK.auto.folder ? h('button', { class: 'btn', text: 'Usa i download', onclick: async () => { await parent.BK.auto.forget(); if (!settingsDirty) renderImpostazioni(true); } }) : null)
           : h('div', { class: 'hint', text: 'Questo browser non lascia scegliere la cartella a un sito: si può fare con Chrome o Edge.' }),
-        h('div', { class: 'hint', text: 'Le foto caricate su SimosNap si possono salvare solo con l\'addon Better KiwiIrc per Firefox, che usa la sua cartella.' })) : null));
+        h('div', { class: 'hint', text: 'Le foto caricate su SimosNap si possono salvare solo con l\'estensione per Firefox, che usa la sua cartella.' })) : null));
 
 
     root.appendChild(h('h2', { text: 'Caricare foto' }));
@@ -715,7 +715,7 @@
       field('Chiave ImgBB', f.imgbbKey, 'Facoltativa: si usa solo se gli altri siti per le foto non rispondono. Come ottenerla: rifai la configurazione iniziale qui sotto.'),
       hasImgbbKey ? h('div', { class: 'row' }, h('button', { class: 'btn', text: 'Cancella la chiave salvata', onclick: async () => { await saveSecret({ imgbbKey: '' }); toast('Chiave cancellata.'); renderImpostazioni(true); } })) : null,
 
-      field('Le foto mandate vengono cancellate dopo', f.uploadHours, 'La cancellazione la fa Better KiwiIrc: se a quell\'ora è chiuso, avviene alla prossima apertura.')
+      field('Le foto mandate vengono cancellate dopo', f.uploadHours, 'La cancellazione la fa Better Kiwi: se a quell\'ora è chiuso, avviene alla prossima apertura.')
     ));
 
     root.appendChild(h('h2', { text: 'Durata dei blocchi' }));
@@ -746,7 +746,7 @@
 
     root.appendChild(h('h2', { text: 'Altro' }));
     root.appendChild(h('div', { class: 'card' },
-      chk('chatNotices', 'Mostra in chat tutti gli avvisi di Better KiwiIrc', 'Se disattivato, solo quelli importanti.'),
+      chk('chatNotices', 'Mostra in chat tutti gli avvisi di Better Kiwi', 'Se disattivato, solo quelli importanti.'),
       field('Pausa tra i comandi al server (millisecondi)', f.sendGapMs, 'Piu\' alta = meno rischio di flood. Il recupero del nick usa comunque almeno 2 secondi.')
     ));
 
@@ -781,7 +781,7 @@
           const d = new Date();
           const p = (x) => String(x).padStart(2, '0');
           try {
-            await api.downloads.download({ url, filename: `KiwiIRC/backup/better-kiwiirc-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`, conflictAction: 'uniquify', saveAs: false });
+            await api.downloads.download({ url, filename: `KiwiIRC/backup/better-kiwi-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`, conflictAction: 'uniquify', saveAs: false });
             toast('Backup pronto');
           } catch (e) {
             toast('Esportazione non riuscita: ' + e.message, true);
@@ -802,7 +802,7 @@
       } catch (e) {
         return toast('Il file non e\' un backup valido.', true);
       }
-      if (!data || !['better-kiwiirc', 'kiwi-blocklist-simosnap'].includes(data.app) || !data.state) return toast('Il file non e\' un backup di Better KiwiIrc.', true);
+      if (!data || !['better-kiwiirc', 'kiwi-blocklist-simosnap'].includes(data.app) || !data.state) return toast('Il file non e\' un backup di Better Kiwi.', true);
       const inState = C.sanitizeState(data.state);
       const msg = replace
         ? `Sostituire tutto con il backup? (${inState.entries.length} blocchi, ${inState.friends.length} amici)`
@@ -885,8 +885,8 @@
     let body;
     if (setupStep === 0) {
       body = [
-        h('h1', { text: 'Ti diamo il benvenuto in Better KiwiIrc' }),
-        h('p', { text: 'Questo client ha in più rispetto al KiwiIRC di SimosNap:' }),
+        h('h1', { text: 'Ti diamo il benvenuto in Better Kiwi' }),
+        h('p', { text: 'Oltre alla chat, qui trovi:' }),
         h('ol', {},
           h('li', { text: 'una lista di blocchi che non si perde a ogni disconnessione;' }),
           h('li', { text: 'il recupero automatico del tuo nick dopo una caduta, senza ban nei canali;' }),
@@ -899,7 +899,7 @@
       const pwd = bind('password', h('input', { type: 'password', autocomplete: 'off', placeholder: 'password di NickServ (facoltativa)' }));
       body = [
         h('h1', { text: 'Il tuo nick' }),
-        h('p', { text: 'Quando la connessione cade, SimosNap ti ridà un nick con dei numeri in fondo. Better KiwiIrc recupera da solo quello registrato.' }),
+        h('p', { text: 'Quando la connessione cade, SimosNap ti ridà un nick con dei numeri in fondo. Better Kiwi recupera da solo quello registrato.' }),
         h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Nick registrato' }), bind('myNick', h('input', { type: 'text', placeholder: 'il tuo nick' }))),
         h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Password di NickServ' }), pwd),
         h('p', { class: 'hint', text: 'La password serve quando la caduta dura a lungo: NickServ chiede di identificarti prima di restituirti il nick. Viene mandata solo a NickServ e resta su questo dispositivo solo se all\'ingresso hai scelto "Ricordami". Puoi lasciarla vuota.' }),
@@ -909,7 +909,7 @@
         h('h1', { text: 'Mandare foto' }),
         h('p', { text: 'Con il pulsante Foto accanto al campo di scrittura, o incollando un\'immagine, la foto parte subito nella chat privata. Non servono né registrazione né chiavi. La foto online viene cancellata dopo 2 ore; lo storico permette di rimandarla quando vuoi.' }),
         h('p', {}, h('b', { text: 'Chiave ImgBB: facoltativa, puoi saltarla. ' }),
-          'E\' un codice personale che il sito ImgBB ti da\' gratis quando ti registri. Permette a Better KiwiIrc di caricare le foto sul tuo spazio ImgBB. Non e\' la tua password e non da\' accesso al tuo account: se la perdi o vuoi revocarla, ne crei un\'altra.'),
+          'E\' un codice personale che il sito ImgBB ti da\' gratis quando ti registri. Permette a Better Kiwi di caricare le foto sul tuo spazio ImgBB. Non e\' la tua password e non da\' accesso al tuo account: se la perdi o vuoi revocarla, ne crei un\'altra.'),
         h('p', { text: 'Come ottenerla:' }),
         h('ol', {},
           h('li', {}, 'apri ', link('https://api.imgbb.com/', 'api.imgbb.com')),
@@ -930,10 +930,11 @@
       body = [
         h('h1', { text: 'Tutto pronto' }),
         h('p', { text: 'In ogni chat privata trovi quattro pulsanti in alto: il cuore (amico), la freccia (esporta la chat), il triangolo (molestia: salva la chat, avvisa e blocca 7 giorni) e il divieto (blocca 48 ore).' }),
-        h('p', { text: 'Questo pannello si apre dal pulsante Better KiwiIrc sopra la lista dei canali, o con Alt+Maiusc+K dal computer.' }),
+        h('p', { text: 'Questo pannello si apre dal pulsante Better Kiwi sopra la lista dei canali, o con Alt+Maiusc+K dal computer.' }),
       ];
     }
     root.appendChild(h('div', { class: 'wiz' },
+      h('div', { class: 'logo' }, h('img', { src: '../icons/icon-192.png', alt: '' }), h('img', { src: '../icons/nome.svg', alt: 'Better Kiwi' })),
       h('div', { class: 'step', text: `Configurazione iniziale - passo ${setupStep + 1} di ${steps}` }),
       h('div', { class: 'dots' }, Array.from({ length: steps }, (_, i) => h('span', { class: i <= setupStep ? 'on' : '' }))),
       body,

@@ -1,4 +1,4 @@
-// Better KiwiIrc web - scheda utente: nick registrato o no, dati sempre completi, blocco e amici.
+// Better Kiwi web - scheda utente: nick registrato o no, dati sempre completi, blocco e amici.
 // E avatar: chi non ha caricato una foto ha sempre la sua iniziale.
 /* global kiwi, BK, KBLC */
 kiwi.plugin('better-kiwi-scheda', (kiwi) => {
@@ -77,9 +77,10 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
   const lists = Vue.observable({ n: 0 });
   BK.storage.onChanged.addListener((c) => { if (c[KBLC.KEYS.STATE]) lists.n += 1; });
 
-  // Chi usa Better KiwiIrc lo scrive nel nome reale (client.js), che arriva con l'elenco del canale o col WHOIS.
+  // Chi usa Better Kiwi lo scrive nel nome reale (client.js), che arriva con l'elenco del canale o col WHOIS.
   // 'si', 'no', oppure '' quando ancora non si sa: in quel caso non si nega niente.
-  const OURS = /(^|\] )Better KiwiIrc$/;
+  // Fino alla 0.16 il nome era Better KiwiIrc: chi ha ancora la pagina vecchia aperta va riconosciuto.
+  const OURS = /(^|\] )Better Kiwi(?:Irc)?$/;
   function ours(n, nick) {
     const user = n && state.getUser(n.id, nick);
     const w = n && store.seen[key(n, nick)];
@@ -94,16 +95,16 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     const b = state.addBuffer(n.id, nick);
     state.setActiveBuffer(n.id, b.name);
     if (state.ui.is_narrow) state.$emit('userbox.hide');
-    const link = await BK.linksOk() ? 'https://betterkiwiirc.github.io/betterkiwiirc/' : 'betterkiwiirc.github.io/betterkiwiirc/';
+    const link = await BK.linksOk() ? 'https://betterkiwi.it/' : 'betterkiwi.it/';
     setTimeout(() => {
       const ed = document.querySelector('.kiwi-ircinput-editor');
       if (!ed || state.getActiveBuffer() !== b) return;
       ed.focus();
-      if (!ed.textContent.includes('betterkiwiirc.github.io')) document.execCommand('insertText', false, 'Provi Better KiwiIrc? Si entra da qui, gratis e senza registrarsi: ' + link);
+      if (!ed.textContent.includes('betterkiwi.it/')) document.execCommand('insertText', false, 'Provi Better Kiwi? Si entra da qui, gratis e senza registrarsi: ' + link);
       BK.toast('Invito pronto nel campo di scrittura: premi Invio per mandarlo.');
     }, 350);
   };
-  BK.notOurs = (n, nick) => BK.toast(nick + ' non sta usando Better KiwiIrc :( Con un invito potreste giocare insieme.', false, { label: 'Invita', run: () => BK.invite(n, nick) });
+  BK.notOurs = (n, nick) => BK.toast(nick + ' non sta usando Better Kiwi :( Con un invito potreste giocare insieme.', false, { label: 'Invita', run: () => BK.invite(n, nick) });
 
   // stato del nick: una casella con la spiegazione che si apre al tocco
   function regOf(n, user) {
@@ -140,8 +141,8 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     template: `<div class="kiwi-userbox-basicinfo bk-user">
       <p v-if="service" class="bk-ours"><i class="fa fa-cog" aria-hidden="true"></i><span><b>Servizio della rete</b></span></p>
       <div v-else-if="is" class="bk-ours" :class="is" role="status"><img src="bk/icons/icon-48.png" alt="" width="30" height="30">
-        <span v-if="is === 'si'"><b>Usa Better KiwiIrc</b><small>{{ mine ? 'Gli altri lo vedono nella tua scheda.' : 'Potete usare tutte le funzioni, anche il tris.' }}</small></span>
-        <span v-else><b>Non sta usando Better KiwiIrc :(</b><small>Invita {{ user.nick }} a usarlo per sfruttare le funzionalità aggiuntive!</small></span>
+        <span v-if="is === 'si'"><b>Usa Better Kiwi</b><small>{{ mine ? 'Gli altri lo vedono nella tua scheda.' : 'Potete usare tutte le funzioni, anche il tris.' }}</small></span>
+        <span v-else><b>Non sta usando Better Kiwi :(</b><small>Invita {{ user.nick }} a usarlo per sfruttare le funzionalità aggiuntive!</small></span>
         <button v-if="is === 'no'" type="button" @click="invite">Invita</button></div>
       <template v-if="mine"><reg :network="network" :user="user" @flip="why = !said"/><p v-if="said" class="bk-why-reg">{{ reg.text }}</p></template>
       <dl v-if="!service" class="bk-facts"><template v-for="f in facts"><dt :key="f[0]">{{ f[0] }}</dt><dd :key="f[0] + 1" :class="{ none: !f[1] }">{{ f[1] || 'non indicato' }}</dd></template></dl></div>`,
@@ -208,7 +209,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       <reg :network="network" :user="user" @flip="why = !said"/>
       <a class="kiwi-userbox-action bk-act-block" role="button" tabindex="0" @click="block" @keydown.enter="block"><i class="fa fa-ban" aria-hidden="true"></i> {{ blocked ? 'Sblocca' : 'Blocca' }}</a>
       <p v-if="said" class="bk-why-reg">{{ reg.text }}</p>
-      <a class="kiwi-userbox-action bk-act-tris" :class="{ off: !plays }" role="button" tabindex="0" :aria-disabled="String(!plays)" :title="plays ? '' : 'Serve Better KiwiIrc da entrambe le parti'" @click="play" @keydown.enter="play"><i class="fa fa-gamepad" aria-hidden="true"></i> Sfida a tris</a>
+      <a class="kiwi-userbox-action bk-act-tris" :class="{ off: !plays }" role="button" tabindex="0" :aria-disabled="String(!plays)" :title="plays ? '' : 'Serve Better Kiwi da entrambe le parti'" @click="play" @keydown.enter="play"><i class="fa fa-gamepad" aria-hidden="true"></i> Sfida a tris</a>
       <a class="kiwi-userbox-action bk-act-report" role="button" tabindex="0" @click="report" @keydown.enter="report"><i class="fa fa-flag-o" aria-hidden="true"></i> Segnala</a></div>`,
     computed: {
       show() { return this.user !== this.network.currentUser() && !isService(this.user.nick); },
@@ -302,7 +303,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       </g>
       <circle v-if="status" :transform="turn" r="12" cx="50" cy="0" class="kiwi-avatar-status" :class="{ 'kiwi-avatar-status--toggle': allowToggle, 'kiwi-avatar-status--away': user.isAway(), 'kiwi-avatar-status--offline': user.isOffline() }" @click.stop="toggle"/>
       <g v-if="known" class="bk-ava-known"><title>Nick registrato</title><circle cx="83" cy="83" r="15" fill="#1b7a3d" stroke="#fff" stroke-width="3.5"/><path d="M75.5 83l6 6 10-11" fill="none" stroke="#fff" stroke-width="5"/></g>
-      <g v-if="ours" class="bk-ava-ours"><title>Usa Better KiwiIrc</title><circle cx="17" cy="83" r="15" fill="#2a2d20" stroke="#fff" stroke-width="3.5"/><image href="bk/icons/icon-48.png" x="5.5" y="71.5" width="23" height="23"/></g></svg>`,
+      <g v-if="ours" class="bk-ava-ours"><title>Usa Better Kiwi</title><circle cx="17" cy="83" r="15" fill="#2a2d20" stroke="#fff" stroke-width="3.5"/><image href="bk/icons/icon-48.png" x="5.5" y="71.5" width="23" height="23"/></g></svg>`,
     methods: {
       failed() { const a = this.user && this.user.avatar; if (a) Object.assign(a, { small: '', large: '' }); },
       toggle() {

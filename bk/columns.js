@@ -1,4 +1,4 @@
-// Better KiwiIrc web - larghezza delle colonne al computer: si trascina il bordo, doppio clic per tornare
+// Better Kiwi web - larghezza delle colonne al computer: si trascina il bordo, doppio clic per tornare
 // alla misura di partenza. Le misure restano in questo browser.
 /* global kiwi, BK */
 kiwi.plugin('better-columns', (kiwi) => {

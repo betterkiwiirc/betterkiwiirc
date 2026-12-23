@@ -1,4 +1,4 @@
-// Better KiwiIrc web - strato di adattamento.
+// Better Kiwi web - strato di adattamento.
 // L'addon parla con le API di Firefox (storage, runtime, downloads, webRequest, tabs).
 // Qui le stesse API sono rifatte con quello che una normale pagina web puo' usare,
 // cosi' il codice dell'addon resta lo stesso e si aggiorna copiandolo.
@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.16.1',
+    version: '0.17.0',
     storage,
     downloads,
     saveCard,
@@ -336,7 +336,7 @@
 })();
 
 ;
-// Better KiwiIrc (SimosNap) - dati e regole comuni a pagina, ponte, background e pannello.
+// Better Kiwi (SimosNap) - dati e regole comuni a pagina, ponte, background e pannello.
 (function (g) {
   'use strict';
   if (g.KBLC) return;
@@ -673,7 +673,7 @@
 
 ;
 (function (browser) {
-// Better KiwiIrc (SimosNap) - ponte tra la pagina di Kiwi e l'estensione.
+// Better Kiwi (SimosNap) - ponte tra la pagina di Kiwi e l'estensione.
 // Gira nel mondo isolato dei content script: la pagina (page.js) non puo' usare
 // browser.storage ne' parlare con il background, quindi passa da qui.
 (() => {
@@ -776,7 +776,7 @@
         post({ type: 'bg-reply', id: d.id, res: res || null });
       }
     } catch (e) {
-      console.error('[BetterKiwiIrc bridge]', e);
+      console.error('[BetterKiwi bridge]', e);
     }
   });
 
@@ -806,7 +806,7 @@
     return new Promise((resolve) => {
       const t = setTimeout(() => {
         actionWait.delete(id);
-        resolve({ ok: false, error: 'KiwiIRC non ha risposto in tempo.' });
+        resolve({ ok: false, error: 'Better Kiwi non ha risposto in tempo.' });
       }, 12000);
       actionWait.set(id, (res) => { clearTimeout(t); resolve(res); });
       post({ type: 'action', id, action: String(msg.action || ''), args: msg.args || {} });
@@ -818,7 +818,7 @@
 
 ;
 (function (browser) {
-// Better KiwiIrc (SimosNap) - script in background.
+// Better Kiwi (SimosNap) - script in background.
 // 1. Salva in Download/KiwiIRC i file media e in Download/KiwiIRC/molestie le conversazioni.
 // 2. Ferma a livello di rete i file dei tipi vietati su media.simosnap.com (tranne i tuoi).
 // 3. Controlla il tipo reale di un file leggendo i primi byte.
@@ -1307,7 +1307,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   : `${what}: salvata nei download come ${saved.name}`;
 
 ;
-// Better KiwiIrc web - foto e audio a tempo: una visualizzazione, 10 secondi, 1 minuto.
+// Better Kiwi web - foto e audio a tempo: una visualizzazione, 10 secondi, 1 minuto.
 // Il file viene cifrato qui prima di partire (AES-GCM). La chiave sta solo nel link, dopo il #,
 // e non arriva mai al sito che ospita il file. Dallo stesso segreto nasce il permesso di cancellarlo,
 // cosi' lo cancella chi lo apre, anche se chi l'ha mandato e' uscito.
@@ -1319,7 +1319,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   // NON cifrati. Il resto e' uguale: il codice trova il file e permette di cancellarlo. Nel link la lettera e' maiuscola.
   const PLAIN = 'cdn.nostrcheck.me';
   const hostOf = (it) => (it.plain ? PLAIN : HOST);
-  const VIEW = 'https://betterkiwiirc.github.io/betterkiwiirc/v/';
+  const VIEW = 'https://betterkiwi.it/v/';
+  const SITES = ['betterkiwi.it', 'betterkiwiirc.github.io', new URL(VIEW).host, location.host]; // valgono i link vecchi e nuovi
   const STORE = 'bk:once_v1';
   const LOOK = 5 * 60; // "una visualizzazione" lasciata aperta si chiude da sola
   const DECIDE = 2 * 60; // tempo per tenere o segnalare dopo la scadenza
@@ -1378,7 +1379,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   function parse(url) {
     let u;
     try { u = new URL(url); } catch (e) { return null; }
-    if ((u.host !== new URL(VIEW).host && u.host !== location.host) || !u.pathname.endsWith('/v/')) return null;
+    if (!SITES.includes(u.host) || !u.pathname.endsWith('/v/')) return null;
     const m = /^#([usmhabUSMA])([A-Za-z0-9]{16})$/.exec(u.hash);
     if (!m) return null;
     const [kind, life] = TYPES[m[1].toLowerCase()];
@@ -1632,7 +1633,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
 })();
 
 ;
-// Better KiwiIrc (SimosNap) - logica principale, gira dentro la pagina di KiwiIRC.
+// Better Kiwi (SimosNap) - logica principale, gira dentro la pagina di KiwiIRC.
 //
 //  1. Lista di blocchi permanente con scadenza (48 ore, 7 giorni o per sempre), senza limite di voci.
 //     I 32 posti SILENCE del server vanno a rotazione ai bloccati piu' attivi; gli altri li filtra il browser.
@@ -1649,7 +1650,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
 
   const C = window.KBLC;
   const H = C.H;
-  const TAG = '[BetterKiwiIrc]';
+  const TAG = '[BetterKiwi]';
   const log = (...a) => console.log(TAG, ...a);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -2325,7 +2326,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     if (!askedNick && !settings.setupDone) {
       askedNick = true;
       say(
-        'Better KiwiIrc: apri il pannello (pulsante Better KiwiIrc sopra la lista dei canali) per scegliere le protezioni: ' +
+        'Better Kiwi: apri il pannello (pulsante Better Kiwi sopra la lista dei canali) per scegliere le protezioni: ' +
           'file e parole vietati, durata dei blocchi.',
         true
       );
@@ -2761,7 +2762,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   async function download(f, nick) {
     const res = await bg({ type: 'download', url: f.url }, 30000);
     if (res && res.ok) {
-      say(`Salvato in KiwiIRC: ${res.name}${nick ? ' (da ' + nick + ')' : ''}`);
+      say(`Salvato: ${res.name}${nick ? ' (da ' + nick + ')' : ''}`);
       logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'salvato' });
       return true;
     }
@@ -3025,7 +3026,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     msgs.sort((a, b) => a.time - b.time);
     const exp = mode === 'export';
     const lines = [
-      exp ? 'CONVERSAZIONE PRIVATA - SimosNap (KiwiIRC)' : 'SEGNALAZIONE DI MOLESTIA - SimosNap (KiwiIRC)',
+      exp ? 'CONVERSAZIONE PRIVATA - SimosNap (Better Kiwi)' : 'SEGNALAZIONE DI MOLESTIA - SimosNap (Better Kiwi)',
       '=============================================',
       `${exp ? 'Conversazione con' : 'Utente segnalato'}: ${nick}`,
       `Ident: ${info.ident || '?'}`,
@@ -3235,7 +3236,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     for (const node of nodes) {
       const on = blocked.has(labelOf(node).toLowerCase());
       if (node.classList) node.classList.toggle('kbl-blocked-query', on);
-      if (on) node.title = 'Bloccato con Better KiwiIrc';
+      if (on) node.title = 'Bloccato con Better Kiwi';
     }
   }
 
@@ -3406,7 +3407,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       const dataUrl = await fileToDataUrl(file);
       const r = await bg({ type: 'upload-image', dataUrl, name: file.name }, 120000);
       if (!r || !r.ok) {
-        if (r && r.needKey) say('Per caricare foto serve la chiave gratuita di ImgBB: apri il pannello Better KiwiIrc > Impostazioni > Chiave ImgBB. Come ottenerla e\' spiegato in "Rifai la configurazione iniziale".', true);
+        if (r && r.needKey) say('Per caricare foto serve la chiave gratuita di ImgBB: apri il pannello Better Kiwi > Impostazioni > Chiave ImgBB. Come ottenerla e\' spiegato in "Rifai la configurazione iniziale".', true);
         else say(`Caricamento non riuscito: ${(r && r.error) || 'nessuna risposta'}`, true);
         return;
       }
@@ -3434,7 +3435,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   async function pickAndUpload() {
     const ready = await bg({ type: 'upload-ready' }, 5000);
     if (!ready || !ready.hasKey) {
-      say('Per caricare foto serve la chiave gratuita di ImgBB: apri il pannello Better KiwiIrc > Impostazioni > Chiave ImgBB. Come ottenerla e\' spiegato in "Rifai la configurazione iniziale".', true);
+      say('Per caricare foto serve la chiave gratuita di ImgBB: apri il pannello Better Kiwi > Impostazioni > Chiave ImgBB. Come ottenerla e\' spiegato in "Rifai la configurazione iniziale".', true);
       return;
     }
     const input = document.createElement('input');
@@ -3803,7 +3804,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     });
     say(
       `Blocchi (${state.entries.length}, sul server ${onServer.size} di ${silenceLimit()}):\n${lines.join('\n')}\n` +
-        'Il pannello completo si apre dal pulsante Better KiwiIrc sopra la lista dei canali.',
+        'Il pannello completo si apre dal pulsante Better Kiwi sopra la lista dei canali.',
       true
     );
   }

@@ -1,4 +1,4 @@
-// Better KiwiIrc web - funzioni del Kiwi ufficiale rifatte qui: aspetto e carattere, faccine,
+// Better Kiwi web - funzioni del Kiwi ufficiale rifatte qui: aspetto e carattere, faccine,
 // colori, note audio, registrazione del nick, elenco canali.
 /* global kiwi, BK, KBLC, BKOnce, MediaRecorder */
 kiwi.plugin('better-kiwi-extra', (kiwi) => {

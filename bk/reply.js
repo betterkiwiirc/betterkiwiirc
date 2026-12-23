@@ -1,4 +1,4 @@
-// Better KiwiIrc web - rispondere a un singolo messaggio, nei canali e in privato: trascinandolo di lato col dito o
+// Better Kiwi web - rispondere a un singolo messaggio, nei canali e in privato: trascinandolo di lato col dito o
 // col mouse, o con la freccetta che compare passando col mouse. Doppio tocco o doppio clic: cuoricino (react.js).
 // Stesso formato del Kiwi di SimosNap: il messaggio porta l'etichetta "+reply" col codice di quello citato e comincia
 // con "Nick: ". Cosi' la citazione si vede da entrambe le parti, chi e' citato in un canale riceve l'avviso, e con un

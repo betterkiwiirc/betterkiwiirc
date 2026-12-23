@@ -1,4 +1,4 @@
-// Better KiwiIrc web - foto rapide: incolla, trascina o scegli una foto e parte subito nella chat aperta.
+// Better Kiwi web - foto rapide: incolla, trascina o scegli una foto e parte subito nella chat aperta.
 // SimosNap accetta caricamenti solo dal proprio sito, quindi la foto va su un server gratuito (vedi media.js).
 // Lo storico tiene una copia sul dispositivo: se la foto online e' scaduta, si ricarica da sola.
 /* global kiwi, BK, KBLC, BKOnce */
@@ -155,7 +155,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   BK.target = target;
 
   function deliver(b, url, before, what) {
-    // se il server respinge i link di chi non e' registrato, senza https:// passano e Better KiwiIrc li riconosce lo stesso
+    // se il server respinge i link di chi non e' registrato, senza https:// passano e Better Kiwi li riconosce lo stesso
     const text = (before || '') + (BK.isKnown() || (b.isQuery() && BK.linksNow()) ? url : url.replace(/^https:\/\//, ''));
     if (b.isQuery()) {
       b.say(text);

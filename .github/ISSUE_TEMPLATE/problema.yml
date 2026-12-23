@@ -20,7 +20,7 @@ body:
   - type: input
     id: versione
     attributes:
-      label: Versione di Better KiwiIrc
+      label: Versione di Better Kiwi
   - type: textarea
     id: schermata
     attributes:

@@ -1,4 +1,4 @@
-// Better KiwiIrc web - foto e audio a tempo: una visualizzazione, 10 secondi, 1 minuto.
+// Better Kiwi web - foto e audio a tempo: una visualizzazione, 10 secondi, 1 minuto.
 // Il file viene cifrato qui prima di partire (AES-GCM). La chiave sta solo nel link, dopo il #,
 // e non arriva mai al sito che ospita il file. Dallo stesso segreto nasce il permesso di cancellarlo,
 // cosi' lo cancella chi lo apre, anche se chi l'ha mandato e' uscito.
@@ -10,7 +10,8 @@
   // NON cifrati. Il resto e' uguale: il codice trova il file e permette di cancellarlo. Nel link la lettera e' maiuscola.
   const PLAIN = 'cdn.nostrcheck.me';
   const hostOf = (it) => (it.plain ? PLAIN : HOST);
-  const VIEW = 'https://betterkiwiirc.github.io/betterkiwiirc/v/';
+  const VIEW = 'https://betterkiwi.it/v/';
+  const SITES = ['betterkiwi.it', 'betterkiwiirc.github.io', new URL(VIEW).host, location.host]; // valgono i link vecchi e nuovi
   const STORE = 'bk:once_v1';
   const LOOK = 5 * 60; // "una visualizzazione" lasciata aperta si chiude da sola
   const DECIDE = 2 * 60; // tempo per tenere o segnalare dopo la scadenza
@@ -69,7 +70,7 @@
   function parse(url) {
     let u;
     try { u = new URL(url); } catch (e) { return null; }
-    if ((u.host !== new URL(VIEW).host && u.host !== location.host) || !u.pathname.endsWith('/v/')) return null;
+    if (!SITES.includes(u.host) || !u.pathname.endsWith('/v/')) return null;
     const m = /^#([usmhabUSMA])([A-Za-z0-9]{16})$/.exec(u.hash);
     if (!m) return null;
     const [kind, life] = TYPES[m[1].toLowerCase()];

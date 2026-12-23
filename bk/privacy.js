@@ -1,4 +1,4 @@
-// Better KiwiIrc web - "Sta scrivendo..." reciproco e filtro sui messaggi privati. Tutto nel client: vale su ogni server.
+// Better Kiwi web - "Sta scrivendo..." reciproco e filtro sui messaggi privati. Tutto nel client: vale su ogni server.
 /* global kiwi, BK, KBLC */
 kiwi.plugin('better-kiwi-riservatezza', (kiwi) => {
   'use strict';
