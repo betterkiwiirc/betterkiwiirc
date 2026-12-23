@@ -102,7 +102,8 @@ kiwi.plugin('better-kiwi-avatar', (kiwi) => {
     box.$destroy();
     box = null;
   }
-  BK.openAvatar = () => {
+  BK.openAvatar = () => BK.minors.guard(openAvatar);
+  const openAvatar = () => {
     const n = network();
     if (box || !n) return;
     if (n.state !== 'connected') { BK.toast('Non sei in linea: riprova appena torna la connessione.'); return; }

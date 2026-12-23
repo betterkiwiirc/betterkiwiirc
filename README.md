@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.16.0
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.16.1
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -39,7 +39,8 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 **Tutela dei minori**
 - Chi indica meno di 18 anni può chattare, ma non può mandare o aprire foto, audio, video e file, né fare videochiamate.
 - Anche chi è maggiorenne non può mandargliene da Better KiwiIrc.
-- Conta l'età indicata all'ingresso, e il blocco non vale negli altri client.
+- Chi non indica l'età deve dichiarare di avere almeno 18 anni prima del primo file da mandare o aprire.
+- Conta l'età dichiarata, e il blocco non vale negli altri client. Le foto a tempo aperte da lì chiedono comunque la stessa dichiarazione.
 
 **Comodità**
 - Chat private a bolle, come nelle app di messaggistica: gli altri a sinistra, i tuoi messaggi a destra. Si parte dal tema scuro; dalle impostazioni si sceglie quello chiaro, con o senza disegni sullo sfondo.

@@ -255,7 +255,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     return true;
   }
 
-  BK.sendPhotos = send;
+  const sendAll = (files) => { const list = Array.from(files || []); return BK.minors.guard(() => send(list)); };
+  BK.sendPhotos = sendAll;
 
   async function resend(row) {
     const b = target();
@@ -273,14 +274,14 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   // ---------------------------------------------------------------- incolla e trascina
   kiwi.on('buffer.paste', (ev) => {
     const files = ev.clipboardData && ev.clipboardData.files;
-    if (files && files.length && send(files)) ev.preventDefault();
+    if (files && files.length && sendAll(files)) ev.preventDefault();
   });
   const dragsFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
   window.addEventListener('dragover', (e) => { if (dragsFiles(e)) e.preventDefault(); });
   window.addEventListener('drop', (e) => {
     if (!dragsFiles(e)) return;
     e.preventDefault(); // senza questo il browser aprirebbe la foto al posto della chat
-    if (state.networks.length) send(e.dataTransfer.files);
+    if (state.networks.length) sendAll(e.dataTransfer.files);
   });
 
   // ---------------------------------------------------------------- riquadro
@@ -315,7 +316,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     i.accept = 'image/*';
     i.multiple = true;
     i.style.display = 'none';
-    i.onchange = () => { send(i.files); i.remove(); };
+    i.onchange = () => { sendAll(i.files); i.remove(); };
     document.body.appendChild(i);
     i.click();
   }
@@ -368,6 +369,6 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   btn.title = 'Foto: invio rapido e storico';
   btn.setAttribute('role', 'button');
   btn.appendChild(el('i', 'fa fa-picture-o'));
-  btn.onclick = (e) => { e.preventDefault(); if (box) closeBox(); else openBox(); };
+  btn.onclick = (e) => { e.preventDefault(); if (box) closeBox(); else BK.minors.guard(openBox); };
   kiwi.addUi('input', btn);
 });

@@ -123,7 +123,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     kiwi.addUi('input', {
       props: ['pluginProps'],
       template: `<div role="button" tabindex="0" title="${title}" aria-label="${title}" @mousedown.prevent @click.stop.prevent="run" @keydown.enter.prevent="run"><i class="fa ${icon}" aria-hidden="true"></i></div>`,
-      methods: { run() { inputVm = this.pluginProps.controlinput; onClick(inputVm.$refs.input); } },
+      methods: { run() { inputVm = this.pluginProps.controlinput; BK.minors.guard(() => onClick(inputVm.$refs.input)); } },
     });
   }
 
@@ -310,7 +310,8 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     if (ext === 'pdf' ? !text.includes('%PDF-') : head.includes(0)) return 'Questo file non è davvero un ' + ext.toUpperCase() + '. ' + ONLY;
     return file.size > 5 * MB ? 'Il documento è troppo pesante: il massimo è 5 MB.' : '';
   }
-  async function askFile(file) {
+  const askFile = (file) => BK.minors.guard(() => prepareFile(file));
+  async function prepareFile(file) {
     const buffer = BK.target('il file');
     if (!buffer) return;
     const ext = ((/\.([a-z0-9]{1,8})$/i.exec(file.name) || [])[1] || '').toLowerCase();

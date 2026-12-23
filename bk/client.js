@@ -199,6 +199,14 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   let known = false; // il server ci ha riconosciuti (900 o modo +r)
   BK.isKnown = () => known;
   BK.age = () => (session && session.age) || ''; // eta' indicata all'ingresso
+  // risposta di chi non l'ha indicata: 'si' ha almeno 18 anni, 'no', oppure '' se non e' ancora servito chiederlo
+  BK.adult = () => (session && session.adult) || '';
+  BK.setAdult = (v) => {
+    if (!session) return;
+    session.adult = v;
+    ss.set('session', session);
+    if (remember) { login.adult = v; BK.write(LOGIN, login); }
+  };
   // Kiwi rende cliccabile solo un indirizzo completo di https://, ma a chi non e' registrato il server
   // potrebbe non lasciar passare i link, anche senza dirlo. Per saperlo ne mando uno a me: se torna, passano.
   // Una prova per collegamento, prima del primo invio; in chat non si vede.
@@ -556,7 +564,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <li>In privato accetta un "no": chi insiste si blocca con un tocco.</li>
       <li>Niente insulti, spam o pubblicità. I moderatori possono allontanare chi disturba.</li>
       <li>Non fingerti un'altra persona, anche nel genere, e non mandare foto di altri senza permesso.</li>
-      <li>Per entrare servono almeno {{ minAge }} anni, e alcuni canali sono riservati a chi ne ha 18. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li></ul>
+      <li>Per entrare servono almeno {{ minAge }} anni, e alcuni canali sono riservati a chi ne ha 18. Se non indichi l'età, al primo file chiediamo se sei maggiorenne. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li></ul>
       <p><a href="netiquette/" target="_blank" rel="noopener">Regole, consigli e netiquette</a></p>` },
     { id: 'anonima', name: 'Anonimato', html: `
       <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda. Chi guarda la tua scheda vede che usi Better KiwiIrc.</p>
@@ -801,6 +809,8 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         st.myNick = this.password ? this.nick : ''; // il recupero serve solo ai nick registrati
         BK.storage.local.set({ [K.STATE]: st });
         const data = { nick: this.nick, age: this.age, sex: this.sex, city: this.city, channels: this.channels };
+        const was = session || login;
+        if (!this.age && was.adult && low(was.nick) === low(this.nick)) data.adult = was.adult; // stessa persona: non si richiede
         login = remember ? Object.assign({ remember: true, route: login.route, rules: RULES }, data) : { route: login.route };
         BK.write(LOGIN, login);
         // la sessione della scheda basta a rientrare dopo un ricaricamento

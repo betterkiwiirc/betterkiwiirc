@@ -398,7 +398,9 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     components: { Player, Once },
     props: ['item', 'auto', 'label', 'secs', 'own', 'message', 'buffer'],
     template: `<div class="bk-media">
-      <div v-if="shut && !gone" class="bk-shut"><p class="bk-warn">{{ shut === 'io' ? 'Contenuto non mostrato: hai indicato meno di 18 anni.' : 'Contenuto non mostrato: chi lo ha mandato ha indicato meno di 18 anni.' }}</p>
+      <div v-if="shut === 'chiedi' && !gone" class="bk-shut"><button type="button" class="bk-pill" @click="adult"><i class="fa fa-lock" aria-hidden="true"></i> Apri: serve avere 18 anni</button>
+        <div v-if="!own"><button type="button" class="bk-link" @click="report()">Segnala</button></div></div>
+      <div v-else-if="shut && !gone" class="bk-shut"><p class="bk-warn">{{ shut === 'io' ? 'Contenuto non mostrato: hai indicato meno di 18 anni.' : 'Contenuto non mostrato: chi lo ha mandato ha indicato meno di 18 anni.' }}</p>
         <button v-if="!own" type="button" class="bk-link" @click="report()">Segnala</button></div>
       <small v-else-if="gone" class="bk-gone">{{ gone }}</small>
       <card v-else-if="got" :item="got" :auto="true" :label="label" :own="own" :message="message" :buffer="buffer"/>
@@ -417,7 +419,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       <template v-else-if="item.kind === 'page'">
         <button type="button" class="bk-pill" :disabled="busy" @click="find"><i class="fa fa-picture-o" aria-hidden="true"></i> {{ busy ? 'Cerco la foto…' : 'Mostra la foto' }}</button>
         <a class="bk-link" :href="item.url" target="_blank" rel="noopener noreferrer">Apri su ImgBB</a></template>
-      <a v-else class="bk-pill" :href="item.url" target="_blank" rel="noopener noreferrer"><i class="fa" :class="icon" aria-hidden="true"></i> {{ text }}</a>
+      <a v-else-if="item.kind !== 'link'" class="bk-pill" :href="item.url" target="_blank" rel="noopener noreferrer"><i class="fa" :class="icon" aria-hidden="true"></i> {{ text }}</a>
       <small v-if="error && !shut" class="bk-gone">{{ error }}</small>
       <small v-if="item.small && !gone && !shut" class="bk-gone"><template v-if="img">Anteprima piccola. </template><a class="bk-link" :href="item.small" target="_blank" rel="noopener noreferrer">Apri quella grande su ImgBB</a></small>
       <div v-if="!own && !gone && !shut && !got && file_" class="bk-acts">
@@ -436,7 +438,9 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       this.gone = OFF[this.message.tags && this.message.tags['bk/off']] || '';
       if (!this.gone && !this.shut && this.auto && this.item.kind === 'image') this.show();
     },
+    watch: { shut(v) { if (!v && !this.gone && this.auto && this.item.kind === 'image' && !this.img) this.show(); } },
     methods: {
+      adult() { BK.minors.ask(); },
       discard() {
         this.drop('Scartata');
         discard(this.buffer, this.message, () => { this.gone = ''; if (this.auto && this.item.kind === 'image') this.show(); });
@@ -517,7 +521,10 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   const Body = kiwi.Vue.extend({
     components: { Card },
     props: ['buffer', 'message', 'idx', 'ml', 'item', 'auto', 'label', 'secs', 'own', 'shut'],
-    template: '<div><span v-html="ml.formatMessage(message)"></span><card :item="item" :auto="auto" :label="label" :secs="secs" :own="own" :message="message" :buffer="buffer"/></div>',
+    data: () => ({ n: 0 }),
+    computed: { closed() { return !!this.shut(); } },
+    watch: { closed() { this.message.hasRendered = false; this.n += 1; } }, // gli indirizzi tornano, o spariscono
+    template: '<div><span :key="n" v-html="ml.formatMessage(message)"></span><card :item="item" :auto="auto" :label="label" :secs="secs" :own="own" :message="message" :buffer="buffer"/></div>',
   });
   kiwi.on('message.new', (ev) => {
     const m = ev && ev.message;
@@ -526,7 +533,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     const n = b.getNetwork();
     let item = what(firstLink(String(m.message || '')));
     // per la tutela dei minori conta anche un file su un sito che qui di solito resta un semplice link
-    if (!item && n && BK.minors.stopped(n, m.nick) && BK.minors.carries(m.message)) item = { kind: 'file', url: firstLink(m.message), src: firstLink(m.message), ext: '', name: '' };
+    if (!item && n && BK.minors.stopped(n, m.nick) && BK.minors.carries(m.message)) item = { kind: 'link', url: firstLink(m.message) };
     if (!item) return;
     const own = n && String(m.nick).toLowerCase() === String(n.nick).toLowerCase();
     if (item.ext && !own && noGif().includes(item.ext)) return; // tipo vietato: ci pensano i blocchi

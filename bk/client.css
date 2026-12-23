@@ -520,3 +520,4 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-doc-note { font-size: 14px; color: #c0bda9; overflow-wrap: anywhere; }
 .bk-minors { margin-top: 14px; }
 .bk-shut .bk-link { margin-top: 6px; }
+.bk-modal .bk-under { width: 100%; min-height: 44px; margin: 8px 0 10px; }
