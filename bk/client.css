@@ -272,7 +272,7 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-logo { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; line-height: 0; }
 .bk-logo-icon { flex: none; width: 27%; max-width: 128px; height: auto; }
 .bk-logo-name { flex: 0 1 auto; min-width: 0; width: 100%; max-width: 380px; height: auto; }
-.bk-claim { margin: 16px 0 8px; font-size: 22px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.bk-claim { margin: 14px 0 6px; font-size: clamp(24px, 2.35vw, 30px); font-weight: 600; line-height: 1.25; text-wrap: balance; }
 .bk-lead { margin: 0; font-size: 17px; color: #dcd9c8; text-wrap: pretty; }
 .bk-perks { display: grid; gap: 12px; margin: 20px 0; padding: 0; list-style: none; font-size: 15px; color: #dcd9c8; }
 .bk-perks li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; }
@@ -310,8 +310,15 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
   .bk-pick button { min-height: 42px; }
 }
 @media (min-width: 800px) {
-  .bk-home { grid-template-columns: 1fr 440px; column-gap: 48px; align-items: start; }
-  .bk-lead { font-size: 18px; }
+  /* due colonne uguali, alte uguali: a sinistra lo spazio che avanza si divide tra i blocchi */
+  .bk-home { grid-template-columns: 1fr 1fr; gap: 20px 48px; align-items: stretch; }
+  .bk-home > .bk-voice { grid-column: 1 / -1; }
+  .bk-side { display: flex; flex-direction: column; justify-content: space-between; }
+  .bk-side .bk-pick { flex-wrap: nowrap; }
+  .bk-side .bk-pick button { flex: 1 1 auto; padding: 0 6px; font-size: 13.5px; white-space: nowrap; }
+  .bk-side .bk-perks { margin: 14px 0; gap: 9px; }
+  .bk-hero .bk-logo-icon { width: 92px; }
+  .bk-hero .bk-logo-name { width: 240px; }
 }
 /* avatar */
 .bk-ava { display: block; width: 200px; height: 200px; margin: 0 auto 12px; border-radius: 50%; background: #191b13; cursor: grab; touch-action: none; }
@@ -467,20 +474,21 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 
 /* segnalazioni e idee: sotto le informazioni all'ingresso e in fondo al pannello */
 .bk-voice { margin: 0; font: 14px/1.5 system-ui, sans-serif; color: #c0bda9; }
-.bk-more-info + .bk-voice { margin-top: 18px; }
 #bk-panel .bk-voice { padding: 6px 14px 8px; border-top: 1px solid #3a3c42; color: #b9bbc1; }
 #bk-panel .bk-voice a { color: #f2c55c; }
-@media (max-width: 799px) { .bk-more-info + .bk-voice { order: 3; margin-top: 0; } }
+@media (max-width: 799px) { .bk-home > .bk-voice { order: 3; } }
 
-.bk-tell { border: 1px solid #5a5f45; border-radius: 8px; }
-.bk-tell + .bk-tell { margin-top: 8px; }
-.bk-tell summary { padding: 10px 12px; font-weight: 600; color: #f1efe6; cursor: pointer; }
-.bk-tell > div { padding: 0 12px 10px; font-size: 13.5px; }
-.bk-tell p { margin: 0 0 8px; }
-.bk-tell p > a { display: block; font-size: 15px; font-weight: 600; }
-.bk-addr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
-.bk-addr code { font-size: 13px; overflow-wrap: anywhere; user-select: all; }
-.bk-addr button { min-height: 36px; padding: 0 12px; border: 1px solid #7a7f62; border-radius: 8px; background: none; color: inherit; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+.bk-tell { border: 1px solid #434733; border-radius: 12px; }
+.bk-tell summary { padding: 12px 16px; font-weight: 600; text-align: center; color: #f1efe6; cursor: pointer; }
+.bk-tell > div { display: grid; align-items: end; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 4px 16px 14px; text-align: center; }
+.bk-tell h3 { margin: 0 0 8px; padding: 0; font-size: 15px; color: #f1efe6; }
+.bk-tell a { display: block; margin-top: 8px; padding: 9px 6px; border: 1px solid #7a7f62; border-radius: 8px; font-weight: 600; text-decoration: none; }
+.bk-tell p { grid-column: 1 / -1; margin: 0; font-size: 13px; }
+.bk-tell code { font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.bk-tell button { min-height: 32px; margin: 0 0 4px 6px; padding: 0 10px; border: 1px solid #7a7f62; border-radius: 8px; background: none; color: inherit; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+#bk-panel .bk-tell { border: 0; }
+#bk-panel .bk-tell summary { padding: 6px 0; }
+#bk-panel .bk-tell > div { padding: 4px 0 6px; }
 /* pagina della netiquette */
 .bk-doc { margin: 0 auto; width: 100%; max-width: 680px; }
 .bk-doc .bk-logo { max-width: 420px; }

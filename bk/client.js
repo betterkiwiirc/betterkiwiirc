@@ -549,14 +549,14 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   }
   const SERVERS = (conf.servers || [{ id: 'simosnap', name: 'SimosNap', channel: '#chatitaly', note: '' }]);
   const INFO = [
-    { id: 'insieme', name: 'Stare bene insieme', html: `<ul>
+    { id: 'insieme', name: 'Netiquette', html: `<ul>
       <li>Saluta, usa parole gentili, non scrivere tutto in maiuscolo.</li>
       <li>In privato accetta un "no": chi insiste si blocca con un tocco.</li>
       <li>Niente insulti, spam o pubblicità. I moderatori possono allontanare chi disturba.</li>
       <li>Non fingerti un'altra persona, anche nel genere, e non mandare foto di altri senza permesso.</li>
       <li>Per entrare servono almeno {{ minAge }} anni, e alcuni canali sono riservati a chi ne ha 18. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li></ul>
       <p><a href="netiquette/" target="_blank" rel="noopener">Leggi tutta la netiquette</a></p>` },
-    { id: 'anonima', name: 'Quanto è anonima', html: `
+    { id: 'anonima', name: 'Anonimato', html: `
       <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda. Chi guarda la tua scheda vede che usi Better KiwiIrc.</p>
       <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
       <p>Il server predefinito non ammette VPN, proxy o Tor non autorizzati.</p>` },
@@ -584,18 +584,19 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     const q = kind === 'problema' ? { template: 'problema.yml', versione: BK.version, dispositivo: browser + ' su ' + system } : { template: 'idea.yml' };
     return PROJECT + '/issues/new?' + new URLSearchParams(q);
   }
-  // ognuna apre una scelta: mail privata oppure GitHub, pubblico
+  // un solo riquadro con due colonne uguali: per ognuna si sceglie tra mail privata e GitHub, pubblico
   function voiceBox(kind, name, subject) {
     const git = voiceUrl(kind).replace(/&/g, '&amp;');
     const text = kind === 'problema' ? `\n\n\nVersione ${BK.version}` : '';
     const mail = conf.mail && `mailto:${conf.mail}?subject=${encodeURIComponent(subject)}${text ? '&amp;body=' + encodeURIComponent(text) : ''}`;
-    return `<details class="bk-tell"><summary>${name}</summary><div>
-      ${mail ? `<p><a href="${mail}">Scrivi una mail</a> La leggiamo solo noi e non serve un account GitHub.
-        <span class="bk-addr"><code>${conf.mail}</code> <button type="button" data-bk-copy="${conf.mail}">Copia indirizzo</button></span></p>` : ''}
-      <p><a href="${git}" target="_blank" rel="noopener noreferrer">Scrivi su GitHub</a> La pagina è pubblica e serve un account.</p>
-      <p>Non mandare password, chat private o dati di altre persone.</p></div></details>`;
+    return `<section><h3>${name}</h3>
+      ${mail ? `<a href="${mail}">Scrivi una mail</a>` : ''}
+      <a href="${git}" target="_blank" rel="noopener noreferrer">Scrivi su GitHub</a></section>`;
   }
-  const VOICE = voiceBox('problema', 'Segnala un problema', 'Problema con Better KiwiIrc') + voiceBox('idea', 'Proponi un\'idea', 'Un\'idea per Better KiwiIrc');
+  const VOICE = `<details class="bk-tell"><summary>Segnala un problema o proponi un'idea</summary><div>
+    ${voiceBox('problema', 'Segnala un problema', 'Problema con Better KiwiIrc')}${voiceBox('idea', 'Proponi un\'idea', 'Un\'idea per Better KiwiIrc')}
+    <p>${conf.mail ? `La mail la leggiamo solo noi: <code>${conf.mail}</code> <button type="button" data-bk-copy="${conf.mail}">Copia indirizzo</button><br>` : ''}
+      Su GitHub la pagina è pubblica e serve un account. Non mandare password, chat private o dati di altre persone.</p></div></details>`;
   document.addEventListener('click', async (e) => {
     const b = e.target.closest && e.target.closest('[data-bk-copy]');
     if (!b) return;
@@ -641,7 +642,6 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
             ${INFO.map((x) => `<div role="tabpanel" id="bk-p-${x.id}" aria-labelledby="bk-t-${x.id}" :class="{ on: info === '${x.id}' }">${x.html}</div>`).join('')}
           </div>
         </section>
-        <div class="bk-voice">${VOICE}</div>
         </div>
         <form class="bk-card" @submit.prevent="go(false)">
           <p v-if="message" class="bk-info">{{ message }}</p>
@@ -675,6 +675,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           <button class="bk-go" :disabled="working || !ready">{{ working ? 'Mi collego…' : 'Entra in chat' }}</button>
           <p class="bk-pact">Entrando accetti di trattare gli altri con rispetto, secondo la <a href="netiquette/" target="_blank" rel="noopener noreferrer">netiquette</a>.</p>
         </form>
+        <div class="bk-voice">${VOICE}</div>
         </main>
         <div v-else class="bk-card bk-auto" role="status">
           <img src="bk/icons/icon-192.png" alt="" width="72" height="72">
