@@ -1,11 +1,87 @@
+<div align="center">
+
+<img src="bk/icons/icon-192.png" width="120" alt="Icona di Better KiwiIrc: una fetta di kiwi dorato">
+
 # Better KiwiIrc
 
-Client web **non ufficiale** per la rete IRC SimosNap, basato su [KiwiIRC](https://kiwiirc.com/).
-Non è gestito né approvato dallo staff di SimosNap.
+**La chat SimosNap, più comoda e più attenta alla tua riservatezza.**<br>
+Dal computer e dal telefono, senza installare nulla e senza registrare il nick.
 
-**Apri la chat:** https://betterkiwiirc.github.io/betterkiwiirc/
+### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Versione di prova 0.5.5. Funziona nel browser e si può aggiungere alla schermata Home del telefono.
-Blocchi, amici, chat private e foto salvate restano sul dispositivo di chi lo usa.
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.5.5
 
-Licenza di KiwiIRC: `LICENSE-KiwiIRC.txt`. Altri crediti: `CREDITI.txt`.
+<img src="immagini/computer-foto.png" width="820" alt="Una chat privata al computer, con una foto a una visualizzazione aperta e i pulsanti Tieni, Scarta e Segnala">
+
+</div>
+
+## Perché esiste
+
+Chi entra in una chat senza registrarsi ha diritto a un servizio completo. **L'anonimato, nel rispetto della legge, è l'obiettivo del progetto**: chat, foto, audio, file e videochiamate funzionano anche senza un nick registrato e senza dare un'email.
+
+Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello che manda, e chi riceve ha gli strumenti per tutelarsi.
+
+## Cosa offre
+
+**Foto, audio e file**
+- Foto e note audio a tempo: una visualizzazione, 10 secondi, 1 minuto (gli audio: un ascolto) oppure circa 2 ore.
+- Si aprono dentro la chat, se anche chi riceve usa Better KiwiIrc. Negli altri client arriva un link.
+- Chi riceve sceglie sempre: **Tieni**, **Scarta** o **Segnala**.
+
+**Protezione dalle molestie**
+- Blocchi che restano anche dopo una disconnessione, con avviso a chi viene bloccato.
+- Blocco automatico per le parole e i tipi di file che scegli.
+- Esportazione della chat come prova e guida alla segnalazione alla Polizia Postale.
+
+**Comodità**
+- Chat private aperte sempre a portata di dito, con contatori solo per privati e menzioni.
+- Rientro in chat dopo una caduta della connessione.
+- Lista amici, videochiamate, faccine, temi, carattere e dimensione del testo.
+
+## Sul telefono
+
+<div align="center">
+<img src="immagini/telefono-ingresso.png" width="200" alt="Pagina di ingresso sul telefono">
+<img src="immagini/telefono-canale.png" width="200" alt="Un canale sul telefono, con le chat aperte in alto">
+<img src="immagini/telefono-foto.png" width="200" alt="Una foto a una visualizzazione sul telefono">
+<img src="immagini/telefono-menu.png" width="200" alt="Il menu con canali e messaggi sul telefono">
+
+<sub>Nomi, messaggi e foto nelle schermate sono inventati.</sub>
+</div>
+
+Si può aggiungere alla schermata Home: apri il menu del browser e scegli **Aggiungi a schermata Home**.
+
+## Come si entra
+
+1. Apri **[Better KiwiIrc](https://betterkiwiirc.github.io/betterkiwiirc/)**.
+2. Scegli un nick. La password serve solo se il nick è registrato.
+3. Tocca **Entra in chat**.
+
+## Riservatezza, in chiaro
+
+| | |
+|---|---|
+| **Le tue liste** | Amici, blocchi e impostazioni restano nel tuo browser. Non abbiamo un server che li raccolga. |
+| **Password e chat private** | Restano nel tuo browser solo se scegli "Ricordami": le chat, quelle degli ultimi 14 giorni. |
+| **Pubblicità e statistiche** | Non ne abbiamo inserite. |
+| **Foto e audio a tempo breve** | Sono cifrati nel tuo browser prima dell'invio e cancellati dopo l'apertura. Se nessuno li apre, li cancella il client di chi li ha mandati, dopo 24 ore e quando è aperto. |
+
+**I limiti, detti con chiarezza**
+- I messaggi passano dai server di SimosNap, come con qualunque altro client.
+- SimosNap, GitHub e i siti che ospitano foto, file e videochiamate possono vedere il tuo indirizzo IP.
+- Con la durata di 2 ore e per i file generici il contenuto può non essere cifrato: chi ha il link può aprirlo.
+- **Chi riceve può sempre conservare una foto o un audio**, anche per tutelarsi o fare una segnalazione. Non mandare ciò che non vuoi venga conservato.
+
+## Abusi e contenuti illegali
+
+Se ricevi materiale che mostra abusi su minori, sesso con animali o altri contenuti illegali, **non conservarlo e non inoltrarlo**. Usa **Segnala**: prepara un testo con i dati utili, senza salvare il file. Poi rivolgiti alla [Polizia Postale](https://www.commissariatodips.it/segnalazioni/index.html).
+
+## Problemi e suggerimenti
+
+Scrivi nella pagina [Issues](https://github.com/betterkiwiirc/betterkiwiirc/issues). È pubblica e richiede un account GitHub: non inserire password, chat private o dati di altre persone.
+
+## Crediti
+
+Basato su [KiwiIRC](https://github.com/kiwiirc/kiwiirc) 1.7.1 ([licenza Apache 2.0](LICENSE-KiwiIRC.txt)). Gli altri componenti sono elencati in [CREDITI.txt](CREDITI.txt).
+
+Better KiwiIrc non è gestito né approvato da SimosNap o dagli autori di KiwiIRC.
