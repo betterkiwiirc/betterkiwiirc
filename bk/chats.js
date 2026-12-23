@@ -9,7 +9,8 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
   const network = () => state.networks[0];
 
   // ================================================================ contatori: solo privati e menzioni
-  // Kiwi conta ogni riga di ogni canale. Qui canali e server contano solo quando nominano il nick.
+  // Kiwi conta ogni riga di ogni canale. Qui i canali contano solo quando nominano il nick.
+  // La finestra del server mai: i suoi avvisi iniziano quasi sempre col nick e sembrerebbero menzioni.
   let patched = false;
   function patchBuffers(b) {
     if (patched || !b) return;
@@ -22,17 +23,28 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
       add.call(this, name);
     };
     P.flag = function setFlag(name, value) {
-      if (name === 'highlight' && value === true && !this.isQuery()) add.call(this, 'unread');
+      if (name === 'highlight' && value === true) {
+        if (this.isServer()) return undefined;
+        if (!this.isQuery()) add.call(this, 'unread');
+      }
       return flag.apply(this, arguments);
     };
+  }
+  // stessa cosa per suono, notifiche e titolo che lampeggia
+  function hushServer(b) {
+    if (!b) return;
+    b.setting('mute_sound', true);
+    b.setting('alert_on', 'never');
+    b.setting('flash_title', 'never');
   }
   const addNetwork = state.addNetwork;
   state.addNetwork = function (...a) {
     const n = addNetwork.apply(this, a);
     patchBuffers(n && n.buffers[0]);
+    hushServer(n && n.buffers[0]);
     return n;
   };
-  if (network()) patchBuffers(network().buffers[0]);
+  if (network()) { patchBuffers(network().buffers[0]); hushServer(network().buffers[0]); }
 
   // ================================================================ barra delle chat (telefono)
   const Strip = Vue.extend({
