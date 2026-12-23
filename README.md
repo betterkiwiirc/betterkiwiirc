@@ -9,7 +9,7 @@ Dal computer e dal telefono, senza installare nulla e senza registrare il nick.
 
 ### [➜ Entra in chat](https://betterkiwiirc.github.io/betterkiwiirc/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.5.7
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.5.8
 
 <img src="immagini/computer-foto.png" width="820" alt="Una chat privata al computer, con una foto a una visualizzazione aperta e i pulsanti Tieni, Scarta e Segnala">
 
