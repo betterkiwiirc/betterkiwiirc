@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.4
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.5
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -83,6 +83,8 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 Si può aggiungere alla schermata Home: apri il menu del browser e scegli **Aggiungi a schermata Home**.
 
 ## Come si entra
+
+Guida breve: **[come funziona la chat gratuita, senza registrazione](https://betterkiwi.it/chat-gratuita/)**.
 
 1. Apri **[Better Kiwi](https://betterkiwi.it/)**.
 2. Scegli un nick, conferma di aver letto [regole, consigli e netiquette](https://betterkiwi.it/netiquette/) e tocca **Entra in chat**.

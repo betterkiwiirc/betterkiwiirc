@@ -538,7 +538,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <li>Niente insulti, spam o pubblicità. I moderatori possono allontanare chi disturba.</li>
       <li>Non fingerti un'altra persona, anche nel genere, e non mandare foto di altri senza permesso.</li>
       <li>Per entrare servono almeno {{ minAge }} anni, e alcuni canali sono riservati a chi ne ha 18. Se non indichi l'età, al primo file chiediamo se sei maggiorenne. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li></ul>
-      <p><a href="netiquette/" target="_blank" rel="noopener">Regole, consigli e netiquette</a></p>` },
+      <p><a href="netiquette/" target="_blank" rel="noopener">Regole, consigli e netiquette</a> · <a href="chat-gratuita/" target="_blank" rel="noopener">Come funziona la chat</a></p>` },
     { id: 'anonima', name: 'Anonimato', html: `
       <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda. Chi guarda la tua scheda vede che usi Better Kiwi.</p>
       <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
@@ -605,7 +605,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         <section class="bk-hero">
           <h1 class="bk-logo"><img class="bk-logo-icon" src="bk/icons/icon-192.png" alt="" width="116" height="116"><img class="bk-logo-name" src="bk/icons/nome.svg" alt="Better Kiwi" width="499" height="83"></h1>
           <p class="bk-claim">La chat anonima che ti tutela</p>
-          <p class="bk-lead">Conosci gente nuova, gratis e senza registrarti: scegli un nome, entra e saluta. C'è chi ha voglia di parlare, in compagnia o a tu per tu.</p>
+          <p class="bk-lead">Una chat italiana gratuita per conoscere gente nuova, senza registrarti: scegli un nome, entra e saluta. C'è chi ha voglia di parlare, in compagnia o a tu per tu.</p>
         </section>
         <ul class="bk-perks">
           <li><i class="fa fa-comments" aria-hidden="true"></i><span><b>Incontra persone</b> nei canali, poi continua in privato con chi ti va.</span></li>
