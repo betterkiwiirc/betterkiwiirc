@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.17.0
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.18.0
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -50,7 +50,9 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Risposta a un singolo messaggio, nei canali e in privato: si trascina di lato, col dito o col mouse.
 - Doppio tocco o doppio clic: cuoricino. Altre reazioni ed eliminazione dei propri messaggi: tocco lungo sul telefono, faccina passando col mouse.
 - "Sta scrivendo…" reciproco: lo vede solo chi lo tiene acceso per sé.
-- Tris nelle chat private con chi usa Better Kiwi, con tempo e punteggio.
+- Ricerca nei messaggi, in una chat o in tutte: un tocco sul risultato porta al messaggio.
+- Un canale o una chat privata si può silenziare per un'ora, per otto o finché non si riattiva.
+- Tris e Forza 4 nelle chat private con chi usa Better Kiwi, con tempo e punteggio.
 - Avatar per chi ha il nick registrato.
 - Lista amici, videochiamate dal browser, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
 
@@ -69,6 +71,9 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 <img src="immagini/telefono-canale.png" width="200" alt="Un canale sul telefono, con le chat aperte in alto">
 <img src="immagini/telefono-foto.png" width="200" alt="Una foto a una visualizzazione sul telefono">
 <img src="immagini/telefono-menu.png" width="200" alt="Il menu con canali e messaggi sul telefono">
+<br>
+<img src="immagini/telefono-cerca.png" width="200" alt="La ricerca nei messaggi di tutte le chat">
+<img src="immagini/telefono-forza4.png" width="200" alt="Una partita a Forza 4 in una chat privata">
 
 <sub>Nomi, messaggi e foto nelle schermate sono inventati.</sub>
 </div>

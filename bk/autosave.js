@@ -88,7 +88,7 @@ kiwi.plugin('better-kiwi-salva', (kiwi) => {
   auto.foreign = async (url, name) => {
     if (await BK.addonSave(url, name) || told) return;
     told = true;
-    BK.toast('Questa foto non è stata salvata: per quelle caricate su SimosNap serve l\'addon.');
+    BK.toast('Questa foto non è stata salvata: quelle caricate su SimosNap si salvano solo a mano, dalla pagina della foto.');
   };
   auto.failed = (why) => BK.toast('Foto non salvata: ' + why + '.');
 });

@@ -64,7 +64,10 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
   const drop = (b) => Vue.delete(bus.chosen, keyOf(b));
   function jump(ml, m) {
     ml.maybeScrollToId(m.id);
-    const row = ml.$el.querySelector('[data-message-id="' + CSS.escape(m.id) + '"]');
+    flash(ml.$el, m);
+  }
+  function flash(box, m) {
+    const row = box.querySelector('[data-message-id="' + CSS.escape(m.id) + '"]');
     if (!row) return;
     row.classList.remove('bk-found');
     void row.offsetWidth; // fa ripartire l'animazione
@@ -87,8 +90,8 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
   }
   const hasClass = (v, c) => !!v.data && String(v.data.staticClass || '').split(' ').includes(c);
   const quiet = (f) => (e) => { e.stopPropagation(); e.preventDefault(); f(e); };
-  // quello che serve a react.js; menu e draw li mette lui
-  BK.msg = { idOf, find, quiet, choose, gist, strip, tagsOn, menu: null, draw: null };
+  // quello che serve a react.js e find.js; menu e draw li mette react.js
+  BK.msg = { flash, idOf, find, quiet, choose, gist, strip, tagsOn, menu: null, draw: null };
   function quote(h, ml, m, id) {
     const c = find(ml.buffer, id);
     if (!c) {

@@ -526,3 +526,70 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-minors { margin-top: 14px; }
 .bk-shut .bk-link { margin-top: 6px; }
 .bk-modal .bk-under { width: 100%; min-height: 44px; margin: 8px 0 10px; }
+
+/* testata della chat: una riga sola. Il nome si accorcia, i pulsanti no: prima quelli in piu' finivano
+   su una seconda riga nascosta, e con un nick lungo spariva proprio Blocca */
+.kiwi-header { container-type: inline-size; }
+.kiwi-header-options { flex: none; flex-wrap: nowrap; }
+.kiwi-header-name-container { flex: 0 1 auto; }
+.kiwi-header-option.bk-more-go-box { order: -1; }
+.kiwi-header-option a.bk-more-go { gap: 7px; }
+.kiwi-header-option .bk-hush { order: -1; font-size: 13px; }
+@container (max-width: 620px) {
+  .kbl-hbtn[data-icon="fa-heart"], .kbl-hbtn[data-icon="fa-download"], .kbl-hbtn[data-icon="fa-exclamation-triangle"], .bk-tris-go { display: none !important; }
+  .kiwi-header-name-container { flex: 1 1 auto; max-width: none; min-width: 60px; }
+}
+@media (max-width: 769px) { .kiwi-header .bk-head > a[title^="Registra"] { display: none; } }
+
+/* menu con i tre puntini */
+#bk-more { position: fixed; z-index: 8950; box-sizing: border-box; width: min(290px, calc(100vw - 16px)); max-height: 70vh; overflow-y: auto; padding: 6px; background: #2a2d20; color: #f1efe6; border: 1px solid #5a5f45; border-radius: 12px; font: 15px/1.35 system-ui, sans-serif; box-shadow: 0 8px 26px rgba(0, 0, 0, .45); }
+#bk-more button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#bk-more button:hover { background: #3a3f2b; }
+#bk-more i { flex: none; width: 20px; color: #f2c55c; font-size: 17px; text-align: center; }
+#bk-more small { display: block; color: #c0bda9; font-size: 13px; }
+#bk-more > small { padding: 6px 12px 8px; }
+#bk-more p { margin: 6px 12px; font-weight: 700; overflow-wrap: anywhere; }
+#bk-more :focus-visible, #bk-find :focus-visible { outline: 2px solid #f2b632; outline-offset: -2px; }
+
+/* ricerca nei messaggi */
+#bk-find { position: fixed; z-index: 8900; right: 12px; bottom: calc(60px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; box-sizing: border-box; width: min(420px, calc(100vw - 24px)); max-height: min(72vh, 620px); padding: 10px 12px; background: #2a2d20; color: #f1efe6; border: 1px solid #5a5f45; border-radius: 12px; font: 15px/1.4 system-ui, sans-serif; box-shadow: 0 8px 26px rgba(0, 0, 0, .45); }
+#bk-find header { display: flex; align-items: center; gap: 2px; }
+#bk-find input { flex: 1; min-width: 0; height: 42px; box-sizing: border-box; padding: 0 12px; border: 1px solid #7a7f62; border-radius: 8px; background: #191b13; color: inherit; font: 16px system-ui, sans-serif; }
+#bk-find input::-webkit-search-cancel-button { display: none; }
+#bk-find header button { flex: none; width: 40px; height: 40px; border: 0; background: none; color: inherit; font-size: 16px; cursor: pointer; }
+#bk-find header button:disabled { opacity: .35; cursor: default; }
+#bk-find header .bk-find-x { font-size: 24px; }
+#bk-find p { margin: 6px 2px; color: #c0bda9; font-size: 14px; }
+#bk-find .bk-find-at { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0; }
+#bk-find .bk-find-at button { min-height: 34px; padding: 0 6px; border: 0; background: none; color: #f2c55c; font: inherit; text-decoration: underline; cursor: pointer; }
+#bk-find ul { flex: 1; min-height: 0; margin: 4px -4px 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+#bk-find li button { display: block; width: 100%; padding: 8px 10px; border: 0; border-top: 1px solid #434733; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#bk-find li button:hover, #bk-find li button.on { background: #3a3f2b; }
+.bk-find-who { display: block; color: #c0bda9; font-size: 13px; }
+.bk-find-who b { color: #f2c55c; }
+.bk-find-who time { float: right; margin-left: 8px; }
+.bk-find-text { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.bk-find-text mark { border-radius: 3px; background: #f2b632; color: #221c08; }
+
+/* Forza 4: colonne da toccare; giallo pieno e rosso con l'anello, per chi non distingue i due colori */
+.bk-four { display: grid; grid-template-columns: repeat(7, 1fr); margin: 8px 0; padding: 4px; border-radius: 10px; background: #2f5d8c; }
+.bk-four button { display: grid; gap: 4px; min-width: 0; padding: 2px; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.bk-four button:disabled { cursor: default; }
+.bk-four button:not(:disabled):hover { background: rgba(255, 255, 255, .22); }
+.bk-four i { position: relative; display: block; box-sizing: border-box; width: 100%; aspect-ratio: 1; border-radius: 50%; background: #191b13; }
+.bk-four i.x { background: #ffcf33; }
+.bk-four i.o { background: #e0453a; box-shadow: inset 0 0 0 5px #e0453a, inset 0 0 0 8px #fff; }
+.bk-four i.last { animation: bk-drop .28s ease-in; }
+.bk-four i.last::after { content: ""; position: absolute; inset: 38%; border-radius: 50%; background: #191b13; }
+.bk-four i.won { outline: 3px solid #fff; outline-offset: -1px; }
+@keyframes bk-drop { from { transform: translateY(-130%); opacity: .4; } }
+
+/* telefono: la scheda utente entra spostando un'immagine gia' pronta. Kiwi muoveva "right", che fa
+   ricalcolare e ridisegnare tutta la pagina a ogni passo: con un avatar andava a scatti */
+@media (max-width: 769px) {
+  .kiwi-container .kiwi-sidebar { right: 0; transform: translateX(105%); visibility: hidden; transition: transform .22s ease-out, visibility 0s .22s; will-change: transform; contain: layout paint; }
+  .kiwi-container:not(.kiwi-container--sidebar-drawn) .kiwi-sidebar image[mask] { display: none; } /* anche mentre esce: la maschera degli avatar e' la parte pesante */
+  .kiwi-container.kiwi-container--sidebar-drawn .kiwi-sidebar { transform: none; visibility: visible; transition: transform .22s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) { .bk-four i.last { animation: none; } .kiwi-container .kiwi-sidebar { transition: none !important; } }
+.bk-chip .fa-bell-slash { margin-left: 4px; font-size: 11px; opacity: .8; }

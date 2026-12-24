@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.17.0',
+    version: '0.18.0',
     storage,
     downloads,
     saveCard,
@@ -3167,7 +3167,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
 
   // ================================================================ pulsanti nella chat privata
   const hbtn = {};
-  BK.page = { findHost, whoisReport, transcriptOf, blockTarget, closeCard };
+  BK.page = { findHost, whoisReport, transcriptOf, blockTarget, closeCard, hbtn };
 
   function activeQueryNick() {
     try {
@@ -3182,6 +3182,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   function makeHeaderButton(icon, title, onClick) {
     const a = document.createElement('a');
     a.className = 'kbl-hbtn';
+    a.dataset.icon = icon;
     a.title = title;
     const i = document.createElement('i');
     i.setAttribute('aria-hidden', 'true');

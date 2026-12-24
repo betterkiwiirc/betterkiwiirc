@@ -7,6 +7,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
   const Vue = kiwi.Vue;
   const conf = state.settings.betterKiwi || {};
   const CHECK = conf.checknick || 'https://www.simosnap.org/rest/service.php/checknick/';
+  const SLIDE = 280; // durata dell'apertura della scheda, con un po' di margine (client.css)
   const FRESH = 60000; // un WHOIS vale un minuto: riaprire la scheda non ne manda un altro
   const low = (s) => String(s || '').toLowerCase();
   const isService = (nick) => /^(?:nick|chan|memo|bot|host|oper|stat|help|group)serv$/i.test(nick);
@@ -141,7 +142,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     template: `<div class="kiwi-userbox-basicinfo bk-user">
       <p v-if="service" class="bk-ours"><i class="fa fa-cog" aria-hidden="true"></i><span><b>Servizio della rete</b></span></p>
       <div v-else-if="is" class="bk-ours" :class="is" role="status"><img src="bk/icons/icon-48.png" alt="" width="30" height="30">
-        <span v-if="is === 'si'"><b>Usa Better Kiwi</b><small>{{ mine ? 'Gli altri lo vedono nella tua scheda.' : 'Potete usare tutte le funzioni, anche il tris.' }}</small></span>
+        <span v-if="is === 'si'"><b>Usa Better Kiwi</b><small>{{ mine ? 'Gli altri lo vedono nella tua scheda.' : 'Potete usare tutte le funzioni, anche i giochi.' }}</small></span>
         <span v-else><b>Non sta usando Better Kiwi :(</b><small>Invita {{ user.nick }} a usarlo per sfruttare le funzionalità aggiuntive!</small></span>
         <button v-if="is === 'no'" type="button" @click="invite">Invita</button></div>
       <template v-if="mine"><reg :network="network" :user="user" @flip="why = !said"/><p v-if="said" class="bk-why-reg">{{ reg.text }}</p></template>
@@ -161,7 +162,11 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       invite() { BK.invite(this.network, this.user.nick); },
       // informazioni generali subito aperte, senza toccare nulla
       look() {
-        this.$nextTick(() => {
+        // sul telefono la richiesta parte a scheda ferma: la risposta ridisegna tutto e la farebbe scattare mentre entra
+        const start = state.ui.is_narrow ? (f) => setTimeout(f, SLIDE) : (f) => this.$nextTick(f);
+        const nick = this.user.nick;
+        start(() => {
+          if (this._isDestroyed || this.user.nick !== nick) return;
           const box = this.pluginProps && this.pluginProps.userbox;
           if (!box || box.whoisRequested || this.network.state !== 'connected') return;
           const w = store.seen[key(this.network, this.user.nick)];
@@ -209,7 +214,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       <reg :network="network" :user="user" @flip="why = !said"/>
       <a class="kiwi-userbox-action bk-act-block" role="button" tabindex="0" @click="block" @keydown.enter="block"><i class="fa fa-ban" aria-hidden="true"></i> {{ blocked ? 'Sblocca' : 'Blocca' }}</a>
       <p v-if="said" class="bk-why-reg">{{ reg.text }}</p>
-      <a class="kiwi-userbox-action bk-act-tris" :class="{ off: !plays }" role="button" tabindex="0" :aria-disabled="String(!plays)" :title="plays ? '' : 'Serve Better Kiwi da entrambe le parti'" @click="play" @keydown.enter="play"><i class="fa fa-gamepad" aria-hidden="true"></i> Sfida a tris</a>
+      <a class="kiwi-userbox-action bk-act-tris" :class="{ off: !plays }" role="button" tabindex="0" :aria-disabled="String(!plays)" :title="plays ? '' : 'Serve Better Kiwi da entrambe le parti'" @click="play" @keydown.enter="play"><i class="fa fa-gamepad" aria-hidden="true"></i> Sfida a un gioco</a>
       <a class="kiwi-userbox-action bk-act-report" role="button" tabindex="0" @click="report" @keydown.enter="report"><i class="fa fa-flag-o" aria-hidden="true"></i> Segnala</a></div>`,
     computed: {
       show() { return this.user !== this.network.currentUser() && !isService(this.user.nick); },
@@ -271,13 +276,16 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     <filter id="bk-ava-neg" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix values="-1 0 0 0 1  0 -1 0 0 1  0 0 -1 0 1  0 0 0 .5 0"/></filter>
     <filter id="bk-ava-diff" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
       <feComponentTransfer x="10%" y="10%" width="80%" height="80%">${['R', 'G', 'B'].map((c) => `<feFunc${c} type="discrete" tableValues="${flat}"/>`).join('')}</feComponentTransfer>
-      <feColorMatrix ${NS} values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 1 1 0 0"/><feMorphology ${NS} operator="dilate" radius="60"/></filter></svg>`);
+      <feColorMatrix ${NS} values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 1 1 0 0"/><feGaussianBlur ${NS} stdDeviation="30"/><feColorMatrix ${NS} values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 400 0"/></filter></svg>`);
   const common = kiwi.require('components/UserAvatarCommon');
   let ids = 0;
   kiwi.replaceModule('components/UserAvatar', {
     name: 'UserAvatar',
     props: { user: Object, message: Object, network: Object, size: { type: String, default: 'small' }, forceShowStatus: Boolean, allowToggle: Boolean },
-    data() { ids += 1; return { id: 'bk-ava-' + ids }; },
+    data() { ids += 1; return { id: 'bk-ava-' + ids, still: this.size !== 'large' }; },
+    // la foto grande con la maschera e' la parte piu' pesante della scheda: arriva quando la scheda e' ferma
+    mounted() { if (!this.still) this.wait = setTimeout(() => { this.still = true; }, SLIDE); },
+    beforeDestroy() { clearTimeout(this.wait); },
     computed: {
       nick() { return (this.message && this.message.nick) || (this.user && this.user.nick) || 'User'; },
       initials() { return this.nick.substring(0, Math.min(2, Math.max(1, state.setting('avatars.initials_length') || 1))).toUpperCase(); },
@@ -295,11 +303,11 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       turn: () => (common.getAvatarTransform ? common.getAvatarTransform() : 'rotate(45 50 50)'),
     },
     template: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="kiwi-avatar">
-      <mask v-if="blank" :id="id" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><g filter="url(#bk-ava-diff)"><image :href="blank" width="100" height="100"/><image :href="image" width="100" height="100" filter="url(#bk-ava-neg)"/></g></mask>
+      <mask v-if="blank && still" :id="id" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><g filter="url(#bk-ava-diff)"><image :href="blank" width="100" height="100"/><image :href="image" width="100" height="100" filter="url(#bk-ava-neg)"/></g></mask>
       <g clip-path="url(#kiwi-avatar-clip)" :mask="status ? 'url(#kiwi-avatar-mask)' : null">
         <rect width="100" height="100" class="kiwi-avatar-background" :style="{ fill: colour }"/>
         <text :font-size="initials.length === 1 ? '64px' : '44px'" x="50" y="50" dy="0.36em" text-anchor="middle" class="kiwi-avatar-initials">{{ initials }}</text>
-        <image v-if="image" :href="image" :mask="blank ? 'url(#' + id + ')' : null" width="100" height="100" preserveAspectRatio="xMidYMid slice" class="kiwi-avatar-image" @error="failed"/>
+        <image v-if="image && (still || !blank)" :href="image" :mask="blank ? 'url(#' + id + ')' : null" width="100" height="100" preserveAspectRatio="xMidYMid slice" class="kiwi-avatar-image" @error="failed"/>
       </g>
       <circle v-if="status" :transform="turn" r="12" cx="50" cy="0" class="kiwi-avatar-status" :class="{ 'kiwi-avatar-status--toggle': allowToggle, 'kiwi-avatar-status--away': user.isAway(), 'kiwi-avatar-status--offline': user.isOffline() }" @click.stop="toggle"/>
       <g v-if="known" class="bk-ava-known"><title>Nick registrato</title><circle cx="83" cy="83" r="15" fill="#1b7a3d" stroke="#fff" stroke-width="3.5"/><path d="M75.5 83l6 6 10-11" fill="none" stroke="#fff" stroke-width="5"/></g>

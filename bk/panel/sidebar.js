@@ -707,7 +707,7 @@
             h('button', { class: 'btn', text: parent.BK.auto.folder ? 'Cambia cartella' : 'Scegli la cartella', onclick: async () => { await parent.BK.auto.pick(); if (!settingsDirty) renderImpostazioni(true); } }),
             parent.BK.auto.folder ? h('button', { class: 'btn', text: 'Usa i download', onclick: async () => { await parent.BK.auto.forget(); if (!settingsDirty) renderImpostazioni(true); } }) : null)
           : h('div', { class: 'hint', text: 'Questo browser non lascia scegliere la cartella a un sito: si può fare con Chrome o Edge.' }),
-        h('div', { class: 'hint', text: 'Le foto caricate su SimosNap si possono salvare solo con l\'estensione per Firefox, che usa la sua cartella.' })) : null));
+        h('div', { class: 'hint', text: 'Le foto caricate su SimosNap si salvano solo a mano, dalla pagina della foto.' })) : null));
 
 
     root.appendChild(h('h2', { text: 'Caricare foto' }));
@@ -790,7 +790,7 @@
           }
         },
       })),
-      h('div', { class: 'hint', text: 'Utile prima di cancellare i dati del browser, o per passare lista e amici a un altro dispositivo. Lo stesso file vale anche per l\'estensione Firefox, e viceversa.' })
+      h('div', { class: 'hint', text: 'Utile prima di cancellare i dati del browser, o per passare lista e amici a un altro dispositivo.' })
     ));
 
     async function doImport(replace) {
