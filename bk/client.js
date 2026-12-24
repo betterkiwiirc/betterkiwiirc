@@ -886,7 +886,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       bar.append(logo, x);
       const frame = document.createElement('iframe');
       frame.title = 'Pannello Better Kiwi';
-      frame.src = 'bk/panel/index.html';
+      frame.src = 'bk/panel/index.html?v=' + conf.version; // mai il pannello vecchio dalla memoria del browser
       // Nella configurazione iniziale il logo grande sta dentro: qui sopra non si ripete.
       frame.addEventListener('load', () => {
         const body = frame.contentDocument.body;
