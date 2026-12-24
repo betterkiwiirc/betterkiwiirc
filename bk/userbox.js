@@ -151,13 +151,14 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     template: `<div class="kiwi-userbox-basicinfo bk-user">
       <p v-if="service" class="bk-ours"><i class="fa fa-cog" aria-hidden="true"></i><span><b>Servizio della rete</b></span></p>
       <div v-else-if="is" class="bk-ours" :class="is" role="status"><img src="bk/icons/icon-48.png" alt="" width="30" height="30">
-        <span v-if="is === 'si'"><b>Usa Better Kiwi</b><small>{{ mine ? 'Chi usa altri client lo legge nella tua scheda, alla voce Nome reale.' : 'Potete usare tutte le funzioni, anche i giochi.' }}</small></span>
+        <span v-if="is === 'si'"><b>Usa Better Kiwi</b><small>{{ mine ? 'La riga qui sotto la legge chiunque, anche da altri client, alla voce Nome reale.' : 'Potete usare tutte le funzioni, anche i giochi.' }}</small></span>
         <span v-else><b>Non sta usando Better Kiwi :(</b><small>Invita {{ user.nick }} a usarlo per sfruttare le funzionalità aggiuntive!</small></span>
         <button v-if="is === 'no'" type="button" @click="invite">Invita</button></div>
-      <template v-if="mine"><reg :network="network" :user="user" @flip="why = !said"/><p v-if="said" class="bk-why-reg">{{ reg.text }}</p></template>
-      <p v-if="motto" class="bk-motto">{{ motto }}</p>
+      <template v-if="mine"><reg :network="network" :user="user" @flip="why = !said"/><p v-if="said" class="bk-why-reg">{{ reg.kind === 'altro' ? 'Il nick è registrato e non hai dato la password: chi apre la tua scheda vede questo avviso.' : reg.text }}</p></template>
+      <p v-if="motto || (mine && is)" class="bk-motto">{{ motto || slogan }}</p>
       <button v-if="mine" type="button" class="bk-motto-go" @click="write"><i class="fa fa-pencil" aria-hidden="true"></i> {{ motto ? 'Cambia il messaggio personale' : 'Scrivi un messaggio personale' }}</button>
       <dl v-if="!service" class="bk-facts"><template v-for="f in facts"><dt :key="f[0]">{{ f[0] }}</dt><dd :key="f[0] + 1" :class="{ none: !f[1] }">{{ f[1] || 'non indicato' }}</dd></template></dl></div>`,
+    data: () => ({ slogan: BK.motto.DEFAULT }),
     computed: {
       service() { return isService(this.user.nick); },
       mine() { return this.user === this.network.currentUser(); },

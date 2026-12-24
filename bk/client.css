@@ -115,11 +115,14 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 
 /* barra laterale compatta, come nel Kiwi ufficiale */
 .kiwi-statebrowser { padding-bottom: 46px !important; }
-.kiwi-statebrowser-usermenu { box-sizing: border-box; height: 72px; padding: 14px 0 0 12px !important; }
+.kiwi-statebrowser-usermenu { cursor: pointer; box-sizing: border-box; height: 72px; padding: 14px 0 0 12px !important; }
 .kiwi-statebrowser-usermenu-avatar { width: 44px !important; height: 44px !important; margin: 0 !important; pointer-events: none; }
 .kiwi-statebrowser-usermenu-network { display: none; }
 .bk-me { position: absolute !important; top: 14px; left: 66px; right: 8px; padding: 3px 0 0 !important; text-align: left; line-height: 1.35; }
-.bk-me b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-me b { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.bk-me b span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-me b i { flex: none; font-size: 12px; opacity: .75; }
+.bk-me b:hover span { text-decoration: underline; }
 .bk-me small { font-size: 12px; opacity: .85; }
 .bk-me a { cursor: pointer; text-decoration: underline; color: inherit; }
 .kiwi-statebrowser-appsettings { top: auto !important; bottom: calc(4px + env(safe-area-inset-bottom)); left: 4px !important; width: 38px !important; line-height: 38px !important; border-radius: 8px !important; }

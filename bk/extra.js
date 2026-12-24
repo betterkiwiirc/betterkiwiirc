@@ -594,6 +594,26 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     },
   });
 
+  // la propria scheda: dal proprio avatar o nick in alto a sinistra, da qualunque conversazione
+  function openMe() {
+    const n = network();
+    const me = n && (state.getUser(n.id, n.nick) || state.addUser(n.id, { nick: n.nick }));
+    if (!me) return;
+    const b = state.getActiveBuffer();
+    if (state.ui.is_narrow) state.$emit('statebrowser.hide');
+    else if (document.querySelector('.kiwi-userbox .bk-motto-go')) { // gia' aperta: il secondo tocco la chiude
+      const other = b && b.isQuery() && state.getUser(n.id, b.name);
+      if (other) state.$emit('userbox.show', other, { buffer: b });
+      else if (b && b.isChannel()) state.$emit('sidebar.show');
+      else state.$emit('userbox.hide');
+      return;
+    }
+    state.$emit('userbox.show', me, { buffer: b });
+  }
+  BK.openMe = openMe;
+  document.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('.kiwi-statebrowser-usermenu')) openMe();
+  });
   // riga in alto a sinistra: il proprio nick al posto del nome della rete
   kiwi.addUi('browser', {
     data: () => ({ nick, home: BK.home }),
@@ -601,7 +621,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       me() { const n = network(); return n ? n.nick : ''; },
       on() { const n = network(); return !!n && n.state === 'connected'; },
     },
-    template: '<div class="bk-me"><b>{{ me }}</b><small>{{ on ? "Connesso" : "Non in linea" }}<template v-if="on"> · <a v-if="nick.known && home" @click="photo">foto profilo</a><a v-else-if="!nick.known" @click="go">registra il nick</a></template></small></div>',
-    methods: { go: openAccount, photo: () => BK.openAvatar() },
+    template: '<div class="bk-me"><b role="button" tabindex="0" title="Apri il tuo profilo" @click="mine" @keydown.enter="mine"><span>{{ me }}</span> <i class="fa fa-pencil" aria-hidden="true"></i></b><small>{{ on ? "Connesso" : "Non in linea" }}<template v-if="on"> · <a v-if="nick.known && home" @click="photo">foto profilo</a><a v-else-if="!nick.known" @click="go">registra il nick</a></template></small></div>',
+    methods: { go: openAccount, photo: () => BK.openAvatar(), mine: openMe },
   });
 });

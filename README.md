@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.10
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.11
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -56,7 +56,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Un canale o una chat privata si può silenziare per un'ora, per otto o finché non si riattiva.
 - Tris e Forza 4 nelle chat private con chi usa Better Kiwi, con tempo e punteggio.
 - Ingresso leggero: basta scegliere un nick e accettare le regole. Età, genere e password sono facoltativi; città, messaggio e canali stanno in una sezione chiusa.
-- Messaggio personale facoltativo, anche senza registrarsi: poche parole nella tua scheda, che legge pure chi usa altri client.
+- Messaggio personale facoltativo, anche senza registrarsi: poche parole nella tua scheda, che legge pure chi usa altri client. La tua scheda si apre toccando il tuo avatar.
 - Avatar per chi ha il nick registrato.
 - Lista amici, videochiamate dal browser, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
 
