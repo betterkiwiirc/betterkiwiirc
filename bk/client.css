@@ -100,7 +100,7 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 .bk-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
 #bk-foto .bk-cell .bk-x { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; border-radius: 6px; background: rgba(0, 0, 0, .6); font-size: 18px; line-height: 1; }
 #bk-foto :focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
-#bk-toast { position: fixed; z-index: 9600; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); width: max-content; margin: 0 auto; max-width: min(460px, calc(100vw - 24px)); box-shadow: 0 6px 20px rgba(0, 0, 0, .35); box-sizing: border-box; padding: 10px 14px; background: #2a2d20; color: #f1efe6; border: 1px solid #5a5f45; border-radius: 8px; font: 14px system-ui, sans-serif; }
+#bk-toast { position: fixed; z-index: 9600; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: center; gap: 14px; width: min(420px, calc(100vw - 24px)); min-height: 54px; margin: 0 auto; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); box-sizing: border-box; padding: 10px 14px; background: #2a2d20; color: #f1efe6; border: 1px solid #5a5f45; border-radius: 8px; font: 14px system-ui, sans-serif; }
 
 /* ---- extra.js ---- */
 @font-face { font-family: "BK Inter"; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
@@ -197,7 +197,10 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 .bk-chip.news { border-color: #f2b632; }
 @media (max-width: 769px) { .bk-strip-box { display: block; } }
 @media (pointer: coarse), (max-width: 769px) { .kiwi-statebrowser-buffers[data-name="queries"] .kiwi-statebrowser-channel-leave { display: block !important; } }
-#bk-toast button { margin-left: 12px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: #f2b632; color: #221c08; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+#bk-toast[hidden] { display: none; }
+#bk-toast span { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; text-align: center; }
+#bk-toast span:not(:last-child) { flex: 1; text-align: left; } /* con un pulsante: testo a sinistra, pulsante a destra a meta' altezza */
+#bk-toast button { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: #f2b632; color: #221c08; font: 600 14px system-ui, sans-serif; cursor: pointer; }
 
 /* ---- media.js ---- */
 .bk-media { white-space: normal; margin: 4px 0; max-width: 340px; }

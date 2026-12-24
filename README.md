@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.19.3
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.19.4
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 

@@ -122,7 +122,9 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     if (stay !== 'carico') waved = false;
     else if (waved) return;
     t.dataset.kind = stay || '';
-    t.textContent = text;
+    const said = document.createElement('span');
+    said.textContent = text;
+    t.replaceChildren(said);
     if (act) {
       const b = document.createElement('button');
       b.type = 'button';
