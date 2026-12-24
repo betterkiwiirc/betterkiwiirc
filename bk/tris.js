@@ -18,7 +18,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
   const ROWS = 6;
   const GAMES = {
     tris: {
-      tag: '+betterkiwiirc.github.io/tris', name: 'Tris', at: 'a tris', size: 9,
+      tag: '+betterkiwiirc.github.io/tris', name: 'Tris', at: 'a Tris', size: 9,
       lines: [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]],
       free: (cells, i) => !cells[i],
       side: (me) => 'sei ' + me,
@@ -187,7 +187,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
     for (const g of Object.values(games)) {
       if (!['gioco', 'attesa', 'invito'].includes(g.phase)) continue;
       live = true;
-      if (g.phase === 'attesa' && !g.here && now > g.sent + HELLO * 1000) stop(g, g.nick + ' non sembra usare Better Kiwi' + (g.kind === 'tris' ? ': il tris si gioca solo tra chi lo usa.' : ', oppure ha la pagina aperta da prima di Forza 4: basta ricaricarla.'), true);
+      if (g.phase === 'attesa' && !g.here && now > g.sent + HELLO * 1000) stop(g, g.nick + ' non sembra usare Better Kiwi' + (g.kind === 'tris' ? ': a Tris si gioca solo tra chi lo usa.' : ', oppure ha la pagina aperta da prima di Forza 4: basta ricaricarla.'), true);
       else if (g.phase === 'attesa' && now > g.until) stop(g, g.nick + ' non ha risposto alla sfida.');
       else if (g.phase === 'invito' && now > g.until) stop(g, 'La sfida è scaduta.');
       else if (g.phase === 'gioco' && g.turn && now > g.until) {
@@ -276,7 +276,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
   }, 300);
 
   kiwi.addUi('header_query', {
-    template: `<div v-if="on" class="bk-head"><a class="bk-tris-go" :class="{ off }" :title="off ? 'Giochi: serve Better Kiwi da entrambe le parti' : 'Gioca: tris o Forza 4'" aria-label="Gioca: tris o Forza 4" :aria-disabled="String(off)" @click="go"><i class="fa fa-gamepad" aria-hidden="true"></i></a></div>`,
+    template: `<div v-if="on" class="bk-head"><a class="bk-tris-go" :class="{ off }" :title="off ? 'Giochi: serve Better Kiwi da entrambe le parti' : 'Gioca: Tris o Forza 4'" aria-label="Gioca: Tris o Forza 4" :aria-disabled="String(off)" @click="go"><i class="fa fa-gamepad" aria-hidden="true"></i></a></div>`,
     computed: { on() { const b = state.getActiveBuffer(); return !!b && b.isQuery() && !BK.isService(b.name); }, off() { const b = state.getActiveBuffer(); return !!b && BK.ours(b.getNetwork(), b.name) === 'no'; } },
     methods: { go() { const b = state.getActiveBuffer(); BK.tris(b.getNetwork(), b.name); } },
   });

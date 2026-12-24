@@ -543,7 +543,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       item,
       own: !!own,
       shut: () => BK.minors.stopped(n, m.nick),
-      auto: own || (b.isQuery() && !BK.isBlocked(m.nick)), // nei canali si apre solo se la tocchi
+      auto: own || (b.isQuery() && !BK.isBlocked(m.nick) && !BK.passed(b)), // nei canali si apre solo se la tocchi
       label: label ? label[1] : '',
       secs: time ? Number(time[1]) * 60 + Number(time[2]) : 0,
     };
@@ -554,6 +554,6 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       b.message_count += 1;
       return;
     }
-    if (BK.auto.on && !own && !m.bodyTemplateProps.shut() && b.isQuery() && ['image', 'page'].includes(item.kind) && !(m.tags && m.tags['bk/saved']) && !BK.isBlocked(m.nick)) autosave(item, m).catch((e) => BK.auto.failed(why(e)));
+    if (BK.auto.on && !own && !m.bodyTemplateProps.shut() && b.isQuery() && ['image', 'page'].includes(item.kind) && !(m.tags && m.tags['bk/saved']) && !BK.isBlocked(m.nick) && !BK.passed(b)) autosave(item, m).catch((e) => BK.auto.failed(why(e)));
   });
 });

@@ -369,7 +369,7 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .kiwi-userbox > .kiwi-userbox-actions > .kiwi-userbox-action { display: block; margin: 0 16px 8px; padding: 11px 8px; line-height: 1.2; }
 .bk-useracts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 .kiwi-userbox .kiwi-userbox-actions .bk-useracts .kiwi-userbox-action { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; width: auto; max-width: none; min-height: 42px; margin: 0; padding: 6px 8px; line-height: 1.2; }
-.bk-useracts .bk-act-friend { grid-column: 1 / -1; }
+
 .kiwi-userbox-whois .bk-link { margin: 0; padding: 0; min-height: 0; font: inherit; }
 
 /* pagina delle foto e controllo foto */
@@ -536,7 +536,7 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .kiwi-header-option a.bk-more-go { gap: 7px; }
 .kiwi-header-option .bk-hush { order: -1; font-size: 13px; }
 @container (max-width: 620px) {
-  .kbl-hbtn[data-icon="fa-heart"], .kbl-hbtn[data-icon="fa-download"], .kbl-hbtn[data-icon="fa-exclamation-triangle"], .bk-tris-go { display: none !important; }
+  .bk-tag, .kbl-hbtn[data-icon="fa-download"], .kbl-hbtn[data-icon="fa-exclamation-triangle"], .bk-tris-go { display: none !important; }
   .kiwi-header-name-container { flex: 1 1 auto; max-width: none; min-width: 60px; }
 }
 @media (max-width: 769px) { .kiwi-header .bk-head > a[title^="Registra"] { display: none; } }
@@ -593,3 +593,15 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 }
 @media (prefers-reduced-motion: reduce) { .bk-four i.last { animation: none; } .kiwi-container .kiwi-sidebar { transition: none !important; } }
 .bk-chip .fa-bell-slash { margin-left: 4px; font-size: 11px; opacity: .8; }
+
+/* amico o no: cuore pieno o vuoto, non solo il colore */
+.kbl-hbtn[data-icon="fa-heart"]:not(.kbl-on) i::before { content: "\f08a"; }
+#bk-more .bk-more-reg { display: flex; align-items: center; gap: 12px; margin: 4px 12px 2px; padding-bottom: 8px; border-bottom: 1px solid #434733; color: #c0bda9; font-size: 14px; font-weight: 400; }
+
+/* chat nuova: continui o no? */
+.bk-want { flex: 0 0 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 6px 10px; border-bottom: 1px solid rgba(128, 128, 128, .3); font-size: 14px; line-height: 1.3; }
+.bk-want span { flex: 1; min-width: 0; }
+.bk-want button { flex: 0 1 220px; min-height: 40px; padding: 0 12px; border: 1px solid currentColor; border-radius: 20px; background: none; color: inherit; font: 600 14px system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.bk-want button.yes { border-color: #f2b632; background: #f2b632; color: #221c08; }
+.bk-want span + button { flex: none; }
+.bk-want button:focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }

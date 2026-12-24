@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.18.0',
+    version: '0.19.0',
     storage,
     downloads,
     saveCard,
@@ -2716,7 +2716,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       ensureOnServer(blocked);
       return;
     }
-    if (!isFresh(m)) return;
+    if (!isFresh(m) || BK.passed(ev.buffer)) return;
     const friend = friendOf(netId, nick);
     const n = net();
     const canAuto = !friend && autoScopeOk(ev.buffer) && n && n.ircClient && n.ircClient.connected;
@@ -3246,7 +3246,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     { key: 'amici', label: 'Amici', base: 0 },
     { key: 'conv', label: 'In conversazione', base: 1000 },
     { key: 'nuovi', label: 'Nuovi', base: 2000 },
-    { key: 'bloccati', label: 'Bloccati', base: 3000 },
+    { key: 'bloccati', label: 'Bloccati', base: 4000 },
+    { key: 'passati', label: 'Non mi interessa', base: 3000 },
   ];
   const firstSeen = new Map(); // nick in minuscolo -> ordine di arrivo
   let seenCounter = 0;
@@ -3332,6 +3333,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       if (!firstSeen.has(key)) firstSeen.set(key, ++seenCounter);
       let g;
       if (matchesBlock(n.id, key)) g = GROUPS[3];
+      else if (BK.passedNick(key)) g = GROUPS[4];
       else if (state.friends.some((f) => f.nick.toLowerCase() === key)) g = GROUPS[0];
       else if (hasTalked(n, key)) g = GROUPS[1];
       else g = GROUPS[2];
@@ -3347,7 +3349,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       if (head.el.parentNode !== box) box.appendChild(head.el);
       head.el.style.display = mine.length ? '' : 'none';
       head.el.style.order = String(order++);
-      const closed = collapsed.has(g.key);
+      const closed = collapsed.has(g.key) !== (g.key === 'passati');
       head.icon.className = 'fa ' + (closed ? 'fa-caret-right' : 'fa-caret-down');
       head.label.textContent = ' ' + g.label;
       const unread = mine.filter((r) => r.unread).length;
@@ -3680,7 +3682,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
         unblock([e]);
         say('Sbloccato: ' + (e.nicks.join(', ') || e.mask), true);
       } else {
-        blockTarget(n, nick, { kind: 'manuale' });
+        BK.askHow(hbtn.block, () => blockTarget(n, nick, { kind: 'manuale' }));
       }
     });
     // foto: vedi src/photos.js

@@ -10,42 +10,20 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
 
   // ================================================================ chat silenziate
   // server/nome -> quando finisce (millisecondi), 0 = finche' non si riattiva. Senza "Ricordami" vale solo per questa scheda.
-  const MUTE = 'mute_v1';
-  const home = (BK.server ? BK.server.id : 'simosnap') + '/';
-  const muteKey = (b) => home + String(b.name).toLowerCase();
-  const fetchMutes = () => { try { return JSON.parse(sessionStorage.getItem('bk:' + MUTE)); } catch (e) { return null; } };
-  const mutes = Vue.observable({ now: Date.now(), map: BK.read(MUTE) || fetchMutes() || {} });
-  function keepMutes() {
-    if (BK.keepsData()) { BK.write(MUTE, mutes.map); return; }
-    try { sessionStorage.setItem('bk:' + MUTE, JSON.stringify(mutes.map)); } catch (e) { /* niente memoria */ }
-  }
+  const mutes = BK.shelf('mute_v1');
+  const clock = Vue.observable({ now: Date.now() });
+  setInterval(() => { clock.now = Date.now(); mutes.sweep((v) => v && v <= clock.now); }, 15000);
+  BK.mutedUntil = (b) => mutes.get(b.name);
   BK.muted = (b) => {
-    const until = b && mutes.map[muteKey(b)];
-    return until !== undefined && until !== null && (until === 0 || until > mutes.now);
+    const until = b && mutes.get(b.name);
+    return until !== undefined && until !== null && (until === 0 || until > clock.now);
   };
-  BK.mutedUntil = (b) => mutes.map[muteKey(b)];
   // hours: quante ore, 0 = sempre, null = riattiva
   BK.mute = (b, hours) => {
-    if (hours === null) Vue.delete(mutes.map, muteKey(b));
-    else Vue.set(mutes.map, muteKey(b), hours ? Date.now() + hours * 3600000 : 0);
-    mutes.now = Date.now();
-    keepMutes();
+    clock.now = Date.now();
+    if (hours === null) mutes.del(b.name);
+    else mutes.set(b.name, hours ? clock.now + hours * 3600000 : 0);
   };
-  setInterval(() => {
-    mutes.now = Date.now();
-    const over = Object.keys(mutes.map).filter((k) => mutes.map[k] && mutes.map[k] <= mutes.now);
-    if (!over.length) return;
-    over.forEach((k) => Vue.delete(mutes.map, k));
-    keepMutes();
-  }, 15000);
-  // chi cambia nick resta la stessa chat
-  kiwi.on('irc.nick', (ev) => {
-    const from = home + String(ev.nick).toLowerCase();
-    if (mutes.map[from] === undefined) return;
-    Vue.set(mutes.map, home + String(ev.new_nick).toLowerCase(), mutes.map[from]);
-    Vue.delete(mutes.map, from);
-    keepMutes();
-  });
 
   // ================================================================ contatori: solo privati e menzioni
   // Kiwi conta ogni riga di ogni canale. Qui i canali contano solo quando nominano il nick.
@@ -61,11 +39,11 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     const setting = P.setting;
     // chat silenziata (find.js): niente suono, vibrazione, notifica e titolo che lampeggia. Il contatore resta.
     P.setting = function readSetting(name, ...value) {
-      if (!value.length && QUIET[name] !== undefined && BK.muted(this)) return QUIET[name];
+      if (!value.length && QUIET[name] !== undefined && (BK.muted(this) || BK.passed(this))) return QUIET[name];
       return setting.call(this, name, ...value);
     };
     P.incrementFlag = function incrementFlag(name) {
-      if (name === 'unread' && !this.isQuery()) return;
+      if (name === 'unread' && (!this.isQuery() || BK.passed(this))) return;
       add.call(this, name);
     };
     P.flag = function setFlag(name, value) {
@@ -104,7 +82,7 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
       list() {
         const n = network();
         if (!n) return [];
-        const all = n.buffers.filter((b) => b.isQuery());
+        const all = n.buffers.filter((b) => b.isQuery() && (b === this.active || !BK.passed(b)));
         return all.length ? n.buffers.filter((b) => b.isChannel()).concat(all) : [];
       },
     },
@@ -299,7 +277,7 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
         <p v-if="sound.type !== 'off'" class="bk-mine"><button type="button" @click="test">Ascolta</button></p>
         <p class="bk-note">Avvisa per i messaggi privati e quando qualcuno ti nomina in un canale. <template v-if="canBuzz">La vibrazione funziona con la chat aperta sullo schermo: il browser la blocca se cambi app o spegni lo schermo.</template><template v-else>Il browser non sa se il telefono è in silenzioso: in quel caso scegli "Nessuno".{{ phone ? ' Questo browser non fa vibrare il telefono: succede su iPhone e con Firefox, mentre Chrome per Android lo permette.' : '' }}</template></p>
       </div>
-      <h3>Giochi: tris e Forza 4</h3>
+      <h3>Giochi: Tris e Forza 4</h3>
       <div class="kiwi-appsettings-section">
         <label class="u-checkbox-wrapper"><span>Suoni: mossa, tempo che finisce, vittoria e sconfitta</span><input class="bk-game" type="checkbox" :checked="sound.game" @change="set({ game: $event.target.checked })"></label>
         <label v-if="canBuzz" class="u-checkbox-wrapper"><span>Vibrazioni, una diversa per ogni momento</span><input class="bk-game-buzz" type="checkbox" :checked="sound.gameBuzz" @change="set({ gameBuzz: $event.target.checked })"></label>
