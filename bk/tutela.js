@@ -195,7 +195,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
   }
   // Fatta con l'intelligenza artificiale? La chiave di Sightengine in una pagina pubblica la leggerebbe chiunque, e il
   // piano gratuito basterebbe a poche persone: la foto finisce negli appunti e la si incolla sul loro sito.
-  const AI = 'https://www.sightengine.com/detect-ai-generated-images';
+  const AI = 'https://sightengine.com/riconoscere-immagini-ia';
   function askAi(card, blob) {
     if (!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem)) return;
     const go = button('bk-enter', 'Controlla se è fatta con l\'IA');
@@ -212,7 +212,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
         a.className = 'bk-enter';
         go.replaceWith(a);
         a.focus();
-        say.textContent = 'Foto copiata. Sulla pagina che si apre premi Ctrl+V oppure il pulsante per incollare.';
+        say.textContent = 'Foto copiata. Sulla pagina che si apre tocca "Incolla dagli appunti". Se il browser chiede il permesso, consenti.';
       };
     }, () => go.remove());
     card.append(go, say);
