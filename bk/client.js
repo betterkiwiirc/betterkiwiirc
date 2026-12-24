@@ -598,14 +598,18 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   }
   // una mail sola per tutto; su GitHub ogni richiesta ha il suo modulo
   const git = (kind, name) => `<a href="${voiceUrl(kind).replace(/&/g, '&amp;')}" target="_blank" rel="noopener noreferrer">${name}</a>`;
-  const VOICE = `${conf.mail ? `<p><b>Problemi o idee?</b> <a href="mailto:${conf.mail}?subject=Better%20Kiwi">Contattaci via mail</a>
-      <button type="button" data-bk-copy="${conf.mail}" title="${conf.mail}">Copia indirizzo</button></p>` : ''}
-    <p>${conf.mail ? 'Oppure apri' : 'Apri'} su GitHub, in pubblico: ${git('problema', 'segnala un problema')} · ${git('idea', 'proponi un\'idea')}</p>`;
+  const mail = (text) => `<a href="mailto:${conf.mail}?subject=Better%20Kiwi" title="Apre la tua app di posta: ${conf.mail}">${text}</a>`;
+  const copy = (text) => `<button type="button" data-bk-copy="${conf.mail}" title="${conf.mail}">${text}</button>`;
+  const VOICE = `${conf.mail ? `<p><b>Problemi o idee?</b> ${mail(conf.mail)} · ${copy('copia come testo')}</p>` : ''}
+    <p>${conf.mail ? 'Oppure' : 'Problemi o idee?'} su GitHub, in pubblico: ${git('problema', 'segnala un problema')} · ${git('idea', 'proponi un\'idea')}</p>`;
+  // nel pannello lo spazio e' poco: una riga sola
+  const VOICE_LINE = `<p><b>Problemi o idee?</b> ${conf.mail ? mail('Scrivici') + ' · ' + copy('copia email') + ' · ' : ''}${git('problema', 'GitHub')}</p>`;
   document.addEventListener('click', async (e) => {
     const b = e.target.closest && e.target.closest('[data-bk-copy]');
     if (!b) return;
-    try { await navigator.clipboard.writeText(b.dataset.bkCopy); b.textContent = 'Copiato'; } catch (err) { b.textContent = 'Copia non riuscita'; }
-    setTimeout(() => { b.textContent = 'Copia indirizzo'; }, 2500);
+    const text = b.dataset.bkText || (b.dataset.bkText = b.textContent);
+    try { await navigator.clipboard.writeText(b.dataset.bkCopy); b.textContent = 'copiata'; } catch (err) { b.textContent = b.dataset.bkCopy; } // se non si puo' copiare, almeno si legge
+    setTimeout(() => { b.textContent = text; }, 2500);
   });
 
   // conteggio delle visite (GoatCounter): solo "pagina aperta" e "entrata in chat", con la rete se e' in elenco.
@@ -909,7 +913,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       });
       const voice = document.createElement('div');
       voice.className = 'bk-voice';
-      voice.innerHTML = VOICE;
+      voice.innerHTML = VOICE_LINE;
       panel.append(bar, frame, voice);
       document.body.appendChild(panel);
       show = true;

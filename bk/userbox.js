@@ -285,6 +285,9 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       <feComponentTransfer x="10%" y="10%" width="80%" height="80%">${['R', 'G', 'B'].map((c) => `<feFunc${c} type="discrete" tableValues="${flat}"/>`).join('')}</feComponentTransfer>
       <feColorMatrix ${NS} values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 1 1 0 0"/><feGaussianBlur ${NS} stdDeviation="30"/><feColorMatrix ${NS} values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 400 0"/></filter></svg>`);
   const common = kiwi.require('components/UserAvatarCommon');
+  // Safari e tutti i browser di iPhone e iPad (stesso motore) non calcolano bene i filtri dentro una maschera SVG: le foto
+  // vere potevano restare nascoste. Li' niente confronto: si vede l'immagine cosi' com'e', sagoma compresa, come nel Kiwi ufficiale.
+  const plain = /^Apple/.test(navigator.vendor || '');
   let ids = 0;
   kiwi.replaceModule('components/UserAvatar', {
     name: 'UserAvatar',
@@ -297,7 +300,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       nick() { return (this.message && this.message.nick) || (this.user && this.user.nick) || 'User'; },
       initials() { return this.nick.substring(0, Math.min(2, Math.max(1, state.setting('avatars.initials_length') || 1))).toUpperCase(); },
       image() { const a = this.user && this.user.avatar; return a ? a[this.size] || a.large || a.small : ''; },
-      blank() { const m = this.image.startsWith(BK.AVATARS) && /\/default\/([0-9a-f])[0-9a-f]{31}\.png/.exec(this.image); return m ? BK.AVATARS + 'default/' + m[1] + '0'.repeat(31) + '.png' : ''; },
+      blank() { const m = !plain && this.image.startsWith(BK.AVATARS) && /\/default\/([0-9a-f])[0-9a-f]{31}\.png/.exec(this.image); return m ? BK.AVATARS + 'default/' + m[1] + '0'.repeat(31) + '.png' : ''; },
       colour() { return this.user ? this.user.getColour() : undefined; },
       known() { return !!(this.user && this.user.account); },
       ours() { return !!(this.network && this.user) && ours(this.network, this.user.nick) === 'si'; },
@@ -320,7 +323,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       <g v-if="known" class="bk-ava-known"><title>Nick registrato</title><circle cx="83" cy="83" r="15" fill="#1b7a3d" stroke="#fff" stroke-width="3.5"/><path d="M75.5 83l6 6 10-11" fill="none" stroke="#fff" stroke-width="5"/></g>
       <g v-if="ours" class="bk-ava-ours"><title>Usa Better Kiwi</title><circle cx="17" cy="83" r="15" fill="#2a2d20" stroke="#fff" stroke-width="3.5"/><image href="bk/icons/icon-48.png" x="5.5" y="71.5" width="23" height="23"/></g></svg>`,
     methods: {
-      failed() { const a = this.user && this.user.avatar; if (a) Object.assign(a, { small: '', large: '' }); },
+      failed() { BK.photoFailed(this.user); },
       toggle() {
         if (!this.allowToggle || this.user.away === 'offline') return;
         this.network.ircClient.raw('AWAY', this.user.isAway() ? '' : 'Currently away');

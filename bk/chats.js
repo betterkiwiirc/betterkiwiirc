@@ -373,14 +373,43 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
   }
   BK.md5 = md5;
   BK.AVATARS = AVATARS;
-  const photo = new Map(); // account -> Promise(indirizzo, o '' se non ha una foto)
+  // SimosNap risponde sempre con un'immagine: se il caricamento fallisce e' la rete. Succede spesso su iPhone, che ferma
+  // le richieste quando si cambia app: si riprova, invece di restare senza foto fino a un ricaricamento della pagina.
+  const photo = new Map(); // account -> Promise(indirizzo, o '' se per ora non si carica)
+  const missed = new Set(); // da riprovare
+  const tried = new Map(); // account -> tentativi falliti
+  let again = null;
+  function retry() {
+    clearTimeout(again);
+    again = null;
+    const n = network();
+    if (document.hidden || !n || !missed.size) return;
+    const now = [...missed];
+    missed.clear();
+    now.forEach((account) => photo.delete(account));
+    setPhotos(n, Object.values(n.users).filter((u) => now.includes(u.account)).map((u) => u.nick));
+  }
+  function miss(account) {
+    const tries = (tried.get(account) || 0) + 1;
+    tried.set(account, tries);
+    missed.add(account); // dopo tanti tentativi si aspetta che la persona torni sulla pagina
+    if (!again && tries < 8) again = setTimeout(retry, Math.min(5000 * 2 ** (tries - 1), 300000));
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(retry, 1500); });
+  window.addEventListener('online', () => setTimeout(retry, 1500));
+  // l'indirizzo c'era, ma l'immagine nella pagina non si e' caricata (userbox.js)
+  BK.photoFailed = (user) => {
+    if (!user || !user.account) return;
+    Object.assign(user.avatar, { small: '', large: '' });
+    miss(user.account);
+  };
   function findPhoto(account) {
     if (!photo.has(account)) {
       photo.set(account, new Promise((done) => {
         const url = AVATARS + 'default/' + md5(account) + '.png';
         const i = new Image();
         i.onload = () => done(url);
-        i.onerror = () => done('');
+        i.onerror = () => { miss(account); done(''); };
         i.referrerPolicy = 'no-referrer';
         i.src = url;
       }));
@@ -402,6 +431,7 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     if (u && !u.account) u.account = account;
     setPhoto(n, n.nick);
   };
+  const setPhotos = (n, nicks) => nicks.forEach((x) => setPhoto(n, x));
   const later = (n, nicks) => Vue.nextTick(() => nicks.forEach((x) => setPhoto(n, x)));
   kiwi.on('irc.join', (ev, n) => later(n, [ev.nick]));
   kiwi.on('irc.wholist', (ev, n) => later(n, ev.users.map((u) => u.nick)));

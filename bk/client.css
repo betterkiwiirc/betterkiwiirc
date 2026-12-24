@@ -485,14 +485,14 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 
 /* segnalazioni e idee: sotto le informazioni all'ingresso e in fondo al pannello */
 .bk-voice { margin: 0; font: 14px/1.5 system-ui, sans-serif; color: #c0bda9; }
-#bk-panel .bk-voice { padding: 6px 14px 8px; border-top: 1px solid #3a3c42; color: #b9bbc1; }
-#bk-panel .bk-voice a { color: #f2c55c; }
+#bk-panel .bk-voice { padding: 2px 12px; font-size: 13px; line-height: 30px; white-space: nowrap; overflow: hidden; border-top: 1px solid #3a3c42; color: #b9bbc1; }
+#bk-panel .bk-voice a, #bk-panel .bk-voice button { color: #f2c55c; }
 @media (max-width: 799px) { .bk-home > .bk-voice { order: 3; } }
 
 .bk-voice p { margin: 0; }
-.bk-voice button { min-height: 32px; margin-left: 6px; padding: 0 10px; border: 1px solid #7a7f62; border-radius: 8px; background: none; color: inherit; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+.bk-voice button { padding: 0; border: 0; background: none; color: #f2c55c; font: inherit; text-decoration: underline; cursor: pointer; }
 .bk-home > .bk-voice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; padding: 10px 16px; border: 1px solid #434733; border-radius: 12px; }
-@media (max-width: 799px) { .bk-home > .bk-voice { line-height: 2.1; } .bk-home > .bk-voice button { margin-left: 0; } }
+@media (max-width: 799px) { .bk-home > .bk-voice { line-height: 2.1; } }
 /* pagina della netiquette */
 .bk-doc { margin: 0 auto; width: 100%; max-width: 1040px; line-height: 1.45; }
 .bk-doc .bk-logo { max-width: 460px; }
