@@ -108,7 +108,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
       const d = dialog('Prima di mandare', () => done(false));
       const list = el('ul', 'bk-list');
       list.append(
-        el('li', '', 'Chi riceve può tenere foto, audio e file, anche quelli a una visualizzazione. Può anche fotografare lo schermo.'),
+        el('li', '', 'Chi riceve può tenere foto, audio e file, anche quelli a una visualizzazione. Può anche fotografare lo schermo o cercare la foto sul web.'),
         el('li', '', 'Chi riceve può segnalarli alla polizia con nick, data, ora e testo della chat.'),
         el('li', '', 'Rispondi di ciò che invii, anche in anonimato.'),
       );
@@ -153,22 +153,65 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
 
   // ================================================================ foto vera o presa dal web?
   // Solo ricerca della stessa immagine. Niente riconoscimento dei volti: darebbe nome e profili di una persona
-  // che in questa chat ha scelto l'anonimato. Le foto a tempo sono cifrate e un motore non puo' leggerle.
+  // che in questa chat ha scelto l'anonimato. Le foto mandate da Better Kiwi sono cifrate e un motore non puo' leggerle
+  // dal loro indirizzo: chi le riceve le ha gia' in chiaro, quindi e' il suo browser a consegnarne una copia, solo al tocco.
   const ENGINES = [
     ['Cerca con Google Lens', 'https://lens.google.com/uploadbyurl?url='],
     ['Cerca con TinEye', 'https://tineye.com/search?url='],
   ];
-  BK.verify = (url) => {
+  const LENS = 'https://lens.google.com/v3/upload';
+  // copia ridotta e senza dati nascosti (luogo, telefono): per il confronto basta e avanza
+  async function light(blob) {
+    const bmp = await createImageBitmap(blob);
+    const k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bmp.width * k));
+    c.height = Math.max(1, Math.round(bmp.height * k));
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; // il jpeg non ha trasparenze
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    if (bmp.close) bmp.close();
+    return new Promise((ok, no) => { c.toBlob((b) => (b ? ok(b) : no(new Error('foto'))), 'image/jpeg', 0.88); });
+  }
+  function hand(blob) { // un modulo in una scheda nuova: una fetch verso Google sarebbe rifiutata dal browser
+    const f = el('form');
+    f.method = 'post';
+    f.enctype = 'multipart/form-data';
+    f.action = LENS;
+    f.target = '_blank';
+    f.rel = 'noopener noreferrer';
+    f.hidden = true;
+    const i = el('input');
+    i.type = 'file';
+    i.name = 'encoded_image';
+    const t = new DataTransfer();
+    t.items.add(new File([blob], 'foto.jpg', { type: 'image/jpeg' }));
+    i.files = t.files;
+    f.append(i);
+    document.body.append(f);
+    f.submit();
+    setTimeout(() => f.remove(), 1000);
+  }
+  // what: indirizzo pubblico della foto, oppure il suo contenuto (foto cifrate)
+  BK.verify = (what) => {
+    const blob = typeof what === 'string' ? null : what;
     const d = dialog('Controlla questa foto');
     d.card.append(el('p', '', 'Se la stessa foto è già su altri siti, forse non è di chi te l\'ha mandata.'));
-    for (const [name, base] of ENGINES) {
-      const a = link(base + encodeURIComponent(url), name);
+    if (blob) {
+      const go = button('bk-enter', 'Preparo la foto…');
+      go.disabled = true;
+      // pronta prima del tocco: Safari apre la scheda nuova solo se il modulo parte subito
+      light(blob).then((b) => { go.disabled = false; go.textContent = 'Cerca con Google Lens'; go.onclick = () => hand(b); }, () => { go.textContent = 'Il browser non riesce a leggere questa foto'; });
+      d.card.append(go);
+    } else for (const [name, base] of ENGINES) {
+      const a = link(base + encodeURIComponent(what), name);
       a.className = 'bk-enter';
       d.card.append(a);
     }
     const list = el('ul', 'bk-list');
     list.append(
-      el('li', '', 'La foto viene letta dal sito che scegli. Non farlo con foto intime.'),
+      el('li', '', blob ? 'Quando tocchi il pulsante, una copia della foto va a Google. Non farlo con foto intime.' : 'La foto viene letta dal sito che scegli. Non farlo con foto intime.'),
       el('li', '', 'Se non trovi nulla non vuol dire che sia autentica: può essere ritagliata, privata o creata al computer.'),
       el('li', '', 'La prova migliore è chiedere una foto con un gesto scelto da te, o una breve videochiamata.'),
     );

@@ -348,6 +348,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
               if (below > 0) list.scrollTop += below + 8;
             },
             report: (info) => this.$emit('report', info),
+            verify: BK.verify,
             check: async (blob) => (noGif().includes('gif') && await isGif(blob) ? 'gif non mostrata' : ''),
           });
         } catch (e) {
@@ -438,7 +439,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       <div v-if="!own && !gone && !shut && !got && file_" class="bk-acts">
         <button v-if="item.kind === 'image' && img" type="button" class="bk-link" @click="big">Ingrandisci</button>
         <button v-if="item.kind !== 'once'" type="button" class="bk-link" @click="discard">Scarta</button>
-        <button v-if="item.kind === 'image' && !item.once && !error" type="button" class="bk-link" @click="verify">Verifica</button>
+        <button v-if="item.kind === 'image' && !error" type="button" class="bk-link" @click="verify">Verifica</button>
         <button type="button" class="bk-link" @click="report()">Segnala</button></div></div>`,
     data: () => ({ img: '', busy: false, error: '', gone: '', got: null }),
     computed: {
@@ -494,7 +495,10 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         cache.delete(this.item.src);
         if (old) old.then((o) => URL.revokeObjectURL(o.local), () => {});
       },
-      verify() { BK.verify(this.item.src); },
+      async verify() {
+        if (!this.item.once) { BK.verify(this.item.src); return; }
+        try { BK.verify((await load(this.item.src)).blob); } catch (e) { this.error = why(e); }
+      },
       report(info) {
         BK.report({ message: this.message, buffer: this.buffer, item: this.item, info, hide: () => { if (this.item.kind !== 'once') { this.drop('Segnalata'); off(this.buffer, this.message, 'segnalata'); } else if (!info) BKOnce.mark(this.item.once, 'segnalata'); } });
       },

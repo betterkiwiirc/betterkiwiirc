@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.21.11',
+    version: '0.21.12',
     storage,
     downloads,
     saveCard,
@@ -1331,7 +1331,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     s: { secs: 10, image: 'da 10 secondi' },
     m: { secs: 60, image: 'da 1 minuto' },
   };
-  const WARN = 'Una visualizzazione non vuol dire senza traccia. Chi riceve può salvare o segnalare ciò che mandi, per tutelarsi. Rispondi di ciò che invii, anche in anonimato.';
+  const WARN = 'Una visualizzazione non vuol dire senza traccia. Chi riceve può salvare, cercare sul web o segnalare ciò che mandi, per tutelarsi. Rispondi di ciò che invii, anche in anonimato.';
 
   const hex = (u) => Array.from(new Uint8Array(u), (b) => b.toString(16).padStart(2, '0')).join('');
   const bytes = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
@@ -1526,7 +1526,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   const btn = (cls, t, run) => { const b = el('button', cls, t); b.type = 'button'; b.onclick = run; return b; };
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   // opts: { into: elemento della chat dove aprirla (senza, a tutto schermo),
-  //         shown(): la foto si vede o l'audio e' partito, closed(): chiusa e cancellata dal sito, report(dati), check(blob) -> motivo per non mostrarlo }
+  //         verify(blob): cerca la stessa foto sul web, shown(): la foto si vede o l'audio e' partito, closed(): chiusa e cancellata dal sito, report(dati), check(blob) -> motivo per non mostrarlo }
   async function open(it, opts) {
     if (current) throw new Error('chiudi prima quella aperta');
     if (stateOf(it)) throw new Error('l\'hai già aperta');
@@ -1612,6 +1612,13 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     };
     const drop = btn('bk-once-drop', 'Scarta', () => finish('scartata'));
     if (opts.into && it.kind === 'image') row.append(zoom);
+    if (opts.verify && it.kind === 'image') {
+      const blob = got.blob;
+      row.append(btn('bk-once-verify', 'Verifica', () => {
+        if (opts.into && !box.classList.contains('bk-inline')) large(false); // la finestra starebbe sotto
+        opts.verify(blob);
+      }));
+    }
     row.append(drop, btn('bk-once-report', 'Segnala', () => finish('segnalata')));
     if (it.kind === 'image') {
       const img = el('img');

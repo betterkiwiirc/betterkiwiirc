@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.11
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.12
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -26,7 +26,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Foto e note audio a tempo: una visualizzazione, 10 secondi, 1 minuto (gli audio: un ascolto) oppure circa 2 ore.
 - Si aprono dentro la chat, se anche chi riceve usa Better Kiwi. Negli altri client arriva un link.
 - In privato chi manda vede che cosa succede alla foto: non ancora aperta, visualizzata, scartata, cancellata dal sito, scaduta. Tra due Better Kiwi è una conferma; con gli altri client si capisce solo per i file a tempo breve. Si può spegnere, da tutte e due le parti insieme.
-- Chi riceve può sempre ingrandire, scartare, verificare o segnalare. Chi manda viene avvisato che una foto ricevuta si può anche conservare.
+- Chi riceve può sempre ingrandire, scartare, verificare o segnalare. Chi manda viene avvisato che una foto ricevuta si può anche conservare o cercare sul web.
 
 **Protezione dalle molestie**
 - Blocchi che restano anche dopo una disconnessione, con avviso a chi viene bloccato.
@@ -35,7 +35,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - "Ignora": metti da parte una chat per 24 ore senza che l'altra persona riceva un avviso. È più leggero del blocco e si annulla quando vuoi.
 - Filtro sui privati: ti scrive solo chi approvi.
 - Segnalazione di un utente allo staff, a chi modera il canale o ai contatti del server.
-- Controllo rapido di una foto sospetta con Google Lens o TinEye.
+- **Verifica** su ogni foto ricevuta, anche a una visualizzazione: si cerca con Google Lens se è già su altri siti. Una copia va a Google solo se lo chiedi tu.
 - Esportazione della chat come prova e guida alla segnalazione alla Polizia Postale.
 
 **Tutela dei minori**
