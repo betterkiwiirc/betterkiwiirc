@@ -424,6 +424,8 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-clock { height: 6px; border-radius: 3px; background: #191b13; overflow: hidden; }
 .bk-clock i { display: block; height: 100%; background: #f2b632; }
 #bk-tris .bk-plain { width: 100%; margin-top: 6px; }
+button.bk-enter { width: 100%; border: 0; cursor: pointer; }
+button.bk-enter:disabled { opacity: .6; cursor: default; }
 #bk-tris .bk-enter { width: 100%; border: 0; cursor: pointer; }
 #bk-tris :focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
 .bk-enter + .bk-list { margin-top: 14px; }

@@ -532,27 +532,38 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     BK.askHow(at, () => state.$emit('input.raw', '/blocca ' + nick), nick);
   };
 
-  // L'avviso non da' conferma: se il server lo respinge lo dice con un codice. Lo aspetto e lo riferisco.
+  // Un messaggio IRC non da' conferma: se il server lo respinge risponde con un codice. Dopo il messaggio mando un PING:
+  // le risposte arrivano in ordine, quindi se il PONG torna senza codici il messaggio e' stato accettato.
   const REFUSED = {
-    401: 'non è più in linea', 404: 'il server non lo permette', 408: 'contiene caratteri vietati', 477: 'accetta messaggi solo da nick registrati',
+    401: 'non è più in linea', 403: 'il canale non esiste', 404: 'il server non lo permette', 408: 'contiene caratteri vietati', 442: 'non sei nel canale',
+    477: 'accetta messaggi solo da nick registrati', 482: 'il server non lo permette',
     531: 'accetta messaggi solo da nick registrati', 716: 'accetta messaggi solo da chi ha autorizzato', 937: 'il filtro del server lo ha respinto', 936: 'il filtro del server lo ha respinto',
   };
   const pending = new Map();
+  const plain = (s) => String(s || '').toLowerCase().replace(/^[~&@%+]+(?=#)/, '');
   for (const code of Object.keys(REFUSED)) {
     kiwi.on('irc.raw.' + code, (cmd, ev) => {
-      const nick = String((ev && ev.params && ev.params[1]) || '').toLowerCase();
-      if (pending.has(nick)) pending.get(nick)(REFUSED[code]);
+      const to = plain(ev && ev.params && ev.params[1]);
+      if (pending.has(to)) pending.get(to)(REFUSED[code]);
     });
   }
-  BK.warned = (nick, text, sent, say) => {
-    if (!sent) { say(`Avviso a ${nick} non mandato: non sei in linea.`, true); return; }
-    const key = nick.toLowerCase();
-    const end = (why) => {
-      clearTimeout(timer);
-      pending.delete(key);
-      say(why ? `L'avviso di blocco a ${nick} non è arrivato: ${why}.` : `Avviso mandato a ${nick}: "${text}"`, true);
-    };
-    const timer = setTimeout(() => end(''), 4000);
+  kiwi.on('irc.raw.PONG', (cmd, ev) => {
+    const t = String(ev.params[ev.params.length - 1]);
+    for (const end of [...pending.values()]) if (end.token === t) end('');
+  });
+  // da chiamare subito dopo l'invio: '' se il server l'ha accettato, altrimenti il motivo
+  BK.outcome = (n, to) => new Promise((resolve) => {
+    if (!n || n.state !== 'connected') { resolve('non sei in linea'); return; }
+    const key = plain(to);
+    const end = (why) => { clearTimeout(timer); pending.delete(key); resolve(why); };
+    const timer = setTimeout(() => end(n.state === 'connected' ? '' : 'la connessione è caduta'), 5000);
+    end.token = 'bk' + Math.random().toString(36).slice(2, 10);
     pending.set(key, end);
+    n.ircClient.raw('PING ' + end.token);
+  });
+  BK.warned = async (nick, text, n, say, what = 'Avviso') => {
+    const why = await BK.outcome(n, nick);
+    say(why ? `${what} a ${nick} non arrivato: ${why}.` : `${what} mandato a ${nick}: "${text}"`, true);
+    return why;
   };
 });

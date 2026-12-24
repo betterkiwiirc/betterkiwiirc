@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.21.12',
+    version: '0.21.13',
     storage,
     downloads,
     saveCard,
@@ -2089,7 +2089,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     const text = blockWarningText(nick, kind, ms, opts);
     if (!text) return;
     warnedAt.set(key, Date.now());
-    enqueue(`PRIVMSG ${nick} :${text}`).then(() => BK.warned(nick, text, !!(client() && client().connected), say));
+    enqueue(`PRIVMSG ${nick} :${text}`).then(() => BK.warned(nick, text, net(), say));
     logEvent('avviso', `Avviso di blocco mandato a ${nick}`);
   }
 
@@ -3115,12 +3115,12 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     const fname = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}_${nick}`;
     const text = harassText(nick, info);
     const who = await whoisReport(nick);
-    const transcript = transcriptOf(n, nick, info) + '\n\n' + who + '\n\nAVVISO INVIATO\n--------------\n' + text + '\n';
+    await enqueue(`PRIVMSG ${nick} :${text}`);
+    const why = await BK.warned(nick, text, n, say);
+    const transcript = transcriptOf(n, nick, info) + '\n\n' + who + (why ? '\n\nAVVISO NON ARRIVATO: ' + why + '\n' : '\n\nAVVISO INVIATO il ' + fmtDate(Date.now()) + ', accettato dal server\n') + '--------------\n' + text + '\n';
     const saved = await bg({ type: 'savetext', name: fname, text: transcript }, 20000);
     if (saved && saved.ok) say(BK.savedText('Conversazione', saved), true);
     else say(`Salvataggio della conversazione non riuscito (${(saved && saved.error) || 'nessuna risposta'})`, true);
-    await enqueue(`PRIVMSG ${nick} :${text}`);
-    await sleep(1500);
     await blockTarget(n, nick, {
       kind: 'molestia',
       reason: 'molestia segnalata',

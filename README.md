@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.12
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.13
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -35,7 +35,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - "Ignora": metti da parte una chat per 24 ore senza che l'altra persona riceva un avviso. È più leggero del blocco e si annulla quando vuoi.
 - Filtro sui privati: ti scrive solo chi approvi.
 - Segnalazione di un utente allo staff, a chi modera il canale o ai contatti del server.
-- **Verifica** su ogni foto ricevuta, anche a una visualizzazione: si cerca con Google Lens se è già su altri siti. Una copia va a Google solo se lo chiedi tu.
+- **Verifica** su ogni foto ricevuta, anche a una visualizzazione: si cerca con Google Lens se è già su altri siti. Si può anche controllare se sembra fatta con l'intelligenza artificiale, incollandola su Sightengine. Nessuna copia parte se non lo chiedi tu.
 - Esportazione della chat come prova e guida alla segnalazione alla Polizia Postale.
 
 **Tutela dei minori**

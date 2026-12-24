@@ -348,7 +348,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
               if (below > 0) list.scrollTop += below + 8;
             },
             report: (info) => this.$emit('report', info),
-            verify: BK.verify,
+            verify: (blob) => BK.verify('', blob),
             check: async (blob) => (noGif().includes('gif') && await isGif(blob) ? 'gif non mostrata' : ''),
           });
         } catch (e) {
@@ -496,8 +496,10 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         if (old) old.then((o) => URL.revokeObjectURL(o.local), () => {});
       },
       async verify() {
-        if (!this.item.once) { BK.verify(this.item.src); return; }
-        try { BK.verify((await load(this.item.src)).blob); } catch (e) { this.error = why(e); }
+        const { src, once, read } = this.item;
+        try {
+          BK.verify(once ? '' : src, read ? (await load(src)).blob : null);
+        } catch (e) { if (once) this.error = why(e); else BK.verify(src); }
       },
       report(info) {
         BK.report({ message: this.message, buffer: this.buffer, item: this.item, info, hide: () => { if (this.item.kind !== 'once') { this.drop('Segnalata'); off(this.buffer, this.message, 'segnalata'); } else if (!info) BKOnce.mark(this.item.once, 'segnalata'); } });

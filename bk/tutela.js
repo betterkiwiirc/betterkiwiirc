@@ -161,7 +161,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
   ];
   const LENS = 'https://lens.google.com/v3/upload';
   // copia ridotta e senza dati nascosti (luogo, telefono): per il confronto basta e avanza
-  async function light(blob) {
+  async function light(blob, type) {
     const bmp = await createImageBitmap(blob);
     const k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
@@ -172,7 +172,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
     g.fillRect(0, 0, c.width, c.height);
     g.drawImage(bmp, 0, 0, c.width, c.height);
     if (bmp.close) bmp.close();
-    return new Promise((ok, no) => { c.toBlob((b) => (b ? ok(b) : no(new Error('foto'))), 'image/jpeg', 0.88); });
+    return new Promise((ok, no) => { c.toBlob((b) => (b ? ok(b) : no(new Error('foto'))), type || 'image/jpeg', 0.88); });
   }
   function hand(blob) { // un modulo in una scheda nuova: una fetch verso Google sarebbe rifiutata dal browser
     const f = el('form');
@@ -193,26 +193,51 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
     f.submit();
     setTimeout(() => f.remove(), 1000);
   }
-  // what: indirizzo pubblico della foto, oppure il suo contenuto (foto cifrate)
-  BK.verify = (what) => {
-    const blob = typeof what === 'string' ? null : what;
+  // Fatta con l'intelligenza artificiale? La chiave di Sightengine in una pagina pubblica la leggerebbe chiunque, e il
+  // piano gratuito basterebbe a poche persone: la foto finisce negli appunti e la si incolla sul loro sito.
+  const AI = 'https://www.sightengine.com/detect-ai-generated-images';
+  function askAi(card, blob) {
+    if (!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem)) return;
+    const go = button('bk-enter', 'Controlla se è fatta con l\'IA');
+    go.disabled = true;
+    const say = el('p', 'bk-hint');
+    say.setAttribute('role', 'status');
+    light(blob, 'image/png').then((png) => { // gli appunti dei browser accettano solo png
+      go.disabled = false;
+      go.onclick = async () => {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+        } catch (e) { say.textContent = 'Il browser non lascia copiare la foto.'; return; }
+        const a = link(AI, 'Apri Sightengine e incolla');
+        a.className = 'bk-enter';
+        go.replaceWith(a);
+        a.focus();
+        say.textContent = 'Foto copiata. Sulla pagina che si apre premi Ctrl+V oppure il pulsante per incollare.';
+      };
+    }, () => go.remove());
+    card.append(go, say);
+  }
+  // url: indirizzo pubblico della foto (niente per quelle cifrate); blob: il suo contenuto, se il browser puo' leggerlo
+  BK.verify = (url, blob) => {
     const d = dialog('Controlla questa foto');
     d.card.append(el('p', '', 'Se la stessa foto è già su altri siti, forse non è di chi te l\'ha mandata.'));
-    if (blob) {
+    if (!url) {
       const go = button('bk-enter', 'Preparo la foto…');
       go.disabled = true;
       // pronta prima del tocco: Safari apre la scheda nuova solo se il modulo parte subito
       light(blob).then((b) => { go.disabled = false; go.textContent = 'Cerca con Google Lens'; go.onclick = () => hand(b); }, () => { go.textContent = 'Il browser non riesce a leggere questa foto'; });
       d.card.append(go);
     } else for (const [name, base] of ENGINES) {
-      const a = link(base + encodeURIComponent(what), name);
+      const a = link(base + encodeURIComponent(url), name);
       a.className = 'bk-enter';
       d.card.append(a);
     }
+    if (blob) askAi(d.card, blob);
     const list = el('ul', 'bk-list');
     list.append(
-      el('li', '', blob ? 'Quando tocchi il pulsante, una copia della foto va a Google. Non farlo con foto intime.' : 'La foto viene letta dal sito che scegli. Non farlo con foto intime.'),
+      el('li', '', !url ? 'Quando tocchi Google Lens, una copia della foto va a Google. Non farlo con foto intime.' : 'La foto viene letta dal sito che scegli. Non farlo con foto intime.'),
       el('li', '', 'Se non trovi nulla non vuol dire che sia autentica: può essere ritagliata, privata o creata al computer.'),
+      ...(blob ? [el('li', '', 'Il controllo dell\'IA lo fa Sightengine e può sbagliare. Dopo qualche prova chiede un account gratuito, che vale per 50 foto al giorno.')] : []),
       el('li', '', 'La prova migliore è chiedere una foto con un gesto scelto da te, o una breve videochiamata.'),
     );
     d.card.append(list);
