@@ -609,3 +609,11 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 #bk-more .bk-how-pass .fa-times, #bk-more .bk-how-block .fa-ban { color: #ff8b80; }
 .bk-want span + button { flex: none; }
 .bk-want button:focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
+
+/* campo di scrittura su piu' righe: nick, stato e pulsanti restano a meta' altezza */
+.kiwi-controlinput-inner { align-items: center; }
+.kiwi-controlinput-inner > .kiwi-controlinput-form { align-self: stretch; align-items: center; }
+.kiwi-controlinput-form > .kiwi-controlinput-input-wrap { align-self: stretch; }
+.kiwi-controlinput-inner > .kiwi-controlinput-user { height: auto; }
+.kiwi-controlinput .kiwi-controlinput-inner > .kiwi-awaystatusindicator { margin-top: 0; }
+.kiwi-controlinput-form > .kiwi-controlinput-send-container, .kiwi-controlinput-inner > .kiwi-controlinput-tools { flex: none; }
