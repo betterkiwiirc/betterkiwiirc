@@ -620,3 +620,7 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .kiwi-controlinput-inner > .kiwi-controlinput-user { height: auto; }
 .kiwi-controlinput .kiwi-controlinput-inner > .kiwi-awaystatusindicator { margin-top: 0; }
 .kiwi-controlinput-form > .kiwi-controlinput-send-container, .kiwi-controlinput-inner > .kiwi-controlinput-tools { flex: none; }
+/* le barre sopra il campo (risposta, chat nuova) si sommano alla sua altezza: prima lo spingevano fuori dallo schermo */
+.kiwi-controlinput { display: flex; flex-direction: column; }
+.kiwi-controlinput > .bk-want, .kiwi-controlinput > .bk-cite-bar { flex: none; }
+.kiwi-controlinput > .kiwi-controlinput-inner { flex: 1 1 auto; min-height: 0; height: auto; }
