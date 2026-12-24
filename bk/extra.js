@@ -257,7 +257,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
             const onProgress = (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; };
             let up = null;
             if (life !== 'h') up = await BK.host.once(mp3, { kind: 'audio', life, onProgress });
-            else if (!(await BK.linksOk())) up = await BK.host.once(mp3, { kind: 'audio', life, hours: 2, onProgress }).catch(() => null);
+            else if (!BK.isKnown()) up = await BK.host.once(mp3, { kind: 'audio', life, hours: 2, onProgress }).catch(() => null);
             if (!up) up = await BK.host.upload(mp3, { ext, hours: 2, onProgress });
             sent = BK.deliver(buffer, up.url, `Nota audio${life === 'h' ? '' : ' ' + BKOnce.LIFE[life].audio} (${mmss(secs)}): `, 'la nota audio');
           }
@@ -396,7 +396,6 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
   function privateChat(what, why) {
     const buffer = BK.target(what);
     if (buffer && !buffer.isQuery()) { toast(why); return null; }
-    if (buffer) BK.linksOk(); // la risposta arriva mentre si compila l'invito
     return buffer;
   }
 

@@ -99,6 +99,12 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     row.i = m.tags.msgid;
     if (b.isQuery()) touchHistory();
   });
+  kiwi.on('bk.retext', (b, m, text) => { // link rimandato senza https:// (photos.js)
+    const row = ((hist[low(b.name)] || {}).msgs || []).find((x) => x.t === m.time && x.n === m.nick && x.m === m.message);
+    if (!row) return;
+    row.m = text;
+    touchHistory();
+  });
   kiwi.on('bk.extra', (b, m) => {
     const list = b.isChannel() ? rooms[low(b.name)] : (hist[low(b.name)] || {}).msgs;
     const row = (list || []).find((x) => (x.i ? x.i === (m.tags.msgid || m.tags['draft/msgid']) : x.t === m.time && x.n === m.nick && x.m === m.message));
@@ -209,47 +215,12 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     ss.set('session', session);
     if (remember) { login.adult = v; BK.write(LOGIN, login); }
   };
-  // Kiwi rende cliccabile solo un indirizzo completo di https://, ma a chi non e' registrato il server
-  // potrebbe non lasciar passare i link, anche senza dirlo. Per saperlo ne mando uno a me: se torna, passano.
-  // Una prova per collegamento, prima del primo invio; in chat non si vede.
-  let links = null; // promessa della prova
-  let linksNow = false;
-  BK.linksNow = () => known || linksNow;
-  BK.linksOk = () => {
-    if (known) return Promise.resolve(true);
-    if (!net || net.state !== 'connected') return Promise.resolve(false);
-    if (!links) {
-      const mine = net.nick;
-      const text = 'https://betterkiwi.it/ prova ' + Math.random().toString(36).slice(2);
-      BK.linkProbe = text;
-      const test = new Promise((resolve) => {
-        const no = ['404', '408', '477', '531', '936', '937'];
-        const done = (v) => {
-          clearTimeout(timer);
-          kiwi.off('irc.raw.PRIVMSG', back);
-          for (const c of no) kiwi.off('irc.raw.' + c, refused);
-          resolve(v);
-        };
-        const back = (cmd, ev, n) => {
-          if (n !== net || !ev.params || ev.params[1] !== text) return;
-          ev.handled = true;
-          setTimeout(done, 250, true); // un eventuale rifiuto arriva subito dopo e vince
-        };
-        const refused = (cmd, ev, n) => {
-          if (n !== net || low((ev.params || [])[1]) !== low(mine)) return;
-          ev.handled = true;
-          done(false);
-        };
-        const timer = setTimeout(() => done(false), 3000);
-        kiwi.on('irc.raw.PRIVMSG', back);
-        for (const c of no) kiwi.on('irc.raw.' + c, refused);
-        net.ircClient.raw('PRIVMSG', mine, text);
-      });
-      links = test;
-      test.then((v) => { if (links === test) linksNow = v; });
-    }
-    return links;
-  };
+  // Kiwi rende cliccabile solo un indirizzo completo di https://, ma certi server respingono i link di chi non e'
+  // registrato (SimosNap: codice 531). Si manda il link intero; al primo rifiuto photos.js lo rimanda senza https://
+  // e fino al collegamento dopo restano tutti cosi'. Una prova mandata a se stessi non basta: SimosNap la lascia passare.
+  let barred = false;
+  BK.linksNow = () => !barred;
+  BK.linksBarred = () => { barred = true; };
   function setKnown(v) {
     known = v;
     if (BK.onKnown) BK.onKnown(v);
@@ -677,6 +648,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
             <label>Canali<input v-model.trim="channels" name="channels" autocapitalize="off" spellcheck="false" placeholder="#canale"></label>
             <label>Password del nick<input v-model="password" type="password" name="password" autocomplete="current-password" placeholder="solo se registrato"></label>
           </div>
+          <p v-if="row && row.adult && usual(row.id, age) === row.adult && isUsual(channels)" class="bk-help">{{ row.adult.split(', ').pop() }} è un canale per adulti: se non ti interessa, toglilo da qui.</p>
           <label class="bk-check"><input v-model="keep" type="checkbox"><span>Ricordami su questo dispositivo
             <small>Conserva questi dati, la password e le chat private degli ultimi 14 giorni. Lascialo spento sui dispositivi condivisi.</small></span></label>
           <label class="bk-check bk-writes"><input :checked="typing.on" type="checkbox" @change="setTyping($event.target.checked)"><span>Mostra "sta scrivendo…"
@@ -698,7 +670,8 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       const listed = !BK.server || SERVERS.some((x) => x.id === BK.server.id);
       return {
         nick: s.nick || '', password: secret(), age: s.age || '', sex: s.sex || '', city: s.city || '',
-        channels: decodeURIComponent(location.hash || '') || (s.channels === undefined ? this.usual(BK.server ? BK.server.id : 'simosnap') : s.channels),
+        // chi era gia' entrato prima della 0.21.3 riceve una volta sola i canali di partenza per adulti (base)
+        channels: decodeURIComponent(location.hash || '') || (s.channels === undefined || (!session && s.base !== 2 && this.isUsual(s.channels)) ? this.usual(BK.server ? BK.server.id : 'simosnap', s.age) : s.channels),
         rules: !!session || login.rules === RULES, // chi rientra ha gia' confermato; "Ricordami" conserva la conferma
         keep: remember, typing: BK.typing, working: false, auto: !!session, first: !!(session && session.enter), error: '', trace: '', busyNick: '',
         message: ss.get('message') || '', info: 'insieme',
@@ -733,8 +706,9 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         if (!now) return;
         const same = now.id === (BK.server ? BK.server.id : 'simosnap');
         this.password = same ? secret() : ''; // la password di una rete non va mandata a un'altra
-        if (!this.channels || SERVERS.some((x) => x.channel === this.channels)) this.channels = this.usual(now.id);
+        if (!this.channels || this.isUsual(this.channels)) this.channels = this.usual(now.id, this.age);
       },
+      age(now) { if (this.place && this.isUsual(this.channels)) this.channels = this.usual(this.place.id, now); },
     },
     created() {
       ss.del('message');
@@ -744,7 +718,15 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       }
     },
     methods: {
-      usual(id) { return (SERVERS.find((x) => x.id === id) || {}).channel || ''; },
+      // canali di partenza: chi indica un'eta' da 18 anni in su ne trova uno in piu' (config.json, "adult")
+      usual(id, age) {
+        const x = SERVERS.find((s) => s.id === id) || {};
+        return (Number(age) >= 18 && Number(age) <= 99 && x.adult) || x.channel || '';
+      },
+      isUsual(list) {
+        const same = (a) => String(a || '').toLowerCase().replace(/\s*,\s*/g, ',');
+        return !!list && SERVERS.some((x) => [x.channel, x.adult].some((c) => c && same(c) === same(list)));
+      },
       look() {
         clearTimeout(this.lookTimer);
         const url = this.place && this.place.url;
@@ -814,7 +796,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         const st = KBLC.sanitizeState(BK.read(K.STATE));
         st.myNick = this.password ? this.nick : ''; // il recupero serve solo ai nick registrati
         BK.storage.local.set({ [K.STATE]: st });
-        const data = { nick: this.nick, age: this.age, sex: this.sex, city: this.city, channels: this.channels };
+        const data = { nick: this.nick, age: this.age, sex: this.sex, city: this.city, channels: this.channels, base: 2 };
         const was = session || login;
         if (!this.age && was.adult && low(was.nick) === low(this.nick)) data.adult = was.adult; // stessa persona: non si richiede
         login = remember ? Object.assign({ remember: true, route: login.route, rules: RULES }, data) : { route: login.route };
@@ -836,7 +818,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           const change = net.ircClient.changeNick;
           net.ircClient.changeNick = function (n) { chosen = low(n); return change.apply(this, arguments); };
           net.ircClient.on('close', onGivenUp);
-          net.ircClient.on('connecting', () => { links = null; linksNow = false; setKnown(false); joining = Date.now(); });
+          net.ircClient.on('connecting', () => { barred = false; setKnown(false); joining = Date.now(); });
         }
         net.connection.nick = this.nick;
         net.password = this.password; // usata solo se il server offre SASL

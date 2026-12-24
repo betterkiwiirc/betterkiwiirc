@@ -99,11 +99,11 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
   ];
   let turn = Math.floor(Math.random() * INVITES.length);
   // Prepara l'invito senza mandarlo: lo decide chi scrive. Solo in privato, perche' molti canali vietano di segnalare altri siti.
-  BK.invite = async (n, nick) => {
+  BK.invite = (n, nick) => {
     const b = state.addBuffer(n.id, nick);
     state.setActiveBuffer(n.id, b.name);
     if (state.ui.is_narrow) state.$emit('userbox.hide');
-    const link = await BK.linksOk() ? 'https://betterkiwi.it/' : 'betterkiwi.it/';
+    const link = BK.isKnown() ? 'https://betterkiwi.it/' : 'betterkiwi.it/';
     setTimeout(() => {
       const ed = document.querySelector('.kiwi-ircinput-editor');
       if (!ed || state.getActiveBuffer() !== b) return;

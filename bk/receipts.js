@@ -10,7 +10,7 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
   const { idOf, find, tagsOn } = BK.msg;
   const TAG = '+betterkiwiirc.github.io/foto';
   const KEY = 'conferme_v1'; // { on, told }
-  const NOTE = 'bk/foto'; // sul messaggio: { a: arrivato, v: visto, d: scartato, g: sparito dal sito, c: ultimo controllo } (orari)
+  const NOTE = 'bk/foto'; // sul messaggio: { a: arrivato, v: visto, d: scartato, g: sparito dal sito, c: ultimo controllo, n: respinto dal server } (orari)
   const HOUR = 3600000;
   const MIN = 60000;
   const low = (s) => String(s || '').toLowerCase();
@@ -93,7 +93,7 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
   const watched = new Set(); // { b, m, item } dei propri messaggi sullo schermo
   const waits = (x) => {
     const s = noteOf(x.m);
-    return box.on && !s.g && BKOnce.stateOf(x.item.once) !== 'ritirata' && Date.now() - x.m.time < 24 * HOUR;
+    return box.on && !s.g && !s.n && BKOnce.stateOf(x.item.once) !== 'ritirata' && Date.now() - x.m.time < 24 * HOUR;
   };
   async function check(x) {
     if (!waits(x)) return;
@@ -132,8 +132,10 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
   };
   // null se non si sa niente
   function fate(b, m, item) {
-    if (!box.on || !b.isQuery() || box.n < 0) return null;
+    if (!b.isQuery() || box.n < 0) return null;
     const s = noteOf(m);
+    if (s.n) return { icon: 'fa-exclamation-circle', done: true, text: 'Non è arrivat' + ((item.kind === 'once' ? item.once.kind : item.kind) in { image: 1, page: 1 } ? 'a' : 'o') };
+    if (!box.on) return null;
     const kind = item.kind === 'once' ? item.once.kind : item.kind === 'page' ? 'image' : item.kind;
     const w = WORDS[kind];
     if (!w) return null;
@@ -147,5 +149,6 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
     return { icon: 'fa-check', done: false, text: 'Non ancora ' + w[3] };
   }
   function set(on) { box.on = !!on; keep(); }
-  BK.receipts = { box, set, arrived, seen, dropped, back, follow, check, fate, gone: (b, m) => { if (!noteOf(m).g) note(b, m, { g: Date.now() }); } };
+  const failed = (b, m) => note(b, m, { n: Date.now() });
+  BK.receipts = { box, failed, set, arrived, seen, dropped, back, follow, check, fate, gone: (b, m) => { if (!noteOf(m).g) note(b, m, { g: Date.now() }); } };
 });

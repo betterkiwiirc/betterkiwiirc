@@ -156,10 +156,50 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
 
   BK.target = target;
 
+  // Kiwi mostra subito quello che si manda, anche se poi il server lo respinge. Per foto, audio, file e inviti
+  // si aspetta la risposta: al primo rifiuto il link riparte senza https://, al secondo si dice che non e' arrivato.
+  const waiting = []; // { b, text, what, at }
+  const NO = { 401: 'non è più in linea', 531: '', 477: '', 404: '', 408: '', 716: 'accetta messaggi solo da chi ha autorizzato', 936: '', 937: '' };
+  const bare = (t) => t.replace(/https:\/\//, '');
+  const sentOf = (w) => w.b.getMessages().slice().reverse().find((m) => m.message === w.text && !BK.msg.idOf(m) && m.time >= w.at - 1000);
+  const forget = (w) => { const i = waiting.indexOf(w); if (i >= 0) waiting.splice(i, 1); };
+  kiwi.on('bk.msgid', (b, m) => { // il server ha rimandato la copia: consegnato
+    const w = waiting.find((x) => x.b === b && x.text === m.message);
+    if (w) forget(w);
+  });
+  for (const code of Object.keys(NO)) {
+    kiwi.on('irc.raw.' + code, (cmd, ev, n) => {
+      const [, nick, said] = (ev && ev.params) || [];
+      const low = (s) => String(s || '').toLowerCase();
+      const w = waiting.find((x) => Date.now() - x.at < 15000 && x.b.getNetwork() === n && low(x.b.name) === low(nick));
+      if (!w) return;
+      ev.handled = true; // niente riga rossa: lo dice il client
+      const m = sentOf(w);
+      if (code !== '401' && code !== '716' && bare(w.text) !== w.text) {
+        BK.linksBarred();
+        w.text = bare(w.text);
+        w.at = Date.now();
+        if (m) {
+          state.$emit('bk.retext', w.b, m, w.text); // client.js lo cambia anche nella chat salvata
+          m.message = w.text;
+        }
+        n.ircClient.say(w.b.name, w.text);
+        return;
+      }
+      forget(w);
+      if (m) BK.receipts.failed(w.b, m);
+      const links = /\blinks?\b/i.test(said) && !BK.isKnown();
+      const why = links ? 'questo server accetta i link solo da chi ha registrato il nick' : NO[code] ? nick + ' ' + NO[code] : 'il server l\'ha respinto: ' + (said || 'non dice perché');
+      toast(`${w.what[0].toUpperCase() + w.what.slice(1)} non è arrivat${w.what.startsWith('la ') ? 'a' : 'o'} a ${nick}: ${why}.`, true);
+    });
+  }
+
   function deliver(b, url, before, what) {
-    // se il server respinge i link di chi non e' registrato, senza https:// passano e Better Kiwi li riconosce lo stesso
-    const text = (before || '') + (BK.isKnown() || (b.isQuery() && BK.linksNow()) ? url : url.replace(/^https:\/\//, ''));
+    // senza https:// Better Kiwi riconosce i link lo stesso; nei canali chi non e' registrato li manda sempre cosi'
+    const text = (before || '') + ((b.isQuery() ? BK.linksNow() : BK.isKnown()) ? url : bare(url));
     if (b.isQuery()) {
+      waiting.push({ b, text, what: what || 'la foto', at: Date.now() });
+      if (waiting.length > 20) waiting.shift();
       b.say(text);
       return true;
     }
@@ -198,8 +238,9 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     const onProgress = (n) => toast('Carico la foto\u2026 ' + n + '%', 'carico');
     const { uploadHours } = KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS));
     if (life !== 'h') return BK.host.once(blob, { kind: 'image', life, onProgress });
-    // se i link passano mando quello diretto, che il Kiwi di SimosNap sa aprire; altrimenti quello corto
-    if (uploadHours && !(await BK.linksOk())) {
+    // chi e' registrato manda il link diretto, che il Kiwi di SimosNap sa aprire; gli altri quello corto e cifrato,
+    // perche' SimosNap respinge i link diretti di chi non e' registrato
+    if (uploadHours && !BK.isKnown()) {
       try { return await BK.host.once(blob, { kind: 'image', life, hours: uploadHours, onProgress }); } catch (e) { /* passo agli altri siti */ }
     }
     try {
@@ -265,7 +306,6 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     if (!b) return;
     closeBox(); // un tocco, un invio
     if (!(await BK.agree())) return;
-    await BK.linksOk();
     if (BK.life('photo', b) === 'h' && (!row.expires || row.expires - Date.now() > 10 * 60000) && (!row.info || BK.isKnown())) {
       const sent = row.info ? (BK.simos.say(b, { url: row.url, info: row.info }), true) : deliver(b, row.url, BKOnce.parse(row.url) ? 'Foto: ' : '');
       if (sent) toast('Foto rimandata a ' + b.name + '.');

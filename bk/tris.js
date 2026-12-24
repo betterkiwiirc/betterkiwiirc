@@ -130,10 +130,9 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
     Vue.delete(games, low(g.nick));
   }
   // per chi usa un altro programma: un messaggio normale, e solo se chi sfida lo vuole
-  async function propose(g) {
+  function propose(g) {
     const b = buffer(g);
     Vue.delete(games, low(g.nick));
-    await BK.linksOk();
     if (b) BK.deliver(b, PAGE, 'Giochiamo ' + rules(g).at + '? Entra in chat da qui: ');
   }
 

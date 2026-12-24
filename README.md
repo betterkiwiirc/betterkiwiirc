@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.2
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.3
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -87,7 +87,7 @@ Si può aggiungere alla schermata Home: apri il menu del browser e scegli **Aggi
 1. Apri **[Better Kiwi](https://betterkiwi.it/)**.
 2. Scegli un nick, conferma di aver letto [regole, consigli e netiquette](https://betterkiwi.it/netiquette/) e tocca **Entra in chat**.
 
-Età, genere e città sono facoltativi. L'ingresso è vietato sotto i 14 anni. La password serve solo se il nick è registrato.
+Età, genere e città sono facoltativi. Su SimosNap si parte da `#chatitaly`; con un'età da 18 anni in su si apre anche `#hot`, che si può togliere prima di entrare. L'ingresso è vietato sotto i 14 anni. La password serve solo se il nick è registrato.
 
 ## Come funziona
 
@@ -109,7 +109,7 @@ Better Kiwi è un client IRC per il browser, basato su KiwiIRC. Noi facciamo la 
 - Il server predefinito non ammette VPN, proxy o Tor non autorizzati.
 - SimosNap, GitHub, GoatCounter e i siti che ospitano foto, file e videochiamate possono vedere il tuo indirizzo IP.
 - Le foto mandate come pagina ImgBB (`ibb.co/…`) si aprono solo quando tocchi **Mostra la foto**: il link passa da [cors.dev](https://cors.dev/) o, se non risponde, da Microlink.
-- Con la durata di 2 ore e per i file generici il contenuto può non essere cifrato: chi ha il link può aprirlo.
+- Con la durata di 2 ore la foto di chi ha registrato il nick, e in ogni caso video e documenti, possono non essere cifrati: chi ha il link può aprirli.
 - **Chi riceve può sempre conservare una foto o un audio**, anche per tutelarsi o fare una segnalazione. Non mandare ciò che non vuoi venga conservato.
 
 ## Abusi e contenuti illegali
