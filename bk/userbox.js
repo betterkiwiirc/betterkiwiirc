@@ -211,7 +211,6 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     props: PROPS,
     mixins: [regMixin],
     template: `<div v-if="show" class="bk-useracts"><a class="kiwi-userbox-action bk-act-friend" role="button" tabindex="0" @click="friend" @keydown.enter="friend"><i class="fa" :class="isFriend ? 'fa-heart' : 'fa-heart-o'" aria-hidden="true"></i> {{ isFriend ? 'Togli dagli amici' : 'Aggiungi agli amici' }}</a>
-      <a class="kiwi-userbox-action bk-act-pass" role="button" tabindex="0" @click="pass" @keydown.enter="pass"><i class="fa" :class="passed ? 'fa-comment' : 'fa-eye-slash'" aria-hidden="true"></i> {{ passed ? 'Riprendi la chat' : 'Non mi interessa' }}</a>
       <reg :network="network" :user="user" @flip="why = !said"/>
       <a class="kiwi-userbox-action bk-act-block" role="button" tabindex="0" @click="block" @keydown.enter="block"><i class="fa fa-ban" aria-hidden="true"></i> {{ blocked ? 'Sblocca' : 'Blocca' }}</a>
       <p v-if="said" class="bk-why-reg">{{ reg.text }}</p>
@@ -220,14 +219,12 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     computed: {
       show() { return this.user !== this.network.currentUser() && !isService(this.user.nick); },
       plays() { return ours(this.network, this.user.nick) !== 'no'; },
-      passed() { return BK.passedNick(this.user.nick); },
       blocked() { return lists.n >= 0 && BK.isBlocked(this.user.nick); },
       isFriend() { return lists.n >= 0 && KBLC.sanitizeState(BK.read(KBLC.KEYS.STATE)).friends.some((f) => low(f.nick) === low(this.user.nick)); },
     },
     methods: {
       friend() { state.$emit('input.raw', '/amico ' + this.user.nick); },
-      pass() { if (this.passed) BK.resume(this.user.nick); else BK.pass(this.network, this.user.nick); },
-      block() { BK.askBlock(this.user.nick); },
+      block(e) { BK.askBlock(this.user.nick, e.currentTarget); },
       report() { BK.reportUser(this.network, this.user.nick); },
       play() {
         if (!this.plays) { BK.notOurs(this.network, this.user.nick); return; }

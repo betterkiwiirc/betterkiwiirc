@@ -1,6 +1,6 @@
 // Better Kiwi web - menu della chat (tre puntini in alto), ricerca nei messaggi, chat silenziate.
 // La ricerca guarda solo i messaggi che questo dispositivo ha gia': niente viene chiesto al server.
-/* global kiwi, BK */
+/* global kiwi, BK, KBLC */
 kiwi.plugin('better-kiwi-cerca', (kiwi) => {
   'use strict';
   const { state, Vue } = kiwi;
@@ -116,13 +116,20 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
 
   // ================================================================ menu della chat
   const Menu = Vue.extend({
-    data: () => ({ on: false, mode: '', block: null, top: 0, right: 0 }),
+    data: () => ({ on: false, mode: '', nick: '', block: null, top: 0, right: 0 }),
     computed: {
       b: () => state.getActiveBuffer(),
       query() { return !!this.b && this.b.isQuery(); },
       quiet() { return BK.muted(this.b); },
       until() { const t = BK.mutedUntil(this.b); return t ? 'fino alle ' + when(t).replace(' ', ', ') : 'finché non riattivi'; },
-      passed() { return BK.passed(this.b); },
+      passed() { return BK.passedNick(this.nick); },
+      // quanto dura il blocco a mano: si sceglie nel pannello, 0 = per sempre
+      lasts() {
+        const h = this.on ? KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).hours.manuale : 0;
+        return !h ? 'per sempre' : h % 24 ? 'per ' + h + ' ore' : h === 24 ? 'per 1 giorno' : 'per ' + h / 24 + ' giorni';
+      },
+      // il blocco segue la connessione: chi non e' registrato puo' tornare da un'altra
+      guest() { const u = this.b && this.nick && state.getUser(this.b.networkid, this.nick); return !!u && !u.account; },
       reg() {
         if (!this.query) return null;
         const n = this.b.getNetwork();
@@ -132,8 +139,11 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
     watch: { b() { this.on = false; } },
     template: `<div v-if="on" id="bk-more" role="menu" aria-label="Menu della chat" :style="{ top: top + 'px', right: right + 'px' }" @keydown.esc="shut">
       <template v-if="mode === 'block'">
-        <button type="button" role="menuitem" class="bk-how-pass" @click="passed ? resume() : pass()"><i class="fa" :class="passed ? 'fa-comment' : 'fa-eye-slash'" aria-hidden="true"></i> <span>{{ passed ? 'Riprendi la chat' : 'Non mi interessa' }}<small>{{ passed ? 'Torna tra le altre chat' : 'Nasconde la chat per 24 ore, senza dirlo' }}</small></span></button>
-        <button type="button" role="menuitem" class="bk-how-block" @click="ban"><i class="fa fa-ban" aria-hidden="true"></i> <span>Blocca<small>Non può più scriverti e riceve l'avviso di blocco</small></span></button></template>
+        <p>{{ nick }}</p>
+        <button v-if="passed" type="button" role="menuitem" class="bk-how-pass" @click="resume"><i class="fa fa-check" aria-hidden="true"></i> <span>Mi interessa<small>Riprende la chat</small></span></button>
+        <button v-else type="button" role="menuitem" class="bk-how-pass" @click="pass"><i class="fa fa-times" aria-hidden="true"></i> <span>Non mi interessa, per 24 ore<small>La chat sparisce in silenzio: l'altra persona non lo sa</small></span></button>
+        <button type="button" role="menuitem" class="bk-how-block" @click="ban"><i class="fa fa-ban" aria-hidden="true"></i> <span>Blocca {{ lasts }}<small>Non può più scriverti e riceve l'avviso di blocco</small></span></button>
+        <small v-if="guest">Non risulta registrato: potrebbe tornare con un altro nome.</small></template>
       <template v-else-if="mode === 'times'"><p>Silenzia {{ b.name }}</p>
         <button type="button" role="menuitem" @click="mute(1)">Per 1 ora</button><button type="button" role="menuitem" @click="mute(8)">Per 8 ore</button><button type="button" role="menuitem" @click="mute(0)">Finché non riattivo</button>
         <small>Niente suono, vibrazione e notifiche. I messaggi arrivano lo stesso e il numero di quelli da leggere resta.</small></template>
@@ -143,23 +153,22 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
         <button v-if="quiet" type="button" role="menuitem" @click="mute(null)"><i class="fa fa-bell" aria-hidden="true"></i> <span>Riattiva gli avvisi<small>Silenziata {{ until }}</small></span></button>
         <button v-else type="button" role="menuitem" @click="mode = 'times'"><i class="fa fa-bell-slash" aria-hidden="true"></i> Silenzia gli avvisi</button>
         <template v-if="query">
-          <button type="button" role="menuitem" @click="passed ? resume() : pass()"><i class="fa" :class="passed ? 'fa-comment' : 'fa-eye-slash'" aria-hidden="true"></i> {{ passed ? 'Riprendi la chat' : 'Non mi interessa' }}</button>
           <button type="button" role="menuitem" @click="play"><i class="fa fa-gamepad" aria-hidden="true"></i> Gioca: Tris o Forza 4</button>
           <button type="button" role="menuitem" @click="press('exportChat')"><i class="fa fa-download" aria-hidden="true"></i> Esporta la chat</button>
           <button type="button" role="menuitem" @click="press('harass')"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> <span>Segna come molestia<small>Salva la chat, avvisa e blocca</small></span></button>
         </template>
       </template></div>`,
     methods: {
-      flip(at, block) {
+      flip(at, block, nick) {
         if (this.on) { this.shut(); return; }
         const r = at.getBoundingClientRect();
         this.back = at;
-        Object.assign(this, { on: true, mode: block ? 'block' : '', block, top: Math.round(r.bottom + 4), right: Math.max(8, Math.min(window.innerWidth - Math.min(290, window.innerWidth - 16) - 8, Math.round(window.innerWidth - r.right))) });
+        Object.assign(this, { on: true, mode: block ? 'block' : '', block, nick: nick || this.b.name, top: Math.max(8, Math.min(window.innerHeight - 250, Math.round(r.bottom + 4))), right: Math.max(8, Math.min(window.innerWidth - Math.min(290, window.innerWidth - 16) - 8, Math.round(window.innerWidth - r.right))) });
         this.$nextTick(() => this.$el.querySelector('button').focus({ preventScroll: true }));
       },
       shut() { this.on = false; if (this.back && this.back.isConnected) this.back.focus({ preventScroll: true }); },
-      pass() { this.on = false; BK.pass(this.b.getNetwork(), this.b.name); },
-      resume() { this.on = false; BK.resume(this.b.name); },
+      pass() { this.on = false; BK.pass(this.b.getNetwork(), this.nick); },
+      resume() { this.on = false; BK.resume(this.nick); },
       ban() { this.on = false; this.block(); },
       find() { this.on = false; BK.find(false); },
       play() { this.on = false; BK.tris(this.b.getNetwork(), this.b.name); },
@@ -173,10 +182,10 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
     },
   });
   const menu = new Menu().$mount(document.body.appendChild(document.createElement('div')));
-  document.addEventListener('pointerdown', (e) => { if (menu.on && !e.target.closest('#bk-more, .bk-more-go, .kbl-hbtn')) menu.on = false; });
+  document.addEventListener('pointerdown', (e) => { if (menu.on && !e.target.closest('#bk-more, .bk-more-go, .kbl-hbtn, .bk-act-block')) menu.on = false; });
   window.addEventListener('resize', () => { menu.on = false; });
 
-  BK.askHow = (at, block) => menu.flip(at, block); // pulsante Blocca in alto
+  BK.askHow = (at, block, nick) => menu.flip(at, block, nick); // pulsanti Blocca: in alto e nella scheda utente
 
   const More = {
     template: `<div v-if="on" class="bk-head bk-more-go-box"><a class="bk-more-go" role="button" tabindex="0" title="Altro: cerca, silenzia…" aria-label="Altro: cerca, silenzia" aria-haspopup="menu" @click="go" @keydown.enter.prevent="go" @keydown.space.prevent="go"><i class="fa fa-ellipsis-v" aria-hidden="true"></i><i v-if="quiet" class="fa fa-bell-slash bk-hush" title="Chat silenziata" aria-label="Chat silenziata"></i></a></div>`,

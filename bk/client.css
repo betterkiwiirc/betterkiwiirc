@@ -367,6 +367,7 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .kiwi-userbox .kiwi-userbox-actions { display: block; }
 .kiwi-userbox > .kiwi-userbox-actions { padding: 12px 0 0; }
 .kiwi-userbox > .kiwi-userbox-actions > .kiwi-userbox-action { display: block; margin: 0 16px 8px; padding: 11px 8px; line-height: 1.2; }
+.kiwi-userbox .bk-useracts .bk-act-friend { grid-column: 1 / -1; }
 .bk-useracts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 .kiwi-userbox .kiwi-userbox-actions .bk-useracts .kiwi-userbox-action { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; width: auto; max-width: none; min-height: 42px; margin: 0; padding: 6px 8px; line-height: 1.2; }
 
@@ -602,6 +603,9 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-want { flex: 0 0 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 6px 10px; border-bottom: 1px solid rgba(128, 128, 128, .3); font-size: 14px; line-height: 1.3; }
 .bk-want span { flex: 1; min-width: 0; }
 .bk-want button { flex: 0 1 220px; min-height: 40px; padding: 0 12px; border: 1px solid currentColor; border-radius: 20px; background: none; color: inherit; font: 600 14px system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
-.bk-want button.yes { border-color: #f2b632; background: #f2b632; color: #221c08; }
+.bk-want button.yes { border-color: #1b7a3d; background: #1b7a3d; color: #fff; }
+.bk-want button.no { border-color: #b3372f; background: #b3372f; color: #fff; }
+#bk-more .bk-how-pass .fa-check { color: #6fd08c; }
+#bk-more .bk-how-pass .fa-times, #bk-more .bk-how-block .fa-ban { color: #ff8b80; }
 .bk-want span + button { flex: none; }
 .bk-want button:focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }

@@ -486,11 +486,9 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
 
   // ================================================================ blocchi
   // L'"Ignora" di Kiwi nasconde soltanto, senza bloccare ne' avvisare: nella scheda utente (userbox.js) c'e' questo.
-  BK.askBlock = (nick) => {
+  BK.askBlock = (nick, at) => {
     if (BK.isBlocked(nick)) { state.$emit('input.raw', '/sblocca ' + nick); return; }
-    const u = network() && state.getUser(network().id, nick);
-    const guest = u && !u.account ? '\n\nNon risulta registrato: il blocco vale per la sua connessione, ma potrebbe tornare da un\'altra con un nome diverso.' : '';
-    if (window.confirm('Bloccare ' + nick + '? Riceverà il messaggio di avviso.' + guest)) state.$emit('input.raw', '/blocca ' + nick);
+    BK.askHow(at, () => state.$emit('input.raw', '/blocca ' + nick), nick);
   };
 
   // L'avviso non da' conferma: se il server lo respinge lo dice con un codice. Lo aspetto e lo riferisco.

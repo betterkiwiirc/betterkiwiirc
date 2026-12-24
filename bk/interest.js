@@ -40,7 +40,7 @@ kiwi.plugin('better-kiwi-interesse', (kiwi) => {
   };
 
   // ================================================================ messe da parte
-  const shelf = BK.shelf('interesse_v1'); // 0 = "Continua", altrimenti quando finisce
+  const shelf = BK.shelf('interesse_v1'); // 0 = "Mi interessa", altrimenti quando finisce
   const clock = Vue.observable({ now: Date.now(), n: 0 });
   setInterval(() => { clock.now = Date.now(); shelf.sweep((v) => v && v <= clock.now); }, 15000);
   BK.passedNick = (nick) => shelf.get(nick) > clock.now;
@@ -63,7 +63,9 @@ kiwi.plugin('better-kiwi-interesse', (kiwi) => {
     // dopo il ridisegno: l'avviso deve stare sopra la barra della chat che si e' aperta
     Vue.nextTick(() => BK.toast('Chat con ' + nick + ' messa da parte per ' + HOURS + ' ore. L\'altra persona non viene avvisata.', false, {
       label: 'Annulla',
-      run: () => { if (before === undefined) shelf.del(nick); else shelf.set(nick, before); state.addBuffer(n.id, nick); state.setActiveBuffer(n.id, nick); },
+      run: () => {
+        if (!b) { shelf.del(nick); return; } // messa da parte dalla scheda, senza una chat aperta
+        if (before === undefined) shelf.del(nick); else shelf.set(nick, before); state.addBuffer(n.id, nick); state.setActiveBuffer(n.id, nick); },
     }));
   };
   // inviti a giocare e reazioni: chi li manda non riceve risposta, come se la pagina fosse chiusa
@@ -95,7 +97,7 @@ kiwi.plugin('better-kiwi-interesse', (kiwi) => {
     props: ['buffer', 'passed'],
     template: `<div class="bk-want" role="group" :aria-label="'Chat con ' + buffer.name">
       <template v-if="passed"><span>Messa da parte {{ until }}</span><button type="button" class="yes" @click="go">Riprendi</button></template>
-      <template v-else><button type="button" class="yes" @click="go"><i class="fa fa-comment" aria-hidden="true"></i> Continua</button><button type="button" @click="no"><i class="fa fa-eye-slash" aria-hidden="true"></i> Non mi interessa</button></template></div>`,
+      <template v-else><button type="button" class="no" @click="no"><i class="fa fa-times" aria-hidden="true"></i> Non mi interessa</button><button type="button" class="yes" @click="go"><i class="fa fa-check" aria-hidden="true"></i> Mi interessa</button></template></div>`,
     computed: { until() { return BK.hourOf(BK.passedUntil(this.buffer.name)); } },
     methods: { go() { BK.resume(this.buffer.name); }, no() { BK.pass(this.buffer.getNetwork(), this.buffer.name); } },
   };
