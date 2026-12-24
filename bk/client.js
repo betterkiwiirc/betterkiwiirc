@@ -652,7 +652,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
             </div>
             <p class="bk-help" :class="{ bad: !ageOk }">{{ ageOk ? age && age < 18 ? 'Sotto i 18 anni si chatta soltanto: niente foto, audio e file.' : 'Aiutano a trovare con chi parlare. Li vede chiunque sia in chat.' : 'L\\u2019età va da ' + minAge + ' a 99 anni, oppure lasciala vuota.' }}</p>
             <label class="bk-say">Messaggio personale<input v-model="motto" name="motto" :maxlength="mottoMax" autocomplete="off" placeholder="es. Cerco amici con cui parlare di musica"></label>
-            <p v-if="mottoBad || motto" class="bk-help" :class="{ bad: mottoBad }">{{ mottoBad || 'Lo legge chiunque apra la tua scheda, anche con altri client.' }}</p>
+            <p class="bk-help" :class="{ bad: mottoBad }">{{ mottoBad || (motto ? 'Lo legge chiunque apra la tua scheda, anche con altri client.' : 'Se lo lasci vuoto, nella tua scheda c\\u2019è "Better Kiwi - come KiwiIRC, ma meglio".') }}</p>
           </fieldset>
           <div class="bk-row">
             <label>Server<select v-model="server" name="server"><option v-for="s in servers" :key="s.id" :value="s.id">{{ s.name }}</option><option value="*">Altro indirizzo…</option></select></label>

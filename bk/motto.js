@@ -7,6 +7,7 @@ kiwi.plugin('better-kiwi-motto', (kiwi) => {
   'use strict';
   const { Vue, state } = kiwi;
   const MAX = 60;
+  const SLOGAN = ' - come KiwiIRC, ma meglio'; // per chi non scrive niente (testo approvato da Zafirho): mai un indirizzo
   const network = () => state.networks[0];
   const bytes = (s) => new TextEncoder().encode(s).length;
   // via caratteri di controllo, colori e parentesi quadre (separano eta', genere e citta')
@@ -22,7 +23,8 @@ kiwi.plugin('better-kiwi-motto', (kiwi) => {
     const head = (asl ? asl + ' ' : '') + 'Better Kiwi';
     let t = [...(bad(clean(text)) ? '' : clean(text))].slice(0, MAX);
     while (room && t.length && bytes(head + ': ' + t.join('')) > room) t = t.slice(0, -1);
-    return t.length ? head + ': ' + t.join('').trim() : head;
+    if (t.length) return head + ': ' + t.join('').trim();
+    return room && bytes(head + SLOGAN) > room ? head : head + SLOGAN;
   }
   // il messaggio dentro il nome reale di un'altra persona
   const read = (name) => clean((/(?:^|\] )Better Kiwi: (.*)$/.exec(name || '') || [])[1]);
@@ -35,7 +37,7 @@ kiwi.plugin('better-kiwi-motto', (kiwi) => {
         <button type="button" class="bk-go" @click="again">Esci e rientra ora</button><button type="button" class="bk-second" @click="close">Più tardi</button></template>
       <template v-else>
         <label>Che cosa vuoi far sapere di te?<input ref="text" v-model="text" name="motto" :maxlength="max" autocomplete="off" placeholder="es. Cerco amici con cui parlare di musica"></label>
-        <p class="bk-help" :class="{ bad: wrong }" role="status">{{ wrong || 'Lo legge chiunque apra la tua scheda, anche con altri client. Accanto c\\u2019è scritto che usi Better Kiwi. Se lo lasci vuoto non compare.' }}</p>
+        <p class="bk-help" :class="{ bad: wrong }" role="status">{{ wrong || 'Lo legge chiunque apra la tua scheda, anche con altri client. Se lo lasci vuoto, al suo posto c\\u2019è "Better Kiwi - come KiwiIRC, ma meglio".' }}</p>
         <button class="bk-go" :disabled="!!wrong">{{ text.trim() || !had ? 'Salva' : 'Togli il messaggio' }}</button>
       </template></form></div>`,
     data: () => ({ text: BK.motto.get(), had: !!BK.motto.get(), later: false, max: MAX }),

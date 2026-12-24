@@ -81,7 +81,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
   // Chi usa Better Kiwi lo scrive nel nome reale (client.js), che arriva con l'elenco del canale o col WHOIS.
   // 'si', 'no', oppure '' quando ancora non si sa: in quel caso non si nega niente.
   // Fino alla 0.16 il nome era Better KiwiIrc: chi ha ancora la pagina vecchia aperta va riconosciuto.
-  const OURS = /(^|\] )Better Kiwi(?:Irc)?(?::.*)?$/; // dopo i due punti c'e' il messaggio personale (motto.js)
+  const OURS = /(^|\] )Better Kiwi(?:Irc)?(?:(?::| -).*)?$/; // dopo i due punti c'e' il messaggio personale (motto.js)
   function ours(n, nick) {
     const user = n && state.getUser(n.id, nick);
     const w = n && store.seen[key(n, nick)];
