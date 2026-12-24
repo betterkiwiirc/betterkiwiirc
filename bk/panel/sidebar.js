@@ -676,6 +676,7 @@
     root.appendChild(h('div', { class: 'card' },
       field('Nick registrato', f.myNick, 'Quello da recuperare dopo ogni disconnessione.'),
       field('Password di NickServ', f.password),
+      guide(),
       h('label', { class: 'chk' }, showPwd, h('span', { text: 'Mostra la password' })),
       hasPassword ? h('div', { class: 'row' }, h('button', { class: 'btn', text: 'Cancella la password salvata', onclick: async () => { await saveSecret({ password: '' }); hasPassword = false; toast('Password cancellata.'); renderImpostazioni(true); } })) : null,
       h('div', { class: 'hint', text: 'La password viene mandata solo a NickServ. Resta su questo dispositivo solo se all\'ingresso hai scelto "Ricordami", e non e\' cifrata: chi usa questo dispositivo potrebbe leggerla.' }),
@@ -903,6 +904,7 @@
         h('p', { text: 'Quando la connessione cade, SimosNap ti ridà un nick con dei numeri in fondo. Better Kiwi recupera da solo quello registrato.' }),
         h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Nick registrato' }), bind('myNick', h('input', { type: 'text', placeholder: 'il tuo nick' }))),
         h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Password di NickServ' }), pwd),
+        guide(),
         h('p', { class: 'hint', text: 'La password serve quando la caduta dura a lungo: NickServ chiede di identificarti prima di restituirti il nick. Viene mandata solo a NickServ e resta su questo dispositivo solo se all\'ingresso hai scelto "Ricordami". Puoi lasciarla vuota.' }),
       ];
     } else if (setupStep === 2) {
@@ -994,16 +996,28 @@
     let now = '';
     try { now = parent.kiwi.state.settings.betterKiwi.version; } catch (e) { return false; }
     const mark = 'bk:pannello';
-    try { if (sessionStorage.getItem(mark) === 'ede81eb1') return false; } catch (e) { return false; }
-    if (now === 'ede81eb1') return false;
+    try { if (sessionStorage.getItem(mark) === 'c6b0beb7') return false; } catch (e) { return false; }
+    if (now === 'c6b0beb7') return false;
     document.getElementById('tabs').style.display = 'none';
     document.querySelector('main').replaceChildren(h('div', { class: 'card', id: 'bk-stale' },
       h('b', { text: 'C\'è una versione nuova' }),
       h('p', { text: 'Better Kiwi è stato aggiornato mentre la chat era aperta. Ricarica per usare il pannello: rientri da solo e ritrovi le tue chat.' }),
-      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, 'ede81eb1'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
+      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, 'c6b0beb7'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
     return true;
   };
   if (stale()) return;
+  const guide = () => {
+    const bk = parent.BK;
+    if (bk.isKnown()) return h('div', { class: 'hint', text: 'Il nick che stai usando è già registrato e riconosciuto.' });
+    return h('div', { class: 'field bk-guide' },
+      h('button', { class: 'btn primary', text: 'Registra il nick', onclick: () => bk.openAccount() }),
+      h('div', { class: 'hint', text: 'Facoltativo e gratuito: bastano un\'email, una password e il codice che ricevi. Da qui puoi anche accedere, se il nick è già tuo.' }));
+  };
+  // a registrazione finita nick e password compaiono qui, anche nella configurazione iniziale
+  parent.BK.onAccount = (nick, password) => {
+    if (setupData) { setupData.myNick = nick; setupData.password = password; }
+    if (current === 'setup') renderSetup(); else if (current === 'impostazioni' && !settingsDirty) renderImpostazioni(true);
+  };
   loadAll().then(() => {
     if (!settings.setupDone || /[?&]setup=1/.test(location.search)) startSetup();
     else show('stato');

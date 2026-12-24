@@ -434,11 +434,18 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     Object.assign(lists, { friends: mine.size, online: friends.online.size, blocked: s.entries.length, ready });
     if (friends.changed) friends.changed();
   }
-  function ask() {
+  let peers = []; // nelle chat private aperte: il pallino dell'avatar (presence.js)
+  let full = true; // false: solo la chat che si sta guardando, senza toccare gli amici
+  function ask(only) {
     const n = network();
     if (!n || n.state !== 'connected') { refresh([], false); return; }
-    const nicks = known().friends.map((f) => f.nick);
-    if (!nicks.length) { refresh([], true); return; }
+    if (only === true && (heard || document.hidden)) return;
+    full = only !== true;
+    peers = BK.peers(n, full);
+    const mine = full ? known().friends.map((f) => f.nick) : [];
+    if (full && !mine.length) refresh([], true);
+    const nicks = [...new Set(mine.concat(peers))];
+    if (!nicks.length) return;
     heard = new Set();
     asked = 0;
     for (let i = 0; i < nicks.length; i += 15) {
@@ -452,13 +459,17 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     ev.params.slice(1).join(' ').split(/\s+/).filter(Boolean).forEach((x) => heard.add(x.toLowerCase()));
     asked -= 1;
     if (asked > 0) return;
-    refresh(heard, true);
+    const got = heard;
     heard = null;
+    if (full) refresh(got, true);
+    const n = network();
+    if (n) peers.forEach((x) => BK.present(n, x, got.has(x.toLowerCase())));
   });
   let soon = null;
-  const askSoon = (ms) => { clearTimeout(soon); soon = setTimeout(ask, ms); };
+  const askSoon = (ms) => { clearTimeout(soon); soon = setTimeout(() => ask(), ms); };
   kiwi.on('irc.connected', () => askSoon(6000));
-  setInterval(ask, 60000);
+  setInterval(() => ask(), 60000);
+  setInterval(() => ask(true), 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) askSoon(1500); });
   let seen = '';
   BK.storage.onChanged.addListener((changes) => {

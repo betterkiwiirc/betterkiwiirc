@@ -523,11 +523,13 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       register() { if (!this.bad && this.left <= 0) { this.doing = 'register'; this.ask('REGISTER ' + this.pass + ' ' + this.mail); } },
       identify() { this.doing = 'identify'; this.ask('IDENTIFY ' + this.pass); },
       confirm() { this.doing = 'confirm'; this.ask('CONFIRM ' + this.code); },
-      finish() {
+      finish() { // le conferme possono arrivare due volte (riga del server e NickServ): la seconda non deve salvare una password vuota
+        if (this.step === 'done') return;
         this.busy = false;
         this.step = 'done';
         this.reply = '';
         BK.savePassword(this.name, this.pass);
+        if (BK.onAccount) BK.onAccount(this.name, this.pass); // il pannello, se e' aperto
         this.pass = this.again = this.code = '';
       },
       heard(m) {

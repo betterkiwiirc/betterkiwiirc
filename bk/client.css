@@ -45,6 +45,7 @@
 
 #bk-panel { box-sizing: border-box; position: fixed; z-index: 9000; top: 0; left: 0; bottom: 0; width: var(--bk-pannello, 360px); display: none; flex-direction: column; background: #1e1f22; color: #e8e8ea; border-right: 1px solid #3a3c42; }
 #bk-panel.on { display: flex; }
+#bk-panel.typing .bk-voice { display: none; }
 #bk-panel header { display: flex; align-items: center; padding: 4px 4px 4px 48px; font: 15px system-ui, sans-serif; }
 #bk-panel header b { flex: 1; }
 #bk-panel header .bk-mark img:first-child { width: 30px; height: 30px; }

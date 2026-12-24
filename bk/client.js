@@ -893,6 +893,19 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         const sync = () => panel.classList.toggle('setup', body.classList.contains('setup'));
         new MutationObserver(sync).observe(body, { attributes: true, attributeFilter: ['class'] });
         sync();
+        // telefono: con la tastiera aperta lo spazio e' poco, la riga dei contatti si toglie finche' si scrive
+        const doc = frame.contentDocument;
+        const writes = () => { const e = doc.activeElement; return !!e && (e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !/^(?:checkbox|radio|file|button|submit)$/.test(e.type))); };
+        const typed = () => {
+          const on = phone() && writes();
+          panel.classList.toggle('typing', on);
+          if (on === doc.body.classList.contains('typing')) return;
+          doc.body.classList.toggle('typing', on); // via anche il logo grande della configurazione iniziale
+          if (on) doc.activeElement.scrollIntoView({ block: 'center' });
+        };
+        frame.contentWindow.addEventListener('resize', () => { if (doc.body.classList.contains('typing')) doc.activeElement.scrollIntoView({ block: 'center' }); });
+        doc.addEventListener('focusin', typed);
+        doc.addEventListener('focusout', () => setTimeout(typed, 200));
       });
       const voice = document.createElement('div');
       voice.className = 'bk-voice';
