@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.20.1
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.20.2
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -25,7 +25,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Video brevi, PDF e TXT. Nessun altro tipo di file, e i programmi ricevuti da altri client vengono fermati.
 - Foto e note audio a tempo: una visualizzazione, 10 secondi, 1 minuto (gli audio: un ascolto) oppure circa 2 ore.
 - Si aprono dentro la chat, se anche chi riceve usa Better Kiwi. Negli altri client arriva un link.
-- In privato chi manda vede che cosa succede alla foto: non ancora aperta, vista, scartata, scaduta. Tra due Better Kiwi è una conferma; con gli altri client si capisce solo per i file a tempo breve. Si può spegnere, da tutte e due le parti insieme.
+- In privato chi manda vede che cosa succede alla foto: non ancora aperta, visualizzata, scartata, cancellata dal sito, scaduta. Tra due Better Kiwi è una conferma; con gli altri client si capisce solo per i file a tempo breve. Si può spegnere, da tutte e due le parti insieme.
 - Chi riceve può sempre ingrandire, scartare, verificare o segnalare. Chi manda viene avvisato che una foto ricevuta si può anche conservare.
 
 **Protezione dalle molestie**

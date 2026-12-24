@@ -79,7 +79,12 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
     const now = Date.now();
     if (word === 'arrivata') note(b, m, { a: was.a || now });
     else if (word === 'vista') note(b, m, { v: was.v || now });
-    else if (word === 'scartata') note(b, m, { d: now });
+    else if (word === 'scartata') {
+      if (!was.d) note(b, m, { d: now });
+      // "cancellata dal sito" lo si scrive solo dopo averlo controllato da qui
+      const { item } = m.bodyTemplateProps;
+      if (brief(item)) check({ b, m, item });
+    }
     else if (word === 'ripresa') note(b, m, { d: 0 });
   });
 
@@ -88,7 +93,7 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
   const watched = new Set(); // { b, m, item } dei propri messaggi sullo schermo
   const waits = (x) => {
     const s = noteOf(x.m);
-    return box.on && !s.v && !s.g && !s.d && BKOnce.stateOf(x.item.once) !== 'ritirata' && Date.now() - x.m.time < 24 * HOUR;
+    return box.on && !s.g && BKOnce.stateOf(x.item.once) !== 'ritirata' && Date.now() - x.m.time < 24 * HOUR;
   };
   async function check(x) {
     if (!waits(x)) return;
@@ -120,9 +125,9 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
     return 'alle ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + day;
   };
   const WORDS = { // visto, scartato, senza aprirlo, non ancora
-    image: ['Vista', 'scartata', 'aprirla', 'aperta', 'Scaduta'],
+    image: ['Visualizzata', 'scartata', 'aprirla', 'aperta', 'Scaduta'],
     audio: ['Ascoltata', 'scartata', 'ascoltarla', 'ascoltata', 'Scaduta'],
-    video: ['Visto', 'scartato', 'aprirlo', 'aperto', 'Scaduto'],
+    video: ['Visualizzato', 'scartato', 'aprirlo', 'aperto', 'Scaduto'],
     file: ['Scaricato', 'scartato', 'aprirlo', 'scaricato', 'Scaduto'],
   };
   // null se non si sa niente
@@ -132,14 +137,15 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
     const kind = item.kind === 'once' ? item.once.kind : item.kind === 'page' ? 'image' : item.kind;
     const w = WORDS[kind];
     if (!w) return null;
-    if (s.d) return { icon: 'fa-trash-o', done: true, text: s.v ? `${w[0]} ${clock(s.v)}, poi ${w[1]}` : `${w[1][0].toUpperCase() + w[1].slice(1)} senza ${w[2]}` };
-    if (s.v) return { icon: 'fa-eye', done: true, text: `${w[0]} ${clock(s.v)}` };
-    if (s.g) return { icon: 'fa-eye', done: true, text: 'Già ' + w[3] };
+    const off = s.g ? 'cancellata dal sito' : ''; // solo foto e audio a tempo breve
+    if (s.d) return { icon: 'fa-trash-o', done: true, text: (s.v ? `${w[0]} ${clock(s.v)}, poi ${w[1]}` : `${w[1][0].toUpperCase() + w[1].slice(1)} senza ${w[2]}`) + (off && ' e ' + off) };
+    if (s.v) return { icon: 'fa-eye', done: true, text: `${w[0]} ${clock(s.v)}` + (off && ', poi ' + off) };
+    if (s.g) return { icon: 'fa-eye', done: true, text: `Già ${w[3]} e ${off}` };
     if (!s.a && !s.c) return null;
     const hours = brief(item) ? 24 : KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).uploadHours;
     if (hours && box.now - m.time > hours * HOUR) return { icon: 'fa-clock-o', done: true, text: `${w[4]}: non risulta ${w[3]}` };
     return { icon: 'fa-check', done: false, text: 'Non ancora ' + w[3] };
   }
   function set(on) { box.on = !!on; keep(); }
-  BK.receipts = { box, set, arrived, seen, dropped, back, follow, check, fate, gone: (b, m) => { if (!noteOf(m).v) note(b, m, { g: Date.now() }); } };
+  BK.receipts = { box, set, arrived, seen, dropped, back, follow, check, fate, gone: (b, m) => { if (!noteOf(m).g) note(b, m, { g: Date.now() }); } };
 });

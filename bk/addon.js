@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.20.1',
+    version: '0.20.2',
     storage,
     downloads,
     saveCard,
@@ -1494,7 +1494,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   const btn = (cls, t, run) => { const b = el('button', cls, t); b.type = 'button'; b.onclick = run; return b; };
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   // opts: { into: elemento della chat dove aprirla (senza, a tutto schermo),
-  //         shown(): si vede, report(dati), check(blob) -> motivo per non mostrarlo }
+  //         shown(): la foto si vede o l'audio e' partito, closed(): chiusa e cancellata dal sito, report(dati), check(blob) -> motivo per non mostrarlo }
   async function open(it, opts) {
     if (current) throw new Error('chiudi prima quella aperta');
     if (stateOf(it)) throw new Error('l\'hai già aperta');
@@ -1513,7 +1513,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       throw e;
     }
     mark(it, 'aperta', true);
-    if (opts.shown) opts.shown();
+    let told = false;
+    const shown1 = () => { if (!told && opts.shown) opts.shown(); told = true; };
     const local = URL.createObjectURL(got.blob);
     const ext = { 'image/jpeg': 'jpg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a' }[got.blob.type] || got.blob.type.split('/')[1];
     const fileName = (it.kind === 'audio' ? 'audio-' : 'foto-') + new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-') + '.' + ext;
@@ -1559,7 +1560,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
         opts.report(info);
       } else {
         mark(it, state, true);
-        erase(it, auth);
+        erase(it, auth).then(() => { if (opts.closed) opts.closed(); });
       }
       if (!opts.into && back && back.focus) back.focus();
     }
@@ -1584,7 +1585,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       const img = el('img');
       img.alt = 'Foto ricevuta';
       img.draggable = false;
-      img.onload = () => { if (opts.fit) opts.fit(); if (!over) end = Date.now() + (LIFE[it.life].secs || LOOK) * 1000; };
+      img.onload = () => { shown1(); if (opts.fit) opts.fit(); if (!over) end = Date.now() + (LIFE[it.life].secs || LOOK) * 1000; };
       img.onerror = () => { if (!over) hide('Il browser non riesce a mostrare questa foto.'); };
       img.src = local;
       stage.append(img);
@@ -1595,7 +1596,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       bar.max = 1;
       bar.value = 0;
       const play = btn('bk-once-play', 'Ascolta', () => { if (audio.paused) audio.play().catch(() => hide('Il browser non riesce a leggere questo audio.')); else audio.pause(); });
-      audio.onplay = () => { play.textContent = 'Pausa'; };
+      audio.onplay = () => { shown1(); play.textContent = 'Pausa'; };
       audio.onpause = () => { play.textContent = 'Continua'; };
       audio.ontimeupdate = () => { if (audio.duration > 0) bar.value = audio.currentTime / audio.duration; };
       audio.onended = () => hide('Ascolto finito.');
@@ -1622,7 +1623,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   }
 
   window.BKOnce = {
-    HOST, PLAIN, hostOf, LIFE, WARN, GONE, sha, hex, permit, seal, parse, name, stateOf, mark, open, remove, locate, there, fileUrl, read: fetchFile,
+    HOST, PLAIN, hostOf, LIFE, WARN, GONE, sha, hex, permit, seal, parse, name, stateOf, mark, open, remove, locate, there, refuse(it) { mark(it, 'scartata', true); return erase(it); }, fileUrl, read: fetchFile,
     watch(f) { watchers.add(f); return () => watchers.delete(f); },
     // il riquadro aperto torna nel suo messaggio quando si rientra nella chat
     adopt(it, into) {

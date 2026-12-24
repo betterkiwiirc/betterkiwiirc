@@ -311,7 +311,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
 
   // foto o audio a tempo
   const Once = {
-    props: ['item', 'own', 'fate', 'told'], // fate: che cosa ne ha fatto l'altra persona; told: chi l'ha mandata lo sapra'
+    props: ['item', 'own', 'fate', 'told', 'closed'], // fate: che cosa ne ha fatto l'altra persona; told: chi l'ha mandata lo sapra'
     template: `<div class="bk-once-card">
       <template v-if="own">
         <span class="bk-gone"><i v-if="state !== 'ritirata' && !note && fate" class="fa" :class="fate.icon" aria-hidden="true"></i> {{ state === 'ritirata' ? 'Cancellata: non si può più aprire' : note || (fate ? fate.text : 'Mandata') }}</span>
@@ -338,6 +338,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
           await BKOnce.open(this.item.once, {
             into: this.$refs.place,
             shown: () => this.$emit('seen'),
+            closed: this.closed,
             fit: () => {
               const list = this.$el.closest('.kiwi-messagelist');
               if (!list) return;
@@ -386,9 +387,11 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     const { item } = m.bodyTemplateProps;
     off(b, m, bare(m) ? 'tutto' : 'file');
     BK.receipts.dropped(b, m);
+    // a tempo breve e mai aperta: passato il tempo per ripensarci si toglie anche dal sito
+    const wipe = item.kind === 'once' && setTimeout(() => { BKOnce.refuse(item.once).then(() => BK.receipts.dropped(b, m)); }, 5000);
     const kind = item.kind === 'once' ? item.once.kind : item.kind;
     if (BK.page && BK.page.closeCard) BK.page.closeCard([item.src, item.url]);
-    BK.toast({ image: 'Foto scartata.', page: 'Foto scartata.', audio: 'Audio scartato.', video: 'Video scartato.' }[kind] || 'File scartato.', false, { label: 'Annulla', run: () => { off(b, m, ''); BK.receipts.back(b, m); if (undone) undone(); } });
+    BK.toast({ image: 'Foto scartata.', page: 'Foto scartata.', audio: 'Audio scartato.', video: 'Video scartato.' }[kind] || 'File scartato.', false, { label: 'Annulla', run: () => { clearTimeout(wipe); off(b, m, ''); BK.receipts.back(b, m); if (undone) undone(); } });
   }
   // "Scarta" nell'anteprima in un angolo (page.js): vale anche per la foto in chat
   BK.discardUrl = (url, nick) => {
@@ -411,7 +414,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         <button v-if="!own" type="button" class="bk-link" @click="report()">Segnala</button></div>
       <small v-else-if="gone" class="bk-gone">{{ gone }}</small>
       <card v-else-if="got" :item="got" :auto="true" :label="label" :own="own" :message="message" :buffer="buffer" :inner="true"/>
-      <once v-else-if="item.kind === 'once'" :item="item" :own="own" :fate="fate" :told="told" @report="report" @discard="discard" @seen="seen" @lost="lost"/>
+      <once v-else-if="item.kind === 'once'" :item="item" :own="own" :fate="fate" :told="told" :closed="closed" @report="report" @discard="discard" @seen="seen" @lost="lost"/>
       <player v-else-if="item.kind === 'audio'" :item="item" :secs="secs" @seen="seen"/>
       <template v-else-if="item.kind === 'image'">
         <button v-if="img" ref="photo" type="button" class="bk-thumb" aria-label="Ingrandisci la foto" @click="big"><img :src="img" alt="Foto" @load="loaded" @error="error = 'foto non più disponibile'; img = ''"></button>
@@ -457,6 +460,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     methods: {
       adult() { BK.minors.ask(); },
       seen() { if (!this.own) BK.receipts.seen(this.buffer, this.message); },
+      closed() { BK.receipts.dropped(this.buffer, this.message); }, // anche se intanto si e' cambiata chat
       lost() { BK.receipts.gone(this.buffer, this.message); },
       loaded() {
         this.fit();
