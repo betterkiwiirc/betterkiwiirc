@@ -28,7 +28,7 @@ kiwi.plugin('better-kiwi-motto', (kiwi) => {
   }
   // il messaggio dentro il nome reale di un'altra persona
   const read = (name) => clean((/(?:^|\] )Better Kiwi: (.*)$/.exec(name || '') || [])[1]);
-  BK.motto = { MAX, clean, bad, realname, read };
+  BK.motto = { MAX, DEFAULT: 'Better Kiwi' + SLOGAN, clean, bad, realname, read };
 
   const Box = {
     template: `<div class="bk-modal" @mousedown.self="close"><form class="bk-card" role="dialog" aria-label="Messaggio personale" @submit.prevent="save">

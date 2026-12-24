@@ -644,30 +644,31 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
             <button type="button" class="bk-second" @click="takeOver">Spostala qui</button></div>
           <label class="bk-name">Come vuoi farti chiamare?<input v-model.trim="nick" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="31" placeholder="il tuo nick" required aria-describedby="bk-h-nick"></label>
           <p id="bk-h-nick" class="bk-help" :class="{ bad: nick && !nickOk }">Senza spazi, accenti o punti. Non può iniziare con un numero.</p>
-          <fieldset><legend>Raccontati un po' <span>facoltativo, consigliato</span></legend>
-            <div class="bk-row bk-asl">
-              <label>Età<input v-model.number="age" type="number" inputmode="numeric" :min="minAge" max="99"></label>
-              <label>Genere<select v-model="sex"><option value="">Non indicato</option><option value="F">Donna</option><option value="M">Uomo</option><option value="O">Altro</option></select></label>
-              <label>Città<input v-model.trim="city" maxlength="40" autocomplete="off"></label>
-            </div>
-            <p class="bk-help" :class="{ bad: !ageOk }">{{ ageOk ? age && age < 18 ? 'Sotto i 18 anni si chatta soltanto: niente foto, audio e file.' : 'Aiutano a trovare con chi parlare. Li vede chiunque sia in chat.' : 'L\\u2019età va da ' + minAge + ' a 99 anni, oppure lasciala vuota.' }}</p>
-            <label class="bk-say">Messaggio personale<input v-model="motto" name="motto" :maxlength="mottoMax" autocomplete="off" placeholder="es. Cerco amici con cui parlare di musica"></label>
-            <p class="bk-help" :class="{ bad: mottoBad }">{{ mottoBad || (motto ? 'Lo legge chiunque apra la tua scheda, anche con altri client.' : 'Se lo lasci vuoto, nella tua scheda c\\u2019è "Better Kiwi - come KiwiIRC, ma meglio".') }}</p>
-          </fieldset>
+          <div class="bk-row">
+            <label>Età<input v-model.number="age" type="number" name="age" inputmode="numeric" :min="minAge" max="99" placeholder="facoltativa"></label>
+            <label>Genere<select v-model="sex" name="sex"><option value="">Non indicato</option><option value="F">Donna</option><option value="M">Uomo</option><option value="O">Altro</option></select></label>
+          </div>
+          <p class="bk-help" :class="{ bad: !ageOk }">{{ ageOk ? age && age < 18 ? 'Sotto i 18 anni si chatta soltanto: niente foto, audio e file.' : 'Facoltativi: aiutano a trovare con chi parlare. Li vede chiunque sia in chat.' : 'L\\u2019età va da ' + minAge + ' a 99 anni, oppure lasciala vuota.' }}</p>
           <div class="bk-row">
             <label>Server<select v-model="server" name="server"><option v-for="s in servers" :key="s.id" :value="s.id">{{ s.name }}</option><option value="*">Altro indirizzo…</option></select></label>
-            <label>Indirizzo<input :value="address" name="address" :readonly="server !== '*'" :placeholder="server === '*' ? 'wss://…' : ''" autocapitalize="off" spellcheck="false" @input="custom = $event.target.value.trim()"></label>
-          </div>
-          <p class="bk-help bk-server" :class="{ bad: reach === 'no' || (server === '*' && custom && !place) }" role="status">{{ serverNote }}</p>
-          <div class="bk-row">
-            <label>Canali<input v-model.trim="channels" name="channels" autocapitalize="off" spellcheck="false" placeholder="#canale"></label>
             <label>Password del nick<input v-model="password" type="password" name="password" autocomplete="current-password" placeholder="solo se registrato"></label>
           </div>
-          <p v-if="row && row.adult && usual(row.id, age) === row.adult && isUsual(channels)" class="bk-help">{{ row.adult.split(', ').pop() }} è un canale per adulti: se non ti interessa, toglilo da qui.</p>
-          <label class="bk-check"><input v-model="keep" type="checkbox"><span>Ricordami su questo dispositivo
-            <small>Conserva questi dati, la password e le chat private degli ultimi 14 giorni. Lascialo spento sui dispositivi condivisi.</small></span></label>
-          <label class="bk-check bk-writes"><input :checked="typing.on" type="checkbox" @change="setTyping($event.target.checked)"><span>Mostra "sta scrivendo…"
-            <small>Vedi quando gli altri scrivono, e loro vedono quando scrivi tu. Se è spento, nessuna delle due cose.</small></span></label>
+          <label v-if="server === '*'" class="bk-where bk-address">Indirizzo<input v-model.trim="custom" name="address" placeholder="wss://…" autocapitalize="off" spellcheck="false"></label>
+          <p class="bk-help bk-server" :class="{ bad: reach === 'no' || (server === '*' && custom && !place) }" role="status">{{ serverNote }}</p>
+          <button type="button" class="bk-more-go" :aria-expanded="String(more)" aria-controls="bk-dettagli" @click="open = !more"><span>{{ more ? 'Chiudi i dettagli facoltativi' : 'Aggiungi altri dettagli' }}
+            <small>Città, messaggio personale, canali, Ricordami</small></span><i class="fa" :class="more ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i></button>
+          <p v-show="!more" class="bk-help bk-sum">{{ summary }}</p>
+          <div v-show="more" id="bk-dettagli">
+            <label>Città<input v-model.trim="city" name="city" maxlength="40" autocomplete="off"></label>
+            <label class="bk-say">Messaggio personale<input v-model="motto" name="motto" :maxlength="mottoMax" autocomplete="off" placeholder="es. Cerco amici con cui parlare di musica"></label>
+            <p class="bk-help" :class="{ bad: mottoBad }">{{ mottoBad || (motto ? 'Città e messaggio li legge chiunque apra la tua scheda, anche con altri client.' : 'Se lo lasci vuoto, nella tua scheda c\\u2019è "Better Kiwi - come KiwiIRC, ma meglio".') }}</p>
+            <label>Canali<input v-model.trim="channels" name="channels" autocapitalize="off" spellcheck="false" placeholder="#canale"></label>
+            <p v-if="adultRoom" class="bk-help">{{ adultRoom }} è un canale per adulti: se non ti interessa, toglilo da qui.</p>
+            <label class="bk-check"><input v-model="keep" type="checkbox" name="keep"><span>Ricordami su questo dispositivo
+              <small>Conserva questi dati, la password e le chat private degli ultimi 14 giorni. Lascialo spento sui dispositivi condivisi.</small></span></label>
+            <label class="bk-check bk-writes"><input :checked="typing.on" type="checkbox" @change="setTyping($event.target.checked)"><span>Mostra "sta scrivendo…"
+              <small>Vedi quando gli altri scrivono, e loro vedono quando scrivi tu. Se è spento, nessuna delle due cose.</small></span></label>
+          </div>
           <label class="bk-check bk-rules"><input v-model="rules" type="checkbox" name="rules"><span>Ho letto e accetto <a href="netiquette/" target="_blank" rel="noopener noreferrer">regole, consigli e netiquette</a>
             <small>Senza questa conferma non si entra in chat.</small></span></label>
           <button class="bk-go" :disabled="working || !ready">{{ working ? 'Mi collego…' : 'Entra in chat' }}</button>
@@ -691,13 +692,23 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         keep: remember, typing: BK.typing, working: false, auto: !!session, first: !!(session && session.enter), error: '', trace: '', busyNick: '',
         message: ss.get('message') || '', info: 'insieme',
         servers: SERVERS, server: BK.server ? (listed ? BK.server.id : '*') : 'simosnap', custom: listed ? '' : BK.server.url, reach: '',
-        mottoMax: BK.motto.MAX,
+        mottoMax: BK.motto.MAX, open: false,
         minAge: state.getSetting('settings.plugin-asl.allowedAge').min,
       };
     },
     computed: {
       nickOk() { return /^[a-z_\\[\]{}^`|][a-z0-9_\-\\[\]{}^`|]*$/i.test(this.nick); },
       ageOk() { return this.age === '' || (Number.isInteger(this.age) && this.age >= this.minAge && this.age <= 99); },
+      more() { return this.open || !!this.mottoBad; }, // un errore non resta mai nascosto
+      // il canale in piu' per adulti, finche' e' quello proposto da noi
+      adultRoom() { const r = this.row; return r && r.adult && this.usual(r.id, this.age) === r.adult && this.isUsual(this.channels) ? r.adult.split(', ').pop() : ''; },
+      // che cosa succede se non si apre niente: canali e scheda, detti prima di entrare
+      summary() {
+        const all = this.channels.split(',').map((x) => x.trim().split(/\s+/)[0]).filter(Boolean);
+        const rooms = all.length > 3 ? all.slice(0, 2).join(', ') + ' e altri ' + (all.length - 2) : all.join(' e ');
+        return (rooms ? 'Entri in ' + rooms + (this.adultRoom ? ' (per adulti)' : '') + '.' : 'Non entri in nessun canale: lo scegli dopo.')
+          + ' Nella tua scheda: "' + (BK.motto.clean(this.motto) || BK.motto.DEFAULT) + '".';
+      },
       mottoBad() { return BK.motto.bad(BK.motto.clean(this.motto)); },
       ready() { return this.nickOk && this.ageOk && !this.mottoBad && !!this.place && this.rules; },
       row() { return SERVERS.find((x) => x.id === this.server); },
