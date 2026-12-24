@@ -94,7 +94,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
   BK.life = life;
   BK.lifePicker = lifePicker;
   // dove finisce il file: detto prima di mandarlo
-  BK.lifeWhere = (what) => el('p', 'bk-hint', `Dove va: su ${BKOnce.HOST}, un sito gratuito esterno${what === 'file' ? '. Chi ha il link può scaricarlo' : `. Le durate brevi sono cifrate e si aprono da una nostra pagina, che non conserva copie. Se il sito è fermo, te ne propongo uno di riserva. Con "${OPTIONS[what]().pop()[1]}" può vederlo chiunque abbia il link`}.`);
+  BK.lifeWhere = (what) => el('p', 'bk-hint', `Dove va: su ${BKOnce.HOST}, un sito gratuito esterno. È cifrato e si apre da una nostra pagina, che non conserva copie. ${what === 'file' ? '' : 'Per le durate brevi, se il sito è fermo te ne propongo uno di riserva. '}${what === 'file' ? 'Chi ha il link può scaricarlo' : `Con "${OPTIONS[what]().pop()[1]}" può vederlo chiunque abbia il link`}; se il sito è fermo passa da un altro, non cifrato.`);
   BK.lifeWarn = () => el('p', 'bk-warn', BKOnce.WARN);
 
   // ================================================================ avviso prima del primo invio
@@ -216,7 +216,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
       out.push(
         hash ? `Indirizzo del file${coded}: ${BKOnce.fileUrl(hash, item.once)}` : `Il file non risulta più su ${BKOnce.hostOf(item.once)}.`,
         `Impronta SHA-256 del file${coded}: ${hash || 'non disponibile'}`,
-        item.once.life === 'h' ? 'Il file scade da solo dopo poche ore.' : 'Attenzione: aprire il link dal browser cancella il file dal sito dopo la visione.',
+        item.once.life === 'h' ? 'Il file ha una durata: dopo, il sito non lo mostra più.' : 'Attenzione: aprire il link dal browser cancella il file dal sito dopo la visione.',
         item.once.plain ? 'Il file non è cifrato: per vederlo senza cancellarlo si scarica dall\'indirizzo qui sopra.' : `Per decifrare senza cancellare: scaricare dall'indirizzo qui sopra; AES-256-GCM, IV di 12 byte a zero, chiave = SHA-256 del testo "bk-chiave:${item.once.code}"; il primo byte dice quanto è lungo il tipo, che precede il file.`,
       );
     } else if (/\/[0-9a-f]{64}\./.test(item.src || '')) out.push(`Impronta SHA-256 del file: ${/\/([0-9a-f]{64})\./.exec(item.src)[1]}`);

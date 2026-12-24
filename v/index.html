@@ -12,8 +12,8 @@
 <meta property="og:image" content="https://betterkiwi.it/bk/icons/icon-192.png">
 <title>Better Kiwi - file a tempo</title>
 <link rel="icon" type="image/png" href="bk/icons/icon-48.png">
-<link rel="stylesheet" href="bk/client.css?v=3048073e">
-<script src="bk/once.js?v=3048073e"></script>
+<link rel="stylesheet" href="bk/client.css?v=b3c17bd6">
+<script src="bk/once.js?v=b3c17bd6"></script>
 </head>
 <body>
 <div class="bk-start"><main class="bk-card" id="card">
@@ -62,7 +62,7 @@
       const rows = ['SEGNALAZIONE DI CONTENUTO ILLEGALE - chat IRC', '', 'Il file segnalato NON è allegato.', '',
         'Inviato da: ' + (nick.value.trim() || 'non indicato'), 'Segnalazione preparata: ' + t.toLocaleString('it-IT') + ' (UTC ' + t.toISOString().slice(0, 19).replace('T', ' ') + ')',
         'Link: ' + it.url, 'Indirizzo del file' + coded + ': ' + (hash ? BKOnce.fileUrl(hash, it) : 'non risulta più sul sito'), 'Impronta SHA-256 del file' + coded + ': ' + (hash || 'non disponibile'),
-        'Attenzione: aprire il link dal browser cancella il file dal sito dopo la visione.',
+        it.life === 'h' ? 'Il file ha una durata: dopo, il sito non lo mostra più.' : 'Attenzione: aprire il link dal browser cancella il file dal sito dopo la visione.',
         it.plain ? 'Il file non è cifrato: per vederlo senza cancellarlo si scarica dall\'indirizzo qui sopra.' : 'Per decifrare senza cancellare: scaricare dall\'indirizzo qui sopra; AES-256-GCM, IV di 12 byte a zero, chiave = SHA-256 del testo "bk-chiave:' + it.code + '"; il primo byte dice quanto è lungo il tipo, che precede il file.',
         info ? 'Contenuto visto: ' + info.type + ', ' + info.size + ' byte, impronta SHA-256 ' + info.hash : '', '', 'Testo della chat (incollalo qui sotto):', ''];
       save(new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/plain' }), 'segnalazione_' + t.toISOString().slice(0, 10) + '.txt');
@@ -70,23 +70,42 @@
     const p = add('p', '', 'Copia anche il testo della chat, poi fai subito la segnalazione alla ');
     p.append(link('https://www.commissariatodips.it/segnalazioni/index.html', 'Polizia Postale'), '. Non inoltrare il file e non farne copie. Se c\'è un pericolo immediato chiama il 112.');
   }
-  // foto e audio a ore: si vedono qui, quante volte si vuole
+  // a ore: si vedono qui, quante volte si vuole; i documenti si scaricano
   async function again() {
     const wait = add('p', '', 'Carico…');
     try {
       const f = await BKOnce.read(it);
-      const e = document.createElement(it.kind === 'audio' ? 'audio' : 'img');
-      e.src = URL.createObjectURL(f.blob);
-      e.style.cssText = 'display:block;width:100%;border-radius:8px;margin-bottom:12px';
-      if (it.kind === 'audio') e.controls = true; else e.alt = 'Foto ricevuta';
-      wait.replaceWith(e);
+      if (it.kind === 'file') {
+        const ext = BKOnce.extOf(f.blob.type);
+        wait.remove();
+        add('button', 'bk-go', 'Scarica .' + ext).onclick = () => save(f.blob, 'documento-dalla-chat.' + ext);
+      } else {
+        const e = document.createElement({ audio: 'audio', video: 'video' }[it.kind] || 'img');
+        e.src = URL.createObjectURL(f.blob);
+        e.style.cssText = 'display:block;width:100%;border-radius:8px;margin-bottom:12px';
+        if (it.kind === 'image') e.alt = 'Foto ricevuta'; else e.controls = true;
+        if (it.kind === 'video') e.playsInline = true;
+        wait.replaceWith(e);
+      }
       add('button', 'bk-plain', 'Segnala').onclick = () => report({ type: f.blob.type, size: f.blob.size, hash: f.hash });
     } catch (e) { wait.textContent = 'Non si apre: ' + e.message + '.'; }
   }
   // a cose fatte resta l'invito, in evidenza
   const over = () => { document.getElementById('card').classList.add('bk-over'); };
+  // invito a una videochiamata o su un'altra app: si dice dove porta prima di andarci
+  function invite(to) {
+    document.getElementById('title').textContent = to.app ? 'Invito su ' + to.app : 'Invito a una videochiamata';
+    document.getElementById('where').textContent = `Il pulsante porta su ${new URL(to.url).host}, un sito esterno.`;
+    add('p', '', 'Riservato a chi ha almeno 18 anni: continuando dichiari di averli.');
+    const a = link(to.url, 'Ho almeno 18 anni: ' + (to.app ? 'continua su ' + to.app : 'entra nella videochiamata'));
+    a.className = 'bk-enter';
+    body.append(a);
+    if (to.app) add('p', '', 'Lì l\'altra persona vede il profilo che usi su quell\'app.');
+  }
   function draw(message) {
     body.textContent = '';
+    const to = BKOnce.door(location.href);
+    if (to) { invite(to); return; }
     if (!it) { over(); add('p', 'bk-error', 'Il link non è completo: copialo per intero dalla chat.'); return; }
     document.getElementById('title').textContent = BKOnce.name(it);
     const state = BKOnce.stateOf(it);
@@ -101,7 +120,7 @@
       add('p', 'bk-info', state === 'segnalata' ? 'L\'hai segnalato.' : state === 'tenuta' ? 'L\'hai tenuto. Dal sito è stato cancellato.' : (it.kind === 'audio' ? 'Ascoltato' : 'Visto') + ' e cancellato dal sito, come promesso.');
       return;
     }
-    const what = it.kind === 'audio' ? 'apri l\'audio' : 'apri la foto';
+    const what = { audio: 'apri l\'audio', video: 'apri il video', file: 'apri il documento' }[it.kind] || 'apri la foto';
     const yes = 'Ho almeno 18 anni: ' + what;
     const rule = 'Riservato a chi ha almeno 18 anni: aprendo dichiari di averli.';
     if (it.life === 'h') { // anche qui serve la dichiarazione

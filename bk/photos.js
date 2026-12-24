@@ -194,7 +194,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     });
   }
 
-  function deliver(b, url, before, what) {
+  function deliver(b, link, before, what) {
+    const url = BKOnce.shorten(link);
     // senza https:// Better Kiwi riconosce i link lo stesso; nei canali chi non e' registrato li manda sempre cosi'
     const text = (before || '') + ((b.isQuery() ? BK.linksNow() : BK.isKnown()) ? url : bare(url));
     if (b.isQuery()) {
@@ -238,11 +239,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     const onProgress = (n) => toast('Carico la foto\u2026 ' + n + '%', 'carico');
     const { uploadHours } = KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS));
     if (life !== 'h') return BK.host.once(blob, { kind: 'image', life, onProgress });
-    // chi e' registrato manda il link diretto, che il Kiwi di SimosNap sa aprire; gli altri quello corto e cifrato,
-    // perche' SimosNap respinge i link diretti di chi non e' registrato
-    if (uploadHours && !BK.isKnown()) {
-      try { return await BK.host.once(blob, { kind: 'image', life, hours: uploadHours, onProgress }); } catch (e) { /* passo agli altri siti */ }
-    }
+    // link corto e cifrato per tutti: SimosNap respinge quelli diretti di chi non e' registrato
+    try { return await BK.host.once(blob, { kind: 'image', life, hours: uploadHours, onProgress }); } catch (e) { /* passo agli altri siti */ }
     try {
       const ext = ((blob.type || 'image/jpeg').split('/')[1] || 'jpg').replace('jpeg', 'jpg');
       return await BK.host.upload(blob, { ext, hours: uploadHours, onProgress });

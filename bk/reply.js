@@ -25,7 +25,8 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     if (/^foto\b.*(?:https?:|\/#|ibb)/i.test(t)) return { icon: 'fa-camera', text: 'Foto' };
     const up = /^Uploaded file: \S+\.(\w+)$/i.exec(t);
     if (up) return /^(?:jpe?g|png|gif|webp|avif)$/i.test(up[1]) ? { icon: 'fa-camera', text: 'Foto' } : /^(?:webm|ogg|mp3|m4a|wav|opus)$/i.test(up[1]) ? { icon: 'fa-microphone', text: 'Nota audio' } : { icon: 'fa-file-o', text: 'File' };
-    if (/^file .*https?:/i.test(t)) return { icon: 'fa-file-o', text: t.replace(/:?\s*https?:.*$/, '') };
+    if (/^file .*(?:https?:|\/#|\w\.\w+\/)/i.test(t)) return { icon: 'fa-file-o', text: t.replace(/:?\s*(?:https?:\/\/)?[\w.-]+\/\S*$/, '') };
+    if (/\/v\/#[jytlw]\//.test(t)) return { icon: '', text: t.replace(/:?\s*(?:https?:\/\/)?[\w.-]+\/\S*$/, '') };
     return { icon: '', text: t.slice(0, 200) };
   }
   const find = (b, id) => (id ? b.getMessages().find((m) => idOf(m) === id) || null : null);

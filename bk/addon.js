@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.21.3',
+    version: '0.21.4',
     storage,
     downloads,
     saveCard,
@@ -1307,7 +1307,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   : `${what}: salvata nei download come ${saved.name}`;
 
 ;
-// Better Kiwi web - foto e audio a tempo: una visualizzazione, 10 secondi, 1 minuto.
+// Better Kiwi web - link corti: foto e audio a tempo (una visualizzazione, 10 secondi, 1 minuto) e, a ore, anche video,
+// PDF e TXT. Da qui passano pure gli inviti a videochiamate, Telegram e Teams: SimosNap respinge i link diretti.
 // Il file viene cifrato qui prima di partire (AES-GCM). La chiave sta solo nel link, dopo il #,
 // e non arriva mai al sito che ospita il file. Dallo stesso segreto nasce il permesso di cancellarlo,
 // cosi' lo cancella chi lo apre, anche se chi l'ha mandato e' uscito.
@@ -1352,7 +1353,38 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   // Il link ha una lettera (tipo e durata) e un codice di 16 caratteri. Dal codice nascono la chiave per
   // decifrare e quella usa e getta con cui il file e' stato caricato: il sito dice quale file le appartiene,
   // cosi' il link resta corto.
-  const TYPES = { u: ['image', 'u'], s: ['image', 's'], m: ['image', 'm'], h: ['image', 'h'], a: ['audio', 'u'], b: ['audio', 'h'] };
+  const TYPES = { u: ['image', 'u'], s: ['image', 's'], m: ['image', 'm'], h: ['image', 'h'], a: ['audio', 'u'], b: ['audio', 'h'], v: ['video', 'h'], f: ['file', 'h'] };
+  const GOOD = {
+    image: /^image\/(?:jpeg|png|webp|gif|avif)$/, audio: /^audio\/[\w.+-]+$/, video: /^video\/(?:mp4|webm|quicktime)$/, file: /^(?:application\/pdf|text\/plain)$/,
+  };
+  const extOf = (type) => ({ 'image/jpeg': 'jpg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'video/quicktime': 'mov', 'text/plain': 'txt' }[type] || type.split('/')[1]);
+  // inviti: una lettera per il sito e solo la parte che cambia. I siti sono questi e basta: la pagina non rimanda altrove
+  const PATH = /^[\w\-./?=&%~+]{1,400}$/;
+  const DOORS = {
+    j: { site: 'https://meet.ffmuc.net/bk-', tail: '#config.p2p.enabled=false', good: /^[0-9a-z]{16,24}$/, app: '' },
+    y: { site: 'https://sylaps.com/', good: PATH, app: '' },
+    t: { site: 'https://t.me/', good: /^\+?[\w-]{4,60}$/, app: 'Telegram' },
+    l: { site: 'https://teams.live.com/', good: PATH, app: 'Teams' },
+    w: { site: 'https://teams.microsoft.com/', good: PATH, app: 'Teams' },
+  };
+  function shorten(url) {
+    const full = url.replace(/^https:\/\/www\.sylaps\.com\//i, 'https://sylaps.com/');
+    for (const [k, d] of Object.entries(DOORS)) {
+      const tail = d.tail || '';
+      if (!full.startsWith(d.site) || !full.endsWith(tail)) continue;
+      const rest = full.slice(d.site.length, full.length - tail.length);
+      if (d.good.test(rest)) return `${VIEW}#${k}/${rest}`;
+    }
+    return url;
+  }
+  // { url, app } se il link corto e' un invito
+  function door(url) {
+    let u;
+    try { u = new URL(url); } catch (e) { return null; }
+    const m = SITES.includes(u.host) && u.pathname.endsWith('/v/') && /^#([a-z])\/(.+)$/.exec(u.hash);
+    const d = m && DOORS[m[1]];
+    return d && d.good.test(m[2]) ? { url: d.site + m[2] + (d.tail || ''), app: d.app } : null;
+  }
   const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   function newCode() {
     let c = '';
@@ -1380,7 +1412,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     let u;
     try { u = new URL(url); } catch (e) { return null; }
     if (!SITES.includes(u.host) || !u.pathname.endsWith('/v/')) return null;
-    const m = /^#([usmhabUSMA])([A-Za-z0-9]{16})$/.exec(u.hash);
+    const m = /^#([usmhabvfUSMA])([A-Za-z0-9]{16})$/.exec(u.hash);
     if (!m) return null;
     const [kind, life] = TYPES[m[1].toLowerCase()];
     return { kind, life, code: m[2], url: u.href, plain: m[1] < 'a' };
@@ -1406,7 +1438,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   // e' ancora sul sito? Chiesto da chi l'ha mandato (receipts.js), senza fidarsi della risposta di prima
   const there = async (it) => { found.delete(it.code); return !!(await locate(it)); };
   const fileUrl = (hash, it) => `https://${hostOf(it)}/${hash}`;
-  const name = (it) => ((it.kind === 'audio' ? 'Audio ' : 'Foto ') + LIFE[it.life][it.kind]).trim();
+  const name = (it) => ({ image: 'Foto ', audio: 'Audio ', video: 'Video ', file: 'Documento ' }[it.kind] + (LIFE[it.life][it.kind] || '')).trim();
 
   // ---------------------------------------------------------------- che fine ha fatto ogni file (solo su questo dispositivo)
   let mem = null;
@@ -1439,7 +1471,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
     const body = await r.arrayBuffer();
     if (await sha(body) !== hash) throw new Error('il file è rovinato');
-    const good = it.kind === 'audio' ? /^audio\/[\w.+-]+$/ : /^image\/(?:jpeg|png|webp|gif|avif)$/;
+    const good = GOOD[it.kind];
     if (it.plain) {
       const got = (r.headers.get('content-type') || '').split(';')[0];
       if (!good.test(got)) throw new Error('il contenuto non è quello annunciato');
@@ -1516,7 +1548,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     let told = false;
     const shown1 = () => { if (!told && opts.shown) opts.shown(); told = true; };
     const local = URL.createObjectURL(got.blob);
-    const ext = { 'image/jpeg': 'jpg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a' }[got.blob.type] || got.blob.type.split('/')[1];
+    const ext = extOf(got.blob.type);
     const fileName = (it.kind === 'audio' ? 'audio-' : 'foto-') + new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-') + '.' + ext;
     const back = document.activeElement;
     const box = el('div');
@@ -1623,7 +1655,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   }
 
   window.BKOnce = {
-    HOST, PLAIN, hostOf, LIFE, WARN, GONE, sha, hex, permit, seal, parse, name, stateOf, mark, open, remove, locate, there, refuse(it) { mark(it, 'scartata', true); return erase(it); }, fileUrl, read: fetchFile,
+    HOST, PLAIN, hostOf, LIFE, WARN, GONE, sha, hex, permit, seal, parse, shorten, door, extOf, name, stateOf, mark, open, remove, locate, there, refuse(it) { mark(it, 'scartata', true); return erase(it); }, fileUrl, read: fetchFile,
     watch(f) { watchers.add(f); return () => watchers.delete(f); },
     // il riquadro aperto torna nel suo messaggio quando si rientra nella chat
     adopt(it, into) {

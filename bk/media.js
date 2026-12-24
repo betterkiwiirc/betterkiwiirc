@@ -50,10 +50,10 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     }
     throw last;
   }
-  // foto o audio a tempo, cifrati (vedi once.js). Se nessuno li apre, dopo un giorno (o alla scadenza) li cancella chi li ha mandati.
+  // foto, audio, video e documenti cifrati, con un link corto (vedi once.js). Se nessuno li apre, dopo un giorno (o alla scadenza) li cancella chi li ha mandati.
   async function once(blob, { kind, life, hours, onProgress }) {
     let f = await BKOnce.seal(blob, kind, life);
-    if (f.body.size > MAX) throw new Error('il file supera i 20 MB');
+    if (f.body.size > MAX + 1000) throw new Error('il file supera i 20 MB');
     try {
       await put(f.host, f.body, f.body.type, await permit('upload', f.hash, f.key), onProgress);
     } catch (e) {
@@ -66,8 +66,8 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         throw new Error(x.message + '. Non risponde nemmeno il sito di riserva: riprova più tardi');
       }
     }
-    const expires = Date.now() + (life === 'h' ? hours : 24) * HOUR;
-    BK.write(SENT, sent().concat({ host: f.host, hash: f.hash, key: f.key, expires }).slice(-300));
+    const expires = life === 'h' && !hours ? 0 : Date.now() + (life === 'h' ? hours : 24) * HOUR; // 0 = resta finche' non la si cancella
+    if (expires) BK.write(SENT, sent().concat({ host: f.host, hash: f.hash, key: f.key, expires }).slice(-300));
     return { url: f.url, expires: life === 'h' ? expires : 1 }; // a tempo: ogni invio ha il suo file
   }
   let cleaning = false;
@@ -134,7 +134,9 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     try { u = new URL(url); } catch (e) { return null; }
     if (u.protocol !== 'https:' || u.pathname.length < 2) return null;
     const o = BKOnce.parse(u.href);
-    if (o) return o.life === 'h' ? { kind: o.kind, url: u.href, src: u.href, once: o, read: true, ext: o.kind === 'audio' ? 'mp3' : 'jpg', name: '' } : { kind: 'once', url: u.href, once: o };
+    if (o) return o.life === 'h' ? { kind: o.kind, url: u.href, src: u.href, once: o, read: true, ext: { image: 'jpg', audio: 'mp3', video: 'mp4', file: '' }[o.kind], name: '' } : { kind: 'once', url: u.href, once: o };
+    const d = BKOnce.door(u.href);
+    if (d) return d.app ? { kind: 'chat', url: d.url, app: d.app } : { kind: 'call', url: d.url };
     const host = u.hostname.toLowerCase();
     if (CALLS.test(host)) return { kind: 'call', url: u.href };
     if (CHATS.test(host)) return { kind: 'chat', url: u.href, app: host === 't.me' ? 'Telegram' : 'Teams' };
@@ -188,7 +190,10 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     for (const b of ev.blocks) {
       const w = b.type === 'url' && b.meta ? what(b.meta.url) : null;
       if (w && (w.once || w.risky)) Object.assign(b, { type: 'text', content: '', containsContent: false, meta: {} }); // si apre solo dal pulsante
-      else if (w) b.content = 'apri';
+      else if (w) {
+        b.content = 'apri';
+        if (w.kind === 'call' || w.kind === 'chat') b.meta = Object.assign({}, b.meta, { url: w.url }); // senza passare dalla nostra pagina
+      }
     }
   });
 
@@ -515,7 +520,11 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         this.busy = true;
         this.error = '';
         try {
-          if (this.item.read) await BK.saveBlob((await load(this.item.src)).blob, nameOf(this.item, this.label));
+          if (this.item.read) {
+            const { blob } = await load(this.item.src);
+            const it = this.item.once ? Object.assign({}, this.item, { ext: BKOnce.extOf(blob.type) }) : this.item; // conta il contenuto, non il nome scritto in chat
+            await BK.saveBlob(blob, nameOf(it, this.label));
+          }
           else window.open(this.item.src || this.item.url, '_blank', 'noopener');
           this.seen();
         } catch (e) {
@@ -567,10 +576,11 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     // per la tutela dei minori conta anche un file su un sito che qui di solito resta un semplice link
     if (!item && n && BK.minors.stopped(n, m.nick) && BK.minors.carries(m.message)) item = { kind: 'link', url: firstLink(m.message) };
     if (!item) return;
+    const label = /^File (.{1,80}?) \(/.exec(m.message);
+    if (item.once && item.kind === 'file' && label) item.ext = (/\.(pdf|txt)$/i.exec(label[1]) || ['', ''])[1].toLowerCase();
     const own = n && String(m.nick).toLowerCase() === String(n.nick || n.connection.nick).toLowerCase(); // al rientro le chat tornano prima del collegamento, quando n.nick e' ancora vuoto
     if (item.ext && !own && noGif().includes(item.ext)) return; // tipo vietato: ci pensano i blocchi
     const time = /\((\d+):(\d\d)\)/.exec(m.message);
-    const label = /^File (.{1,80}?) \(/.exec(m.message);
     m.bodyTemplateProps = {
       item,
       own: !!own,

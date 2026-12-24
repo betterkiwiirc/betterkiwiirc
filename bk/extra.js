@@ -257,7 +257,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
             const onProgress = (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; };
             let up = null;
             if (life !== 'h') up = await BK.host.once(mp3, { kind: 'audio', life, onProgress });
-            else if (!BK.isKnown()) up = await BK.host.once(mp3, { kind: 'audio', life, hours: 2, onProgress }).catch(() => null);
+            else up = await BK.host.once(mp3, { kind: 'audio', life, hours: 2, onProgress }).catch(() => null);
             if (!up) up = await BK.host.upload(mp3, { ext, hours: 2, onProgress });
             sent = BK.deliver(buffer, up.url, `Nota audio${life === 'h' ? '' : ' ' + BKOnce.LIFE[life].audio} (${mmss(secs)}): `, 'la nota audio');
           }
@@ -329,7 +329,11 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       send.disabled = true;
       p.busy = true;
       try {
-        const up = await BK.host.upload(file, { ext, hours: Number(BK.life('file')), onProgress: (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; } });
+        const hours = Number(BK.life('file'));
+        const onProgress = (n) => { send.textContent = 'Carico\u2026 ' + n + '%'; };
+        const typed = new Blob([file], { type: VIDEO[ext] || (ext === 'pdf' ? 'application/pdf' : 'text/plain') }); // il browser a volte non sa dirlo
+        const up = await BK.host.once(typed, { kind: VIDEO[ext] ? 'video' : 'file', life: 'h', hours, onProgress })
+          .catch(() => BK.host.upload(typed, { ext, hours, onProgress })); // sito dei file cifrati fermo
         const name = file.name.replace(/[\x00-\x1f()]/g, ' ').replace(/^(.{50}).*(\.[^.]{1,8})$/, '$1$2').slice(0, 70);
         if (BK.deliver(buffer, up.url, `File ${name} (${size}): `, 'il file')) toast('File mandato a ' + buffer.name + '.');
         if (pop === p) closePop();

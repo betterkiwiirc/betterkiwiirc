@@ -81,7 +81,7 @@ kiwi.plugin('better-kiwi-reazioni', (kiwi) => {
     if (all) n.ircClient.raw('REDACT', b.name, idOf(m));
     else n.ircClient.tagmsg(b.name, { [GONE]: idOf(m) });
     // foto e audio a tempo: si toglie anche il file dal sito
-    const link = /(?:https:\/\/)?(betterkiwiirc\.github\.io\/betterkiwiirc\/v\/#\S+)/.exec(m.message);
+    const link = /(?:https:\/\/)?([\w.-]+(?:\/[\w-]+)?\/v\/#\w+)/.exec(m.message); // indirizzo vecchio o nuovo
     const file = link && BKOnce.parse('https://' + link[1]);
     if (file) BKOnce.remove(file).then((r) => { if (r === 'ok') BKOnce.mark(file, 'ritirata'); }, () => BK.toast('Messaggio eliminato, ma il sito non risponde: il file resta lì finché scade.'));
     if (!all) erase(b, m); // con REDACT si aspetta la conferma del server
