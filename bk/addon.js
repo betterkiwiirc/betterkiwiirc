@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.19.1',
+    version: '0.19.2',
     storage,
     downloads,
     saveCard,
@@ -3247,7 +3247,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     { key: 'conv', label: 'In conversazione', base: 1000 },
     { key: 'nuovi', label: 'Nuovi', base: 2000 },
     { key: 'bloccati', label: 'Bloccati', base: 4000 },
-    { key: 'passati', label: 'Non mi interessa', base: 3000 },
+    { key: 'passati', label: 'Ignorati', base: 3000 },
   ];
   const firstSeen = new Map(); // nick in minuscolo -> ordine di arrivo
   let seenCounter = 0;

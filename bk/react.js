@@ -12,6 +12,7 @@ kiwi.plugin('better-kiwi-reazioni', (kiwi) => {
   const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏', '👎', '🔥'];
   const EMOJI = /^(?=.*[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3])[\p{Extended_Pictographic}\p{Emoji_Component}\u200d\ufe0f]{1,24}$/u;
   const bus = Vue.observable({ n: 0 });
+  BK.redraw = () => { bus.n += 1; };
   const changed = (b, m) => { bus.n += 1; state.$emit('bk.extra', b, m); };
   const mine = (b, m) => low(m.nick) === low(b.getNetwork().nick);
   const redacts = (n) => n.ircClient.network.cap.isEnabled('draft/message-redaction');

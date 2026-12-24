@@ -1,6 +1,6 @@
-// Better Kiwi web - "Non mi interessa": la chat privata si mette da parte per 24 ore, in silenzio.
+// Better Kiwi web - "Ignora": la chat privata si mette da parte per 24 ore, in silenzio.
 // E' piu' leggero del blocco: niente avviso all'altra persona, niente comandi al server. I messaggi arrivano
-// lo stesso ma restano nel gruppo chiuso "Non mi interessa": nessun suono, nessun numero, nessuna copia delle foto.
+// lo stesso ma restano nel gruppo chiuso "Ignorati": nessun suono, nessun numero, nessuna copia delle foto.
 /* global kiwi, BK, KBLC */
 kiwi.plugin('better-kiwi-interesse', (kiwi) => {
   'use strict';
@@ -40,7 +40,7 @@ kiwi.plugin('better-kiwi-interesse', (kiwi) => {
   };
 
   // ================================================================ messe da parte
-  const shelf = BK.shelf('interesse_v1'); // 0 = "Mi interessa", altrimenti quando finisce
+  const shelf = BK.shelf('interesse_v1'); // 0 = "Inizia a chattare", altrimenti quando finisce
   const clock = Vue.observable({ now: Date.now(), n: 0 });
   setInterval(() => { clock.now = Date.now(); shelf.sweep((v) => v && v <= clock.now); }, 15000);
   BK.passedNick = (nick) => shelf.get(nick) > clock.now;
@@ -61,7 +61,7 @@ kiwi.plugin('better-kiwi-interesse', (kiwi) => {
       if (next) state.setActiveBuffer(n.id, next.name);
     }
     // dopo il ridisegno: l'avviso deve stare sopra la barra della chat che si e' aperta
-    Vue.nextTick(() => BK.toast('Chat con ' + nick + ' messa da parte per ' + HOURS + ' ore. L\'altra persona non viene avvisata.', false, {
+    Vue.nextTick(() => BK.toast('Chat con ' + nick + ' ignorata per ' + HOURS + ' ore. L\'altra persona non viene avvisata.', false, {
       label: 'Annulla',
       run: () => {
         if (!b) { shelf.del(nick); return; } // messa da parte dalla scheda, senza una chat aperta
@@ -96,8 +96,8 @@ kiwi.plugin('better-kiwi-interesse', (kiwi) => {
   const Ask = {
     props: ['buffer', 'passed'],
     template: `<div class="bk-want" role="group" :aria-label="'Chat con ' + buffer.name">
-      <template v-if="passed"><span>Messa da parte {{ until }}</span><button type="button" class="yes" @click="go">Riprendi</button></template>
-      <template v-else><button type="button" class="no" @click="no"><i class="fa fa-times" aria-hidden="true"></i> Non mi interessa</button><button type="button" class="yes" @click="go"><i class="fa fa-check" aria-hidden="true"></i> Mi interessa</button></template></div>`,
+      <template v-if="passed"><span>Ignori questa chat {{ until }}</span><button type="button" class="yes" @click="go">Riprendi</button></template>
+      <template v-else><button type="button" class="no" @click="no"><i class="fa fa-times" aria-hidden="true"></i> Ignora</button><button type="button" class="yes" @click="go"><i class="fa fa-check" aria-hidden="true"></i> Inizia a chattare</button></template></div>`,
     computed: { until() { return BK.hourOf(BK.passedUntil(this.buffer.name)); } },
     methods: { go() { BK.resume(this.buffer.name); }, no() { BK.pass(this.buffer.getNetwork(), this.buffer.name); } },
   };

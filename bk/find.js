@@ -140,8 +140,8 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
     template: `<div v-if="on" id="bk-more" role="menu" aria-label="Menu della chat" :style="{ top: top + 'px', right: right + 'px' }" @keydown.esc="shut">
       <template v-if="mode === 'block'">
         <p>{{ nick }}</p>
-        <button v-if="passed" type="button" role="menuitem" class="bk-how-pass" @click="resume"><i class="fa fa-check" aria-hidden="true"></i> <span>Mi interessa<small>Riprende la chat</small></span></button>
-        <button v-else type="button" role="menuitem" class="bk-how-pass" @click="pass"><i class="fa fa-times" aria-hidden="true"></i> <span>Non mi interessa, per 24 ore<small>La chat sparisce in silenzio: l'altra persona non lo sa</small></span></button>
+        <button v-if="passed" type="button" role="menuitem" class="bk-how-pass" @click="resume"><i class="fa fa-check" aria-hidden="true"></i> <span>Riprendi a chattare<small>Non la ignori più</small></span></button>
+        <button v-else type="button" role="menuitem" class="bk-how-pass" @click="pass"><i class="fa fa-times" aria-hidden="true"></i> <span>Ignora per 24 ore<small>La chat sparisce in silenzio: l'altra persona non lo sa</small></span></button>
         <button type="button" role="menuitem" class="bk-how-block" @click="ban"><i class="fa fa-ban" aria-hidden="true"></i> <span>Blocca {{ lasts }}<small>Non può più scriverti e riceve l'avviso di blocco</small></span></button>
         <small v-if="guest">Non risulta registrato: potrebbe tornare con un altro nome.</small></template>
       <template v-else-if="mode === 'times'"><p>Silenzia {{ b.name }}</p>

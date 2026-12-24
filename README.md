@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.19.1
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.19.2
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -31,7 +31,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Blocchi che restano anche dopo una disconnessione, con avviso a chi viene bloccato.
 - Blocco automatico per le parole e i tipi di file che scegli.
 - Scheda utente che dice subito se il nick è registrato e se la persona usa Better Kiwi.
-- "Non mi interessa": metti da parte una chat per 24 ore senza che l'altra persona riceva un avviso. È più leggero del blocco e si annulla quando vuoi.
+- "Ignora": metti da parte una chat per 24 ore senza che l'altra persona riceva un avviso. È più leggero del blocco e si annulla quando vuoi.
 - Filtro sui privati: ti scrive solo chi approvi.
 - Segnalazione di un utente allo staff, a chi modera il canale o ai contatti del server.
 - Controllo rapido di una foto sospetta con Google Lens o TinEye.

@@ -75,7 +75,12 @@
 .kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm .kiwi-messagelist-top > .kiwi-messagelist-time { margin: 0; color: var(--bolle-soft); font-size: 11.5px; opacity: 1; }
 
 .bk-dm .bk-quote { width: auto; max-width: 100%; border-left-color: var(--brand-primary); }
-.bk-dm .bk-reacts { margin: 4px 0 2px; }
+/* reazioni: attaccate al bordo sotto della bolla come un adesivo. La bolla non cambia misura, la riga lascia solo il posto
+   per la parte che sporge. Dal lato libero dall'ora per chi scrive; a destra, piu' in basso, per i propri messaggi */
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm:has(.bk-reacts) { padding-bottom: 21px; }
+.kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm .kiwi-messagelist-modern-right { position: relative; overflow: visible; }
+.bk-dm .bk-reacts { position: absolute; z-index: 1; top: calc(100% - 7px); left: 10px; flex-wrap: nowrap; width: max-content; max-width: min(74vw, 460px); margin: 0; overflow-x: auto; scrollbar-width: none; border-color: var(--comp-border); background: var(--bolle-in); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.bk-dm.bk-out .bk-reacts { left: auto; right: 10px; }
 .kiwi-wrap .kiwi-messagelist .kiwi-messagelist-message--modern.bk-dm.bk-held { background: rgba(42, 113, 153, .16); }
 
 /* pulsanti che compaiono col mouse: accanto alla bolla, dal lato libero */
