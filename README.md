@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.19.6
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.20.0
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -25,6 +25,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Video brevi, PDF e TXT. Nessun altro tipo di file, e i programmi ricevuti da altri client vengono fermati.
 - Foto e note audio a tempo: una visualizzazione, 10 secondi, 1 minuto (gli audio: un ascolto) oppure circa 2 ore.
 - Si aprono dentro la chat, se anche chi riceve usa Better Kiwi. Negli altri client arriva un link.
+- In privato chi manda vede che cosa succede alla foto: non ancora aperta, vista, scartata, scaduta. Tra due Better Kiwi è una conferma; con gli altri client si capisce solo per i file a tempo breve. Si può spegnere, da tutte e due le parti insieme.
 - Chi riceve può sempre ingrandire, scartare, verificare o segnalare. Chi manda viene avvisato che una foto ricevuta si può anche conservare.
 
 **Protezione dalle molestie**
@@ -100,6 +101,7 @@ Better Kiwi è un client IRC per il browser, basato su KiwiIRC. Noi facciamo la 
 | **Password e chat private** | Restano nel tuo browser solo se scegli "Ricordami": le chat, quelle degli ultimi 14 giorni. |
 | **Pubblicità** | Nessuna. |
 | **Conteggio delle visite** | Contiamo quante volte si apre la pagina e quante si entra in chat, e su quale rete tra quelle in elenco. Usiamo [GoatCounter](https://www.goatcounter.com/help/privacy): niente cookie, nessun nick, canale o messaggio. Il servizio stima anche browser, sistema e Paese, e dichiara di non salvare l'indirizzo IP. |
+| **Conferme di apertura** | Partono solo in privato, da un Better Kiwi all'altro, e si spengono nelle impostazioni. Una segnalazione non viene mai comunicata a chi ha mandato il file. |
 | **Foto e audio a tempo breve** | Sono cifrati nel tuo browser prima dell'invio e cancellati dopo l'apertura. Se nessuno li apre, li cancella il client di chi li ha mandati, dopo 24 ore e quando è aperto. Se il sito dei file cifrati è fermo, proponiamo una riserva **non cifrata**: chi manda viene avvisato prima e può scegliere di aspettare. |
 
 **I limiti, detti con chiarezza**

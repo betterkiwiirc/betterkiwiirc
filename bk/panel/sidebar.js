@@ -670,7 +670,8 @@
       live(bk.gate.on, bk.setGate, 'Ricevi messaggi privati solo da chi approvi', 'Chi non è in elenco manda una richiesta: accetti, rifiuti o blocchi. Passano sempre gli amici, le chat già aperte e le persone a cui scrivi tu. Vale su ogni server.'),
       bk.gate.on ? h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Persone approvate: ' + (bk.gate.ok.length || 'nessuna') }),
         ...bk.gate.ok.map((nick) => h('div', { class: 'row' }, h('span', { text: nick }), h('button', { class: 'btn', text: 'Togli', onclick: () => { bk.disapprove(nick); if (!settingsDirty) renderImpostazioni(true); } })))) : null,
-      live(bk.typing.on, bk.setTyping, 'Mostra "sta scrivendo…"', 'Come su WhatsApp: se lo spegni non lo mandi e non lo vedi.')));
+      live(bk.typing.on, bk.setTyping, 'Mostra "sta scrivendo…"', 'Come su WhatsApp: se lo spegni non lo mandi e non lo vedi.'),
+      live(bk.receipts.box.on, bk.receipts.set, 'Mostra quando apri o scarti foto, audio e file', 'Chi te li manda sa se li hai visti o scartati, e tu lo sai dei tuoi. Se lo spegni non lo mandi e non lo vedi. Una segnalazione non si dice mai. Le foto a una visualizzazione spariscono dal sito quando le apri: chi le ha mandate può capirlo anche se è spento.')));
     root.appendChild(h('h2', { text: 'Nick e password' }));
     root.appendChild(h('div', { class: 'card' },
       field('Nick registrato', f.myNick, 'Quello da recuperare dopo ogni disconnessione.'),

@@ -213,6 +213,7 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 .bk-thumb img, .bk-media video { display: block; max-width: 100%; max-height: 240px; border-radius: 10px; }
 .bk-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid rgba(128, 128, 128, .6); border-radius: 20px; background: rgba(128, 128, 128, .12); color: inherit !important; font: 600 14px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
 .bk-gone { opacity: .8; }
+.bk-fate, .bk-told { display: block; margin-top: 4px; }
 .bk-more { margin-top: 12px; }
 .bk-more summary { padding: 8px 0; cursor: pointer; }
 .bk-more input { margin-top: 8px; }

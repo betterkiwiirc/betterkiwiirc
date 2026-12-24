@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.19.6',
+    version: '0.20.0',
     storage,
     downloads,
     saveCard,
@@ -1403,6 +1403,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     found.set(it.code, f.sha256);
     return f.sha256;
   }
+  // e' ancora sul sito? Chiesto da chi l'ha mandato (receipts.js), senza fidarsi della risposta di prima
+  const there = async (it) => { found.delete(it.code); return !!(await locate(it)); };
   const fileUrl = (hash, it) => `https://${hostOf(it)}/${hash}`;
   const name = (it) => ((it.kind === 'audio' ? 'Audio ' : 'Foto ') + LIFE[it.life][it.kind]).trim();
 
@@ -1492,7 +1494,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   const btn = (cls, t, run) => { const b = el('button', cls, t); b.type = 'button'; b.onclick = run; return b; };
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   // opts: { into: elemento della chat dove aprirla (senza, a tutto schermo),
-  //         report(dati), check(blob) -> motivo per non mostrarlo }
+  //         shown(): si vede, report(dati), check(blob) -> motivo per non mostrarlo }
   async function open(it, opts) {
     if (current) throw new Error('chiudi prima quella aperta');
     if (stateOf(it)) throw new Error('l\'hai già aperta');
@@ -1511,6 +1513,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       throw e;
     }
     mark(it, 'aperta', true);
+    if (opts.shown) opts.shown();
     const local = URL.createObjectURL(got.blob);
     const ext = { 'image/jpeg': 'jpg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a' }[got.blob.type] || got.blob.type.split('/')[1];
     const fileName = (it.kind === 'audio' ? 'audio-' : 'foto-') + new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-') + '.' + ext;
@@ -1619,7 +1622,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   }
 
   window.BKOnce = {
-    HOST, PLAIN, hostOf, LIFE, WARN, GONE, sha, hex, permit, seal, parse, name, stateOf, mark, open, remove, locate, fileUrl, read: fetchFile,
+    HOST, PLAIN, hostOf, LIFE, WARN, GONE, sha, hex, permit, seal, parse, name, stateOf, mark, open, remove, locate, there, fileUrl, read: fetchFile,
     watch(f) { watchers.add(f); return () => watchers.delete(f); },
     // il riquadro aperto torna nel suo messaggio quando si rientra nella chat
     adopt(it, into) {
