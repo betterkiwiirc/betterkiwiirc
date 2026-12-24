@@ -448,7 +448,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
 
   // ================================================================ registrazione e accesso con NickServ
   const nick = Vue.observable({ known: BK.isKnown(), since: Date.now(), name: '' });
-  BK.onKnown = (v) => { nick.known = v; };
+  BK.onKnown = (v) => { nick.known = v; if (BK.panelKnown) BK.panelKnown(); };
   const strip = (s) => String(s || '').replace(/\x03(\d{1,2}(,\d{1,2})?)?|[\x02\x0f\x11\x16\x1d\x1e\x1f]/g, '').replace(/<[^>]*>/g, '');
   let onServ = null;
   kiwi.on('irc.notice', (ev) => {
@@ -490,9 +490,10 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         <button class="bk-go" :disabled="!code || busy">Conferma</button>
       </form>
       <div v-if="step === 'done'"><p>Il nick <b>{{ name }}</b> è riconosciuto.{{ later }}</p>
+        <p v-if="home">{{ fresh ? 'Tra 24 ore potrai mettere anche una foto profilo: la trovi' : 'Puoi mettere anche una foto profilo: la trovi' }} nel pannello Better Kiwi, in Impostazioni, sotto nick e password.</p>
         <button type="button" class="bk-go" @click="close">Torna alla chat</button></div>
     </div></div>`,
-    data: () => ({ step: 'new', mail: '', pass: '', again: '', code: '', reply: '', busy: false, name: network().nick, now: Date.now(), nick, keep: BK.keepsData() }),
+    data: () => ({ step: 'new', mail: '', pass: '', again: '', code: '', reply: '', busy: false, name: network().nick, now: Date.now(), nick, keep: BK.keepsData(), home: BK.home, fresh: false }),
     computed: {
       later() { return this.keep ? '' : ' Dalla prossima volta scrivi la password nella schermata d\'ingresso.'; },
       left() { return Math.max(0, Math.ceil(62 - (this.now - nick.since) / 1000)); },
@@ -527,6 +528,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         if (this.step === 'done') return;
         this.busy = false;
         this.step = 'done';
+        this.fresh = this.doing !== 'identify'; // appena registrato: SimosNap accetta la foto dopo 24 ore
         this.reply = '';
         BK.savePassword(this.name, this.pass);
         if (BK.onAccount) BK.onAccount(this.name, this.pass); // il pannello, se e' aperto
@@ -596,7 +598,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       me() { const n = network(); return n ? n.nick : ''; },
       on() { const n = network(); return !!n && n.state === 'connected'; },
     },
-    template: '<div class="bk-me"><b>{{ me }}</b><small>{{ on ? "Connesso" : "Non in linea" }}<template v-if="on"> · <a v-if="nick.known && home" @click="photo">cambia avatar</a><a v-else-if="!nick.known" @click="go">registra il nick</a></template></small></div>',
+    template: '<div class="bk-me"><b>{{ me }}</b><small>{{ on ? "Connesso" : "Non in linea" }}<template v-if="on"> · <a v-if="nick.known && home" @click="photo">foto profilo</a><a v-else-if="!nick.known" @click="go">registra il nick</a></template></small></div>',
     methods: { go: openAccount, photo: () => BK.openAvatar() },
   });
 });

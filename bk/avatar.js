@@ -9,21 +9,21 @@ kiwi.plugin('better-kiwi-avatar', (kiwi) => {
   const network = () => state.networks[0];
 
   const Box = {
-    template: `<div class="bk-modal" @mousedown.self="close"><div class="bk-card" role="dialog" aria-label="Il tuo avatar">
-      <header><h1>{{ done ? 'Fatto' : 'Il tuo avatar' }}</h1><button type="button" class="bk-x" aria-label="Chiudi" @click="close">×</button></header>
+    template: `<div class="bk-modal" @mousedown.self="close"><div class="bk-card" role="dialog" aria-label="Foto profilo">
+      <header><h1>{{ done ? 'Fatto' : 'Foto profilo' }}</h1><button type="button" class="bk-x" aria-label="Chiudi" @click="close">×</button></header>
       <p v-if="error" class="bk-error" role="alert">{{ error }}</p>
-      <template v-if="done"><p>Il nuovo avatar è online. Chi è già in chat potrebbe vederlo dopo aver ricaricato la pagina.</p>
+      <template v-if="done"><p>La nuova foto profilo è online. Chi è già in chat potrebbe vederla dopo aver ricaricato la pagina.</p>
         <button type="button" class="bk-go" @click="close">Torna alla chat</button></template>
       <template v-else>
-        <canvas v-show="img" ref="view" class="bk-ava" width="${SIZE}" height="${SIZE}" aria-label="Anteprima dell'avatar" @pointerdown="grab" @pointermove="move" @pointerup="hold = null" @pointercancel="hold = null"></canvas>
+        <canvas v-show="img" ref="view" class="bk-ava" width="${SIZE}" height="${SIZE}" aria-label="Anteprima della foto profilo" @pointerdown="grab" @pointermove="move" @pointerup="hold = null" @pointercancel="hold = null"></canvas>
         <template v-if="img">
           <label>Ingrandisci<input v-model.number="zoom" type="range" min="1" max="4" step="0.05"></label>
           <p><small>Trascina la foto per centrarla.</small></p>
-          <ul class="bk-list"><li>L'avatar è pubblico: lo vede chiunque sia in chat.</li><li>Sono vietate nudità e immagini sessuali o per soli adulti: SimosNap può sospendere l'account.</li></ul>
+          <ul class="bk-list"><li>La foto profilo è pubblica: la vede chiunque sia in chat, anche con altri client.</li><li>Sono vietate nudità e immagini sessuali o per soli adulti: SimosNap può sospendere l'account.</li></ul>
           <label class="bk-check"><input v-model="agreed" type="checkbox"><span>La foto rispetta queste regole</span></label>
-          <button type="button" class="bk-go" :disabled="!agreed || busy" @click="send">{{ busy ? 'Carico…' : 'Usa questo avatar' }}</button>
+          <button type="button" class="bk-go" :disabled="!agreed || busy" @click="send">{{ busy ? 'Carico…' : 'Usa questa foto' }}</button>
         </template>
-        <p v-else>Scegli una foto o un disegno. L'avatar è legato al tuo nick registrato e resta su SimosNap.</p>
+        <p v-else>Scegli una foto o un disegno. È legata al tuo nick registrato e resta su SimosNap. Serve un nick registrato da almeno 24 ore.</p>
         <button type="button" :class="img ? 'bk-second' : 'bk-go'" :disabled="busy" @click="$refs.file.click()">{{ img ? 'Cambia foto' : 'Scegli una foto' }}</button>
         <input ref="file" type="file" accept="image/*" hidden @change="load">
       </template></div></div>`,
@@ -82,7 +82,7 @@ kiwi.plugin('better-kiwi-avatar', (kiwi) => {
             .catch(() => { throw new Error('SimosNap non è raggiungibile: riprova tra poco.'); });
           if (!r.ok) {
             const why = (await r.text().catch(() => '')).trim();
-            throw new Error(why === 'ACCOUNT_TOO_NEW' ? 'Il tuo nick deve essere registrato da almeno 24 ore: riprova domani.' : 'SimosNap ha rifiutato l\'immagine (codice ' + r.status + '). Riprova o scegline un\'altra.');
+            throw new Error(why === 'ACCOUNT_TOO_NEW' ? 'Il tuo nick deve essere registrato da almeno 24 ore: riprova più tardi.' : 'SimosNap ha rifiutato l\'immagine (codice ' + r.status + '). Riprova o scegline un\'altra.');
           }
           const n = network();
           const me = state.getUser(n.id, n.nick);

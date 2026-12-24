@@ -573,7 +573,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
       <p>Il server predefinito non ammette VPN, proxy o Tor non autorizzati.</p>` },
     { id: 'nick', name: 'Nick e rientro', html: `
-      <p>Registrare il nick non serve: chat, amici, bloccati, foto, audio, file e videochiamate funzionano anche senza. Registrarlo lo tiene tuo e permette di avere un avatar. Si fa dalla chat.</p>
+      <p>Registrare il nick non serve: chat, amici, bloccati, foto, audio, file e videochiamate funzionano anche senza. Registrarlo lo tiene tuo e permette di avere una foto profilo. Si fa dalla chat.</p>
       <p>Se cade la linea o il telefono chiude il collegamento, al ritorno rientri da solo: stesse chat, stessi canali, e il tuo nick appena il server lo libera. Con il nick registrato è subito.</p>
       <p>I messaggi scritti mentre eri fuori linea non arrivano: il server non li conserva.</p>` },
     { id: 'dati', name: 'I tuoi dati', html: `
