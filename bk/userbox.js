@@ -81,7 +81,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
   // Chi usa Better Kiwi lo scrive nel nome reale (client.js), che arriva con l'elenco del canale o col WHOIS.
   // 'si', 'no', oppure '' quando ancora non si sa: in quel caso non si nega niente.
   // Fino alla 0.16 il nome era Better KiwiIrc: chi ha ancora la pagina vecchia aperta va riconosciuto.
-  const OURS = /(^|\] )Better Kiwi(?:Irc)?$/;
+  const OURS = /(^|\] )Better Kiwi(?:Irc)?(?::.*)?$/; // dopo i due punti c'e' il messaggio personale (motto.js)
   function ours(n, nick) {
     const user = n && state.getUser(n.id, nick);
     const w = n && store.seen[key(n, nick)];
@@ -149,15 +149,21 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     template: `<div class="kiwi-userbox-basicinfo bk-user">
       <p v-if="service" class="bk-ours"><i class="fa fa-cog" aria-hidden="true"></i><span><b>Servizio della rete</b></span></p>
       <div v-else-if="is" class="bk-ours" :class="is" role="status"><img src="bk/icons/icon-48.png" alt="" width="30" height="30">
-        <span v-if="is === 'si'"><b>Usa Better Kiwi</b><small>{{ mine ? 'Gli altri lo vedono nella tua scheda.' : 'Potete usare tutte le funzioni, anche i giochi.' }}</small></span>
+        <span v-if="is === 'si'"><b>Usa Better Kiwi</b><small>{{ mine ? 'Chi usa altri client lo legge nella tua scheda, alla voce Nome reale.' : 'Potete usare tutte le funzioni, anche i giochi.' }}</small></span>
         <span v-else><b>Non sta usando Better Kiwi :(</b><small>Invita {{ user.nick }} a usarlo per sfruttare le funzionalità aggiuntive!</small></span>
         <button v-if="is === 'no'" type="button" @click="invite">Invita</button></div>
       <template v-if="mine"><reg :network="network" :user="user" @flip="why = !said"/><p v-if="said" class="bk-why-reg">{{ reg.text }}</p></template>
+      <p v-if="motto" class="bk-motto">{{ motto }}</p>
+      <button v-if="mine" type="button" class="bk-motto-go" @click="write"><i class="fa fa-pencil" aria-hidden="true"></i> {{ motto ? 'Cambia il messaggio personale' : 'Scrivi un messaggio personale' }}</button>
       <dl v-if="!service" class="bk-facts"><template v-for="f in facts"><dt :key="f[0]">{{ f[0] }}</dt><dd :key="f[0] + 1" :class="{ none: !f[1] }">{{ f[1] || 'non indicato' }}</dd></template></dl></div>`,
     computed: {
       service() { return isService(this.user.nick); },
       mine() { return this.user === this.network.currentUser(); },
       is() { return ours(this.network, this.user.nick); },
+      motto() {
+        const w = store.seen[key(this.network, this.user.nick)];
+        return BK.motto.read(this.user.realname) || (w && !this.user.realname ? BK.motto.read(w.ev.real_name) : '');
+      },
       facts() {
         const a = this.user.asl || fromName(this.user.realname);
         const sex = GENDER[a.s] || (a.s === 'Non indicato' ? '' : a.s);
@@ -167,6 +173,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     watch: { 'user.nick': { immediate: true, handler: 'look' } },
     methods: {
       invite() { BK.invite(this.network, this.user.nick); },
+      write() { BK.openMotto(); },
       // informazioni generali subito aperte, senza toccare nulla
       look() {
         // sul telefono la richiesta parte a scheda ferma: la risposta ridisegna tutto e la farebbe scattare mentre entra

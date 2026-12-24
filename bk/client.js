@@ -597,6 +597,19 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     i.src = c.url + '?' + new URLSearchParams(q);
   }
   count('/');
+  let tag = ''; // eta', genere e citta' come partono nel nome reale
+  // cambio durante la chat. true: il server lo ha gia' detto agli altri; false: lo fara' al prossimo ingresso
+  BK.motto.get = () => (session && session.motto) || '';
+  BK.motto.set = (text) => {
+    session.motto = text;
+    ss.set('session', session);
+    if (remember) { login.motto = text; BK.write(LOGIN, login); }
+    const room = Number(net.ircClient.network.options.NAMELEN) || 0;
+    net.gecos = BK.motto.realname(tag, text, room);
+    if (!net.ircClient.network.cap.isEnabled('setname')) return false;
+    net.ircClient.raw('SETNAME', net.gecos);
+    return true;
+  };
   const Start = {
     template: `
       <div class="bk-start">
@@ -638,6 +651,8 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
               <label>Città<input v-model.trim="city" maxlength="40" autocomplete="off"></label>
             </div>
             <p class="bk-help" :class="{ bad: !ageOk }">{{ ageOk ? age && age < 18 ? 'Sotto i 18 anni si chatta soltanto: niente foto, audio e file.' : 'Aiutano a trovare con chi parlare. Li vede chiunque sia in chat.' : 'L\\u2019età va da ' + minAge + ' a 99 anni, oppure lasciala vuota.' }}</p>
+            <label class="bk-say">Messaggio personale<input v-model="motto" name="motto" :maxlength="mottoMax" autocomplete="off" placeholder="es. Cerco amici con cui parlare di musica"></label>
+            <p v-if="mottoBad || motto" class="bk-help" :class="{ bad: mottoBad }">{{ mottoBad || 'Lo legge chiunque apra la tua scheda, anche con altri client.' }}</p>
           </fieldset>
           <div class="bk-row">
             <label>Server<select v-model="server" name="server"><option v-for="s in servers" :key="s.id" :value="s.id">{{ s.name }}</option><option value="*">Altro indirizzo…</option></select></label>
@@ -669,20 +684,22 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       const s = session || login;
       const listed = !BK.server || SERVERS.some((x) => x.id === BK.server.id);
       return {
-        nick: s.nick || '', password: secret(), age: s.age || '', sex: s.sex || '', city: s.city || '',
+        nick: s.nick || '', password: secret(), age: s.age || '', sex: s.sex || '', city: s.city || '', motto: s.motto || '',
         // chi era gia' entrato prima della 0.21.3 riceve una volta sola i canali di partenza per adulti (base)
         channels: decodeURIComponent(location.hash || '') || (s.channels === undefined || (!session && s.base !== 2 && this.isUsual(s.channels)) ? this.usual(BK.server ? BK.server.id : 'simosnap', s.age) : s.channels),
         rules: !!session || login.rules === RULES, // chi rientra ha gia' confermato; "Ricordami" conserva la conferma
         keep: remember, typing: BK.typing, working: false, auto: !!session, first: !!(session && session.enter), error: '', trace: '', busyNick: '',
         message: ss.get('message') || '', info: 'insieme',
         servers: SERVERS, server: BK.server ? (listed ? BK.server.id : '*') : 'simosnap', custom: listed ? '' : BK.server.url, reach: '',
+        mottoMax: BK.motto.MAX,
         minAge: state.getSetting('settings.plugin-asl.allowedAge').min,
       };
     },
     computed: {
       nickOk() { return /^[a-z_\\[\]{}^`|][a-z0-9_\-\\[\]{}^`|]*$/i.test(this.nick); },
       ageOk() { return this.age === '' || (Number.isInteger(this.age) && this.age >= this.minAge && this.age <= 99); },
-      ready() { return this.nickOk && this.ageOk && !!this.place && this.rules; },
+      mottoBad() { return BK.motto.bad(BK.motto.clean(this.motto)); },
+      ready() { return this.nickOk && this.ageOk && !this.mottoBad && !!this.place && this.rules; },
       row() { return SERVERS.find((x) => x.id === this.server); },
       address() { return this.server === '*' ? this.custom : this.row.url || state.settings.startupOptions.server; },
       // server scelto, o null se l'indirizzo scritto a mano non va
@@ -796,7 +813,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         const st = KBLC.sanitizeState(BK.read(K.STATE));
         st.myNick = this.password ? this.nick : ''; // il recupero serve solo ai nick registrati
         BK.storage.local.set({ [K.STATE]: st });
-        const data = { nick: this.nick, age: this.age, sex: this.sex, city: this.city, channels: this.channels, base: 2 };
+        const data = { nick: this.nick, age: this.age, sex: this.sex, city: this.city, motto: BK.motto.clean(this.motto), channels: this.channels, base: 2 };
         const was = session || login;
         if (!this.age && was.adult && low(was.nick) === low(this.nick)) data.adult = was.adult; // stessa persona: non si richiede
         login = remember ? Object.assign({ remember: true, route: login.route, rules: RULES }, data) : { route: login.route };
@@ -808,7 +825,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       prepare() {
         const r = routes[0];
         const asl = this.age || this.sex || this.city
-          ? '[' + [this.age || '*', this.sex || 'U'].concat(this.city ? this.city.replace(/[[\]/]/g, ' ') : []).join('/') + '] Better Kiwi' : 'Better Kiwi'; // dopo la parentesi c'e' posto per un testo libero: ci riconosciamo da quello (userbox.js)
+          ? '[' + [this.age || '*', this.sex || 'U'].concat(this.city ? this.city.replace(/[[\]/]/g, ' ') : []).join('/') + ']' : '';
         if (!net) {
           net = state.addNetwork(BK.serverName, this.nick, { server: r.server, port: r.port, tls: r.tls, direct: r.direct, path: r.path || '' });
           BK.askEcho(net.ircClient);
@@ -822,7 +839,9 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         }
         net.connection.nick = this.nick;
         net.password = this.password; // usata solo se il server offre SASL
-        net.gecos = asl;
+        // dopo la parentesi c'e' posto per un testo libero: ci riconosciamo da quello (userbox.js), col messaggio personale (motto.js)
+        tag = asl;
+        net.gecos = BK.motto.realname(asl, this.motto);
         const wanted = this.channels.split(',').map((x) => x.trim()).filter(Boolean);
         net.buffers.filter((b) => b.isChannel()).forEach((b) => state.removeBuffer(b));
         let first = null;

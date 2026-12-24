@@ -277,7 +277,7 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-start { scrollbar-gutter: stable; background: radial-gradient(1000px 640px at 12% -12%, #57481a 0, rgba(87, 72, 26, 0) 68%), radial-gradient(800px 600px at 105% 110%, #34431c 0, rgba(52, 67, 28, 0) 70%), #1f2118; }
 .bk-home .bk-go:disabled { opacity: .75; }
 .bk-card input[hidden] { display: none; }
-.bk-ava ~ .bk-second { width: 100%; margin-top: 10px; }
+.bk-go + .bk-second[type=button], .bk-ava ~ .bk-second { width: 100%; margin-top: 10px; }
 .bk-home { margin: auto; width: 100%; max-width: 1040px; display: grid; gap: 20px; }
 .bk-home .bk-card { margin: 0; max-width: none; }
 /* il nome e' un disegno (src/nome.svg), cosi' e' uguale su ogni dispositivo */
@@ -344,6 +344,8 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-reg.altro { background: #ffe2a8; border-color: #b87800; color: #3a2700; }
 .bk-why-reg { grid-column: 1 / -1; margin: 0 0 4px; font-size: 13.5px; line-height: 1.4; }
 .bk-ours { display: flex; gap: 10px; align-items: center; margin: 4px 0 14px; padding: 10px 12px; border: 1px solid rgba(128, 128, 128, .35); border-radius: 12px; line-height: 1.35; }
+.bk-motto { margin: 0 0 12px; padding: 2px 0 2px 12px; border-left: 3px solid #7fa531; font-size: 15.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.bk-motto-go { width: 100%; min-height: 40px; margin: 0 0 14px; border: 1px solid rgba(128, 128, 128, .45); border-radius: 12px; background: none; color: inherit; font: 600 14px system-ui, sans-serif; cursor: pointer; }
 .bk-ours.si { border-color: #7fa531; background: rgba(140, 180, 50, .16); }
 .bk-ours.no { background: rgba(128, 128, 128, .1); }
 .bk-ours.no img { filter: grayscale(1); opacity: .65; }

@@ -996,23 +996,25 @@
     let now = '';
     try { now = parent.kiwi.state.settings.betterKiwi.version; } catch (e) { return false; }
     const mark = 'bk:pannello';
-    try { if (sessionStorage.getItem(mark) === 'caa760cd') return false; } catch (e) { return false; }
-    if (now === 'caa760cd') return false;
+    try { if (sessionStorage.getItem(mark) === 'e544d422') return false; } catch (e) { return false; }
+    if (now === 'e544d422') return false;
     document.getElementById('tabs').style.display = 'none';
     document.querySelector('main').replaceChildren(h('div', { class: 'card', id: 'bk-stale' },
       h('b', { text: 'C\'è una versione nuova' }),
       h('p', { text: 'Better Kiwi è stato aggiornato mentre la chat era aperta. Ricarica per usare il pannello: rientri da solo e ritrovi le tue chat.' }),
-      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, 'caa760cd'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
+      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, 'e544d422'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
     return true;
   };
   if (stale()) return;
+  const motto = (bk) => (bk.openMotto ? [h('button', { class: 'btn', text: 'Scrivi o cambia il messaggio personale', onclick: () => bk.openMotto() }),
+    h('div', { class: 'hint', text: 'Poche parole su di te: le legge chiunque apra la tua scheda, anche con altri client.' })] : []);
   const guide = () => {
     const bk = parent.BK;
-    if (bk.isKnown()) return h('div', { class: 'field bk-guide' },
+    if (bk.isKnown()) return h('div', { class: 'field bk-guide' }, ...motto(bk),
       h('div', { class: 'hint', text: 'Il nick che stai usando è già registrato e riconosciuto.' }),
       bk.home ? h('button', { class: 'btn primary', text: 'Metti o cambia la foto profilo', onclick: () => bk.openAvatar() }) : null,
       bk.home ? h('div', { class: 'hint', text: 'Va su SimosNap ed è pubblica: la vede chiunque sia in chat. Serve un nick registrato da almeno 24 ore.' }) : null);
-    return h('div', { class: 'field bk-guide' },
+    return h('div', { class: 'field bk-guide' }, ...motto(bk),
       h('button', { class: 'btn primary', text: 'Registra il nick', onclick: () => bk.openAccount() }),
       h('div', { class: 'hint', text: 'Facoltativo e gratuito: bastano un\'email, una password e il codice che ricevi. Da qui puoi anche accedere, se il nick è già tuo.' + (bk.home ? ' Con il nick registrato, dopo 24 ore puoi mettere anche una foto profilo.' : '') }));
   };
