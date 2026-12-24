@@ -91,6 +91,13 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     return names.length ? 'no' : '';
   }
   BK.ours = ours;
+  // Frasi da persona a persona, a turno: lo stesso testo a tutti sembra scritto da un bot, e i filtri antispam lo fermano.
+  const INVITES = [
+    'Ehi, ti mando il link di una versione migliore di questa chat :D ',
+    'Ehi, io uso questa versione della chat e mi trovo molto meglio :) Prova anche tu: ',
+    'Ti va di passare a questa versione della chat? Possiamo anche giocare insieme :D ',
+  ];
+  let turn = Math.floor(Math.random() * INVITES.length);
   // Prepara l'invito senza mandarlo: lo decide chi scrive. Solo in privato, perche' molti canali vietano di segnalare altri siti.
   BK.invite = async (n, nick) => {
     const b = state.addBuffer(n.id, nick);
@@ -101,7 +108,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       const ed = document.querySelector('.kiwi-ircinput-editor');
       if (!ed || state.getActiveBuffer() !== b) return;
       ed.focus();
-      if (!ed.textContent.includes('betterkiwi.it/')) document.execCommand('insertText', false, 'Provi Better Kiwi? Si entra da qui, gratis e senza registrarsi: ' + link);
+      if (!ed.textContent.includes('betterkiwi.it/')) document.execCommand('insertText', false, INVITES[turn++ % INVITES.length] + link);
       BK.toast('Invito pronto nel campo di scrittura: premi Invio per mandarlo.');
     }, 350);
   };
