@@ -388,15 +388,21 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-card:not(.bk-over) .bk-invite .bk-enter { background: transparent; border: 1px solid #f2b632; color: inherit !important; }
 
 /* ---- tris.js ---- */
-#bk-tris { position: fixed; z-index: 8800; right: 12px; bottom: calc(60px + env(safe-area-inset-bottom)); width: min(300px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 12px 12px; background: #2a2d20; color: #f1efe6; border: 1px solid #5a5f45; border-radius: 12px; font: 15px/1.4 system-ui, sans-serif; }
+/* il bordo trasparente fa posto al gioco: accorcia i messaggi e lascia vedere lo sfondo */
+.kiwi-messagelist { border-top: var(--bk-gioco, 0px) solid transparent; background-origin: border-box !important; }
+#bk-tris { position: fixed; z-index: 8800; transform: translateX(-50%); box-sizing: border-box; padding: 6px 12px 10px; background: #2a2d20; color: #f1efe6; border: 1px solid #5a5f45; border-radius: 12px; font: 15px/1.4 system-ui, sans-serif; }
 #bk-tris header { display: flex; align-items: center; gap: 4px; }
+#bk-tris.shut { padding: 2px 6px 2px 12px; border-radius: 24px; }
+#bk-tris.mine { border-color: #f2b632; }
+#bk-tris .bk-secs { flex: none; min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
 #bk-tris header b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#bk-tris header button { width: 40px; height: 40px; border: 0; background: none; color: inherit; font-size: 20px; cursor: pointer; }
+#bk-tris header { font-size: 14px; }
+#bk-tris header button { flex: none; width: 35px; height: 40px; border: 0; background: none; color: inherit; font-size: 20px; cursor: pointer; }
 #bk-tris p { margin: 6px 0; }
 .bk-score { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
 .bk-score b { font-size: 18px; }
-.bk-cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
-.bk-cells button { aspect-ratio: 1; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: #191b13; color: #f1efe6; font: 700 44px/1 system-ui, sans-serif; cursor: pointer; }
+.bk-cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: var(--bk-tavola); margin: 8px auto; }
+.bk-cells button { aspect-ratio: 1; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: #191b13; color: #f1efe6; font: 700 calc(var(--bk-tavola) / 7)/1 system-ui, sans-serif; cursor: pointer; }
 .bk-cells button:disabled { cursor: default; opacity: 1; }
 .bk-cells button.o { color: #f2c55c; }
 .bk-cells button.won { background: #4d5a2a; }
@@ -578,7 +584,7 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-find-text mark { border-radius: 3px; background: #f2b632; color: #221c08; }
 
 /* Forza 4: colonne da toccare; giallo pieno e rosso con l'anello, per chi non distingue i due colori */
-.bk-four { display: grid; grid-template-columns: repeat(7, 1fr); margin: 8px 0; padding: 4px; border-radius: 10px; background: #2f5d8c; }
+.bk-four { display: grid; grid-template-columns: repeat(7, 1fr); box-sizing: border-box; width: var(--bk-tavola); margin: 8px auto; padding: 4px; border-radius: 10px; background: #2f5d8c; }
 .bk-four button { display: grid; gap: 4px; min-width: 0; padding: 2px; border: 0; border-radius: 6px; background: none; cursor: pointer; }
 .bk-four button:disabled { cursor: default; }
 .bk-four button:not(:disabled):hover { background: rgba(255, 255, 255, .22); }

@@ -996,13 +996,13 @@
     let now = '';
     try { now = parent.kiwi.state.settings.betterKiwi.version; } catch (e) { return false; }
     const mark = 'bk:pannello';
-    try { if (sessionStorage.getItem(mark) === '068e58ef') return false; } catch (e) { return false; }
-    if (now === '068e58ef') return false;
+    try { if (sessionStorage.getItem(mark) === 'caa760cd') return false; } catch (e) { return false; }
+    if (now === 'caa760cd') return false;
     document.getElementById('tabs').style.display = 'none';
     document.querySelector('main').replaceChildren(h('div', { class: 'card', id: 'bk-stale' },
       h('b', { text: 'C\'è una versione nuova' }),
       h('p', { text: 'Better Kiwi è stato aggiornato mentre la chat era aperta. Ricarica per usare il pannello: rientri da solo e ritrovi le tue chat.' }),
-      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, '068e58ef'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
+      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, 'caa760cd'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
     return true;
   };
   if (stale()) return;

@@ -217,9 +217,12 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
 
   // ================================================================ tavola
   const Board = Vue.extend({
-    data: () => ({ games, clock, right: 12, sound: BK.sound }),
+    data: () => ({ games, clock, at: { left: 0, top: 0 }, room: 217, max: 300, away: false, typing: false, peek: false, sound: BK.sound }),
     computed: {
       g() { const b = state.getActiveBuffer(); const x = b && b.isQuery() && this.games[low(b.name)]; return x && x.net === b.networkid ? x : null; },
+      shut() { return !!this.g && (this.g.small || (this.typing && !this.peek)); }, // solo la barra
+      // la tavola si adatta allo spazio: forza 4 e' 7x6, il tris quadrato
+      grid() { return Math.min(this.max - 26, this.g.kind === 'forza4' ? Math.round(this.room * 7 / 6) : this.room); },
       left() { return Math.max(0, Math.min(this.g.secs, Math.ceil((this.g.until - this.clock.now) / 1000))); },
       wide() { return this.g.phase === 'gioco' ? Math.max(0, Math.min(100, (this.g.until - this.clock.now) / (this.g.secs * 10))) : 0; },
       name() { return rules(this.g).name; },
@@ -235,14 +238,14 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
         return { me: 'Hai vinto!', other: 'Ha vinto ' + g.nick + '.', even: 'Pareggio.' }[g.won] + (g.why ? ' (' + g.why + ')' : '');
       },
     },
-    template: `<div v-if="g" id="bk-tris" :style="{ right: right + 'px' }" role="region" :aria-label="'Partita: ' + name">
-      <header><b>{{ g.small ? say : name + ' con ' + g.nick }}</b>
+    template: `<div v-if="g" v-show="!away" id="bk-tris" :class="{ shut, mine: g.phase === 'gioco' && g.turn }" :style="{ left: at.left + 'px', top: at.top + 'px', width: Math.min(max, Math.max(340, grid + 26)) + 'px', '--bk-tavola': grid + 'px' }" role="region" :aria-label="'Partita: ' + name">
+      <header><b :role="shut || g.phase === 'gioco' ? 'status' : null">{{ shut || g.phase === 'gioco' ? say : name + ' con ' + g.nick }}</b><span v-if="g.phase === 'gioco' && g.secs" class="bk-secs">{{ left }} s</span>
         <button type="button" class="bk-tris-snd" :aria-label="sound.game ? 'Togli i suoni del gioco' : 'Attiva i suoni del gioco'" @click="hush"><i class="fa" :class="sound.game ? 'fa-volume-up' : 'fa-volume-off'" aria-hidden="true"></i></button>
-        <button type="button" :aria-label="g.small ? 'Apri la partita' : 'Riduci'" @click="g.small = !g.small"><i class="fa" :class="g.small ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i></button>
+        <button type="button" :aria-label="shut ? 'Apri la partita' : 'Riduci'" @click="flip"><i class="fa" :class="shut ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i></button>
         <button type="button" aria-label="Chiudi la partita" @click="close(g)">×</button></header>
-      <template v-if="!g.small">
+      <template v-if="!shut">
         <div v-if="g.phase === 'scelta'" class="bk-times bk-kinds" role="group" aria-label="Gioco"><button v-for="(k, id) in kinds" :key="id" type="button" :aria-pressed="String(g.kind === id)" @click="turnTo(id)">{{ k.name }}</button></div>
-        <p role="status"><b>{{ say }}</b><template v-if="g.phase === 'gioco' && g.secs"> · {{ left }} s</template></p>
+        <p v-if="g.phase !== 'gioco'" role="status"><b>{{ say }}</b></p>
         <template v-if="g.phase === 'scelta'">
           <div class="bk-times"><button v-for="t in times" :key="t" type="button" :aria-pressed="String(g.secs === t)" @click="g.secs = t">{{ t ? t + ' s' : 'Senza limite' }}</button></div>
           <button type="button" class="bk-enter" @click="challenge(g)">Sfida {{ g.nick }}</button></template>
@@ -259,6 +262,12 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
       </template></div>`,
     created() { this.times = TIMES; this.kinds = GAMES; },
     methods: {
+      flip() { // aperto a mano mentre si scrive: resta aperto finche' non si riprende a scrivere
+        if (!this.shut) { this.g.small = true; return; }
+        this.g.small = false;
+        this.peek = true;
+        this.leave();
+      },
       hush() { BK.setSound({ game: !BK.sound.game }); },
       turnTo(kind) { const { g } = this; if (g.kind !== kind) make(g.net, g.nick, '', 'scelta', g.secs, kind); },
       drop(c) { const i = this.cols[c].filter((x) => !this.g.cells[x]).pop(); if (i !== undefined) move(this.g, i); },
@@ -268,10 +277,77 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
   });
   const view = new Board().$mount(document.body.appendChild(document.createElement('div')));
   BK.trisView = view;
-  // sopra i messaggi, senza coprire la scheda utente
+
+  // In alto al centro della conversazione. La lista dei messaggi si accorcia di altrettanto (--bk-gioco, client.css):
+  // il gioco non copre niente e gli ultimi messaggi restano in vista. Mentre si scrive resta solo la barra.
+  const touch = window.matchMedia('(pointer: coarse)');
+  const listOf = () => document.querySelector('.kiwi-messagelist');
+  let bottom = true; // la chat e' in fondo: ci resta anche quando lo spazio cambia
+  let taken = 0;
+  document.addEventListener('scroll', (e) => {
+    const l = e.target;
+    if (l.classList && l.classList.contains('kiwi-messagelist')) bottom = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
+  }, true);
+  function place() {
+    const list = view.g && listOf();
+    const wrap = document.querySelector('.kiwi-wrap');
+    const drawer = window.innerWidth <= 769 && !!wrap && (wrap.classList.contains('kiwi-wrap--statebrowser-drawopen') || !!wrap.querySelector('.kiwi-container--sidebar-open'));
+    view.away = !list || drawer; // sul telefono l'elenco delle chat e la scheda utente coprono la conversazione
+    if (list) {
+      const r = list.getBoundingClientRect();
+      view.at = { left: Math.round(r.left + r.width / 2), top: Math.round(r.top + 8) };
+      view.room = Math.max(120, Math.min(300, Math.round(r.height * 0.5) - 100)); // meta' alla tavola, meta' ai messaggi
+      view.max = Math.round(Math.min(340, r.width - 16));
+    }
+    const h = list && view.$el.offsetHeight ? view.$el.offsetHeight + 16 : 0;
+    if (h !== taken) {
+      taken = h;
+      document.documentElement.style.setProperty('--bk-gioco', h + 'px');
+    }
+    if (list && bottom && list.scrollHeight - list.scrollTop - list.clientHeight > 1) list.scrollTop = list.scrollHeight;
+  }
+  const soon = () => Vue.nextTick(place);
+  if (window.ResizeObserver) {
+    const eye = new ResizeObserver(() => place());
+    view.$watch('g', (g) => soon() && Vue.nextTick(() => { eye.disconnect(); if (g && view.$el.nodeType === 1) eye.observe(view.$el); }));
+  }
+  view.$watch(() => view.g && [view.g.phase, view.g.kind, view.g.nick, view.shut], soon);
+  window.addEventListener('resize', soon);
+
+  // si scrive: al computer se c'e' del testo, sul telefono anche solo con la tastiera aperta
+  const editor = () => { const e = document.activeElement; return e && e.closest && e.closest('.kiwi-ircinput-editor') ? e : null; };
+  let tall = 0;
+  let wide = 0;
+  let since = 0; // la tastiera ci mette un attimo a salire
+  document.addEventListener('focusin', () => { if (editor()) { since = Date.now(); look(); } });
+  function look() {
+    if (!view.g) { view.typing = false; view.peek = false; return; }
+    const e = editor();
+    const v = window.visualViewport;
+    const h = v ? v.height * v.scale : window.innerHeight;
+    if (window.innerWidth !== wide) { wide = window.innerWidth; tall = 0; }
+    tall = Math.max(tall, h);
+    const text = !!e && !!(e.textContent.trim() || e.querySelector('img'));
+    const now = !!e && (text || (touch.matches && (h < tall - 120 || Date.now() - since < 1500)));
+    if (!now) view.peek = false;
+    view.typing = now;
+  }
+  document.addEventListener('input', () => { if (editor()) { view.peek = false; look(); } });
+  state.$on('input.raw', () => { // mandato: il gioco si riapre, e sul telefono si chiude la tastiera per fargli posto
+    setTimeout(() => {
+      const e = view.g && editor();
+      if (e && touch.matches && !view.g.small) e.blur();
+      look();
+    }, 60);
+  });
+  view.leave = () => { const e = editor(); if (e && touch.matches) e.blur(); };
+  let was = '';
   setInterval(() => {
-    const list = view.g && document.querySelector('.kiwi-messagelist');
-    if (list) view.right = Math.max(12, Math.round(window.innerWidth - list.getBoundingClientRect().right) + (window.innerWidth > 769 ? 20 : 12));
+    look();
+    const b = state.getActiveBuffer();
+    const id = b ? b.id : '';
+    if (id !== was) { was = id; bottom = true; }
+    if (view.g || taken) place();
   }, 300);
 
   kiwi.addUi('header_query', {
