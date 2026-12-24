@@ -538,7 +538,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <li>Niente insulti, spam o pubblicità. I moderatori possono allontanare chi disturba.</li>
       <li>Non fingerti un'altra persona, anche nel genere, e non mandare foto di altri senza permesso.</li>
       <li>Per entrare servono almeno {{ minAge }} anni, e alcuni canali sono riservati a chi ne ha 18. Se non indichi l'età, al primo file chiediamo se sei maggiorenne. Non dare telefono, indirizzo o dati bancari a chi conosci appena.</li></ul>
-      <p><a href="netiquette/" target="_blank" rel="noopener">Regole, consigli e netiquette</a> · <a href="chat-gratuita/" target="_blank" rel="noopener">Come funziona la chat</a></p>` },
+      <p class="bk-links"><a href="netiquette/" target="_blank" rel="noopener">Regole, consigli e netiquette</a> · <a href="chat-gratuita/" target="_blank" rel="noopener">Come funziona la chat</a></p>` },
     { id: 'anonima', name: 'Anonimato', html: `
       <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda. Chi guarda la tua scheda vede che usi Better Kiwi.</p>
       <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
@@ -555,7 +555,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     { id: 'chi', name: 'Chi siamo', html: `
       <p>Better Kiwi è un client IRC per il browser, basato su KiwiIRC. IRC è un sistema di chat aperto: noi facciamo la finestra, i canali e i moderatori sono del server a cui ti colleghi.</p>
       <p>Il server predefinito è SimosNap, rete IRC italiana. È un progetto indipendente: non siamo affiliati né approvati da SimosNap, dalle altre reti in elenco o dagli autori di KiwiIRC.</p>
-      <p><a href="CREDITI.txt" target="_blank">Crediti e licenze</a> · <a href="https://github.com/betterkiwiirc/betterkiwiirc" target="_blank" rel="noopener noreferrer">Pagina del progetto</a></p>` },
+      <p class="bk-links"><a href="CREDITI.txt" target="_blank">Crediti e licenze</a> · <a href="https://github.com/betterkiwiirc/betterkiwiirc" target="_blank" rel="noopener noreferrer">Pagina del progetto</a></p>` },
   ];
   // segnalazioni e idee: moduli pubblici su GitHub, con versione e browser gia' scritti (chi segnala li vede e li puo' togliere)
   const PROJECT = 'https://github.com/betterkiwiirc/betterkiwiirc';
@@ -648,15 +648,15 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
             <label>Età<input v-model.number="age" type="number" name="age" inputmode="numeric" :min="minAge" max="99" placeholder="facoltativa"></label>
             <label>Genere<select v-model="sex" name="sex"><option value="">Non indicato</option><option value="F">Donna</option><option value="M">Uomo</option><option value="O">Altro</option></select></label>
           </div>
-          <p class="bk-help" :class="{ bad: !ageOk }">{{ ageOk ? age && age < 18 ? 'Sotto i 18 anni si chatta soltanto: niente foto, audio e file.' : 'Facoltativi: aiutano a trovare con chi parlare. Li vede chiunque sia in chat.' : 'L\\u2019età va da ' + minAge + ' a 99 anni, oppure lasciala vuota.' }}</p>
+          <p class="bk-help bk-who" :class="{ bad: !ageOk }">{{ ageOk ? age && age < 18 ? 'Sotto i 18 anni si chatta soltanto: niente foto, audio e file.' : 'Facoltativi, li vede chiunque sia in chat. Sotto i 18 anni ci sono restrizioni su foto, audio, file e alcuni canali.' : 'L\\u2019età va da ' + minAge + ' a 99 anni, oppure lasciala vuota.' }}</p>
           <div class="bk-row">
             <label>Server<select v-model="server" name="server"><option v-for="s in servers" :key="s.id" :value="s.id">{{ s.name }}</option><option value="*">Altro indirizzo…</option></select></label>
             <label>Password del nick<input v-model="password" type="password" name="password" autocomplete="current-password" placeholder="solo se registrato"></label>
           </div>
           <label v-if="server === '*'" class="bk-where bk-address">Indirizzo<input v-model.trim="custom" name="address" placeholder="wss://…" autocapitalize="off" spellcheck="false"></label>
           <p class="bk-help bk-server" :class="{ bad: reach === 'no' || (server === '*' && custom && !place) }" role="status">{{ serverNote }}</p>
-          <button type="button" class="bk-more-go" :aria-expanded="String(more)" aria-controls="bk-dettagli" @click="open = !more"><span>{{ more ? 'Chiudi i dettagli facoltativi' : 'Aggiungi altri dettagli' }}
-            <small>Città, messaggio personale, canali, Ricordami</small></span><i class="fa" :class="more ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i></button>
+          <button type="button" class="bk-apri" :aria-expanded="String(more)" aria-controls="bk-dettagli" @click="open = !more"><span>{{ more ? 'Chiudi i dettagli facoltativi' : 'Aggiungi altri dettagli' }}
+            <small>Città, messaggio personale, canali, "sta scrivendo"</small></span><i class="fa" :class="more ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i></button>
           <p v-show="!more" class="bk-help bk-sum">{{ summary }}</p>
           <div v-show="more" id="bk-dettagli">
             <label>Città<input v-model.trim="city" name="city" maxlength="40" autocomplete="off"></label>
@@ -664,11 +664,11 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
             <p class="bk-help" :class="{ bad: mottoBad }">{{ mottoBad || (motto ? 'Città e messaggio li legge chiunque apra la tua scheda, anche con altri client.' : 'Se lo lasci vuoto, nella tua scheda c\\u2019è "Better Kiwi - come KiwiIRC, ma meglio".') }}</p>
             <label>Canali<input v-model.trim="channels" name="channels" autocapitalize="off" spellcheck="false" placeholder="#canale"></label>
             <p v-if="adultRoom" class="bk-help">{{ adultRoom }} è un canale per adulti: se non ti interessa, toglilo da qui.</p>
-            <label class="bk-check"><input v-model="keep" type="checkbox" name="keep"><span>Ricordami su questo dispositivo
-              <small>Conserva questi dati, la password e le chat private degli ultimi 14 giorni. Lascialo spento sui dispositivi condivisi.</small></span></label>
             <label class="bk-check bk-writes"><input :checked="typing.on" type="checkbox" @change="setTyping($event.target.checked)"><span>Mostra "sta scrivendo…"
               <small>Vedi quando gli altri scrivono, e loro vedono quando scrivi tu. Se è spento, nessuna delle due cose.</small></span></label>
           </div>
+          <label class="bk-check bk-keep"><input v-model="keep" type="checkbox" name="keep"><span>Ricordami su questo dispositivo
+            <small>Conserva questi dati, la password e le chat private degli ultimi 14 giorni. Lascialo spento sui dispositivi condivisi.</small></span></label>
           <label class="bk-check bk-rules"><input v-model="rules" type="checkbox" name="rules"><span>Ho letto e accetto <a href="netiquette/" target="_blank" rel="noopener noreferrer">regole, consigli e netiquette</a>
             <small>Senza questa conferma non si entra in chat.</small></span></label>
           <button class="bk-go" :disabled="working || !ready">{{ working ? 'Mi collego…' : 'Entra in chat' }}</button>
@@ -702,12 +702,11 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       more() { return this.open || !!this.mottoBad; }, // un errore non resta mai nascosto
       // il canale in piu' per adulti, finche' e' quello proposto da noi
       adultRoom() { const r = this.row; return r && r.adult && this.usual(r.id, this.age) === r.adult && this.isUsual(this.channels) ? r.adult.split(', ').pop() : ''; },
-      // che cosa succede se non si apre niente: canali e scheda, detti prima di entrare
+      // i canali si dicono anche a dettagli chiusi; quello che riguarda la scheda sta dentro (scelta di Zafirho)
       summary() {
         const all = this.channels.split(',').map((x) => x.trim().split(/\s+/)[0]).filter(Boolean);
         const rooms = all.length > 3 ? all.slice(0, 2).join(', ') + ' e altri ' + (all.length - 2) : all.join(' e ');
-        return (rooms ? 'Entri in ' + rooms + (this.adultRoom ? ' (per adulti)' : '') + '.' : 'Non entri in nessun canale: lo scegli dopo.')
-          + ' Nella tua scheda: "' + (BK.motto.clean(this.motto) || BK.motto.DEFAULT) + '".';
+        return rooms ? 'Entri in ' + rooms + (this.adultRoom ? ' (per adulti)' : '') + '.' : 'Non entri in nessun canale: lo scegli dopo.';
       },
       mottoBad() { return BK.motto.bad(BK.motto.clean(this.motto)); },
       ready() { return this.nickOk && this.ageOk && !this.mottoBad && !!this.place && this.rules; },

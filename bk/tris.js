@@ -96,6 +96,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
     const g = games[low(nick)];
     if (g && g.net === n.id && g.phase !== 'chiusa') { g.small = false; return; }
     if (BK.isBlocked(nick)) { BK.toast('Hai bloccato ' + nick + ': sblocca per giocare.'); return; }
+    if (n.state === 'connected' && !n.ircClient.network.cap.isEnabled('message-tags')) { BK.toast('Su questo server i giochi non funzionano.'); return; }
     if (BK.ours(n, nick) === 'no') { BK.notOurs(n, nick); return; }
     const last = BK.read('tris_v1');
     const kind = BK.read('gioco_v1');

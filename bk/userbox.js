@@ -82,12 +82,14 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
   // 'si', 'no', oppure '' quando ancora non si sa: in quel caso non si nega niente.
   // Fino alla 0.16 il nome era Better KiwiIrc: chi ha ancora la pagina vecchia aperta va riconosciuto.
   const OURS = /(^|\] )Better Kiwi(?:Irc)?(?:(?::| -).*)?$/; // dopo i due punti c'e' il messaggio personale (motto.js)
+  const masks = () => !!BK.server && ((state.settings.betterKiwi || {}).servers || []).some((x) => x.id === BK.server.id && x.masks);
   function ours(n, nick) {
     const user = n && state.getUser(n.id, nick);
     const w = n && store.seen[key(n, nick)];
     const names = [user && user.realname, w && w.ev.real_name].map((x) => String(x || '').trim()).filter(Boolean);
     if (names.some((x) => OURS.test(x))) return 'si';
     if (w && w.ev.error) return '';
+    if (masks()) return ''; // il server sostituisce il nome reale: non si puo' sapere
     return names.length ? 'no' : '';
   }
   BK.ours = ours;

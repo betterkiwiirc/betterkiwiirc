@@ -296,15 +296,17 @@ a.bk-link { display: inline-flex; align-items: center; color: inherit !important
 .bk-home .bk-row + .bk-row { margin-top: 12px; }
 .bk-home .bk-where, .bk-home .bk-say { margin-bottom: 0; }
 .bk-home .bk-address { margin-top: 12px; }
-.bk-more-go { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px; box-sizing: border-box; border: 1px solid #5a5f45; background: transparent; color: #f1efe6; text-align: left; line-height: 1.3; }
-.bk-more-go span { flex: 1; min-width: 0; font-size: 15px; }
-.bk-more-go small { display: block; font-size: 13px; }
-.bk-more-go i { flex: none; color: #f2b632; }
+.bk-apri { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px; box-sizing: border-box; border: 1px solid #5a5f45; background: transparent; color: #f1efe6; text-align: left; line-height: 1.3; }
+.bk-apri span { flex: 1; min-width: 0; font-size: 15px; }
+.bk-apri small { display: block; font-size: 13px; }
+.bk-apri i { flex: none; color: #f2b632; }
 #bk-dettagli { padding-top: 14px; }
 #bk-dettagli > label:not(.bk-check) { margin-bottom: 0; }
 #bk-dettagli .bk-say { margin-top: 12px; }
-@media (min-width: 800px) { .bk-home form.bk-card { display: flex; flex-direction: column; } .bk-home form.bk-card > .bk-help:not(.bk-sum) { margin-bottom: 18px; } .bk-home form.bk-card > .bk-rules { margin-top: auto; } }
-@media (max-width: 799px) { .bk-home .bk-sum { min-height: 4.05em; } }
+@media (min-width: 800px) { .bk-home form.bk-card { display: flex; flex-direction: column; } .bk-home form.bk-card > .bk-help:not(.bk-sum) { margin-bottom: 18px; } .bk-home form.bk-card > .bk-keep { margin-top: auto; } }
+.bk-home .bk-sum { min-height: 1.35em; }
+@media (max-width: 799px) { .bk-home .bk-sum { min-height: 2.7em; } .bk-home .bk-who { min-height: 4.05em; } }
+.bk-pages .bk-links { text-align: center; margin: 12px 0 0; }
 .bk-card input[readonly] { color: #c0bda9; background: transparent; }
 .bk-help { min-height: 2.7em; margin: 5px 0 10px; font-size: 13px; line-height: 1.35; color: #c0bda9; }
 .bk-help.bad { color: #ffab9c; }

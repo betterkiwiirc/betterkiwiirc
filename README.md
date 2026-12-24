@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.9
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.10
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -48,14 +48,14 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Chat private a bolle, come nelle app di messaggistica: gli altri a sinistra, i tuoi messaggi a destra. Si parte dal tema scuro; dalle impostazioni si sceglie quello chiaro, con o senza disegni sullo sfondo.
 - Chat private aperte sempre a portata di dito, con contatori solo per privati e menzioni.
 - Rientro automatico dopo una caduta della connessione, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.
-- Scelta del server: SimosNap è il predefinito, le altre reti funzionano se accettano collegamenti da altri siti.
+- Scelta del server: SimosNap è il predefinito, in elenco c'è anche Azzurra. Le altre reti funzionano se accettano collegamenti da altri siti.
 - Risposta a un singolo messaggio, nei canali e in privato: si trascina di lato, col dito o col mouse.
 - Doppio tocco o doppio clic: cuoricino. Altre reazioni ed eliminazione dei propri messaggi: tocco lungo sul telefono, faccina passando col mouse.
 - "Sta scrivendo…" reciproco: lo vede solo chi lo tiene acceso per sé.
 - Ricerca nei messaggi, in una chat o in tutte: un tocco sul risultato porta al messaggio.
 - Un canale o una chat privata si può silenziare per un'ora, per otto o finché non si riattiva.
 - Tris e Forza 4 nelle chat private con chi usa Better Kiwi, con tempo e punteggio.
-- Ingresso leggero: basta scegliere un nick e accettare le regole. Età, genere e password sono facoltativi; città, messaggio, canali e preferenze stanno in una sezione chiusa.
+- Ingresso leggero: basta scegliere un nick e accettare le regole. Età, genere e password sono facoltativi; città, messaggio e canali stanno in una sezione chiusa.
 - Messaggio personale facoltativo, anche senza registrarsi: poche parole nella tua scheda, che legge pure chi usa altri client.
 - Avatar per chi ha il nick registrato.
 - Lista amici, videochiamate dal browser, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
