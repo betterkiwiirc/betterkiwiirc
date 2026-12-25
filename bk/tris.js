@@ -353,7 +353,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
   }, 300);
 
   kiwi.addUi('header_query', {
-    template: `<div v-if="on" class="bk-head"><a class="bk-tris-go" :class="{ off }" :title="off ? 'Giochi: serve Better Kiwi da entrambe le parti' : 'Gioca: Tris o Forza 4'" aria-label="Gioca: Tris o Forza 4" :aria-disabled="String(off)" @click="go"><i class="fa fa-gamepad" aria-hidden="true"></i></a></div>`,
+    template: `<div v-if="on" class="bk-head"><a class="bk-tris-go" :class="{ off }" :title="off ? 'Giochi: serve Better Kiwi da entrambe le parti' : 'Gioca: Tris o Forza 4'" :aria-label="off ? 'Giochi: serve Better Kiwi da entrambe le parti' : 'Gioca: Tris o Forza 4'" role="button" tabindex="0" @click="go" @keydown.enter.prevent="go" @keydown.space.prevent="go"><i class="fa fa-gamepad" aria-hidden="true"></i></a></div>`,
     computed: { on() { const b = state.getActiveBuffer(); return !!b && b.isQuery() && !BK.isService(b.name); }, off() { const b = state.getActiveBuffer(); return !!b && BK.ours(b.getNetwork(), b.name) === 'no'; } },
     methods: { go() { const b = state.getActiveBuffer(); BK.tris(b.getNetwork(), b.name); } },
   });

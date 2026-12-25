@@ -137,7 +137,7 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
       },
     },
     watch: { b() { this.on = false; } },
-    template: `<div v-if="on" id="bk-more" role="menu" aria-label="Menu della chat" :style="{ top: top + 'px', right: right + 'px' }" @keydown.esc="shut">
+    template: `<div v-if="on" id="bk-more" role="menu" aria-label="Menu della chat" :style="{ top: top + 'px', right: right + 'px' }" @keydown.esc="shut" @keydown.down.prevent="step(1)" @keydown.up.prevent="step(-1)">
       <template v-if="mode === 'block'">
         <p>{{ nick }}</p>
         <button v-if="passed" type="button" role="menuitem" class="bk-how-pass" @click="resume"><i class="fa fa-check" aria-hidden="true"></i> <span>Riprendi a chattare<small>Non la ignori più</small></span></button>
@@ -151,7 +151,7 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
         <p v-if="reg" class="bk-more-reg"><i class="fa" :class="reg[0]" aria-hidden="true"></i> {{ reg[1] }}</p>
         <button type="button" role="menuitem" @click="find"><i class="fa fa-search" aria-hidden="true"></i> Cerca nella chat</button>
         <button v-if="quiet" type="button" role="menuitem" @click="mute(null)"><i class="fa fa-bell" aria-hidden="true"></i> <span>Riattiva gli avvisi<small>Silenziata {{ until }}</small></span></button>
-        <button v-else type="button" role="menuitem" @click="mode = 'times'"><i class="fa fa-bell-slash" aria-hidden="true"></i> Silenzia gli avvisi</button>
+        <button v-else type="button" role="menuitem" @click="mode = 'times'; first()"><i class="fa fa-bell-slash" aria-hidden="true"></i> Silenzia gli avvisi</button>
         <template v-if="query">
           <button type="button" role="menuitem" @click="play"><i class="fa fa-gamepad" aria-hidden="true"></i> Gioca: Tris o Forza 4</button>
           <button type="button" role="menuitem" @click="press('exportChat')"><i class="fa fa-download" aria-hidden="true"></i> Esporta la chat</button>
@@ -160,11 +160,16 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
       </template></div>`,
     methods: {
       flip(at, block, nick) {
-        if (this.on) { this.shut(); return; }
+        if (this.on && this.back === at) { this.shut(); return; }
         const r = at.getBoundingClientRect();
         this.back = at;
         Object.assign(this, { on: true, mode: block ? 'block' : '', block, nick: nick || this.b.name, top: Math.max(8, Math.min(window.innerHeight - 250, Math.round(r.bottom + 4))), right: Math.max(8, Math.min(window.innerWidth - Math.min(290, window.innerWidth - 16) - 8, Math.round(window.innerWidth - r.right))) });
-        this.$nextTick(() => this.$el.querySelector('button').focus({ preventScroll: true }));
+        this.first();
+      },
+      first() { this.$nextTick(() => this.$el.querySelector('button').focus({ preventScroll: true })); },
+      step(by) {
+        const all = [...this.$el.querySelectorAll('button')];
+        all[(all.indexOf(document.activeElement) + by + all.length) % all.length].focus({ preventScroll: true });
       },
       shut() { this.on = false; if (this.back && this.back.isConnected) this.back.focus({ preventScroll: true }); },
       pass() { this.on = false; BK.pass(this.b.getNetwork(), this.nick); },

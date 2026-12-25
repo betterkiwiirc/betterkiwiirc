@@ -21,6 +21,8 @@ kiwi.plugin('better-columns', (kiwi) => {
     if (w) root.style.setProperty('--bk-' + name, fit(name, w) + 'px');
     else root.style.removeProperty('--bk-' + name);
   }
+  // la misura, per chi usa un lettore di schermo
+  const tell = (h, box, name) => Object.entries({ min: COLS[name].min, max: COLS[name].max, now: box.offsetWidth }).forEach(([k, v]) => h.setAttribute('aria-value' + k, v));
   const applyAll = () => Object.keys(COLS).forEach(apply);
   // Kiwi misura lo spazio solo quando cambia la finestra
   const done = () => { BK.write(KEY, saved); window.dispatchEvent(new Event('resize')); };
@@ -74,8 +76,11 @@ kiwi.plugin('better-columns', (kiwi) => {
       e.stopPropagation();
       saved[nameOf()] = fit(nameOf(), box.offsetWidth + step * grow);
       apply(nameOf());
+      tell(h, box, nameOf());
       done();
     });
+    h.addEventListener('focus', () => tell(h, box, nameOf()));
+    tell(h, box, nameOf());
     box.appendChild(h);
   }
 

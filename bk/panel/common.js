@@ -65,7 +65,7 @@
   });
 
   const MIN_HOURS = 48;
-  // tipi di file proposti nelle impostazioni (nessuno e' attivo di base)
+  // tipi di file proposti nelle impostazioni (nessuno è attivo di base)
   const SUGGESTED_EXTS = ['gif', 'gifv', 'exe', 'scr', 'bat', 'cmd', 'apk', 'vbs', 'js', 'zip', 'rar'];
   const OLD_HARASS = 'Avviso automatico: {nick} ({ident}@{host}), i tuoi messaggi del {data} sono stati salvati e ' +
     'verranno segnalati ai moderatori di SimosNap e, se necessario, alle autorita competenti. Sei stato bloccato.';
@@ -221,7 +221,7 @@
   }
 
   // Il link in chat (https://media.simosnap.com/files/<codice>/<nome>) apre una pagina HTML di anteprima.
-  // Il file vero e' https://media.simosnap.com/<codice>/<nome>.
+  // Il file vero è https://media.simosnap.com/<codice>/<nome>.
   const MEDIA_RE = /^https:\/\/media\.simosnap\.com\/(?:files\/)?([0-9a-f]{16,64})\/([^/?#]+)$/i;
 
   function mediaUrl(raw) {
@@ -248,7 +248,7 @@
     };
   }
 
-  // Siti di condivisione immagini usati da chi non puo' caricare file su Kiwi.
+  // Siti di condivisione immagini usati da chi non può caricare file su Kiwi.
   const IMG_SITES = [
     { name: 'ibb', page: /^(?:www\.)?(?:ibb\.co|imgbb\.com)$/i, direct: /^i\.ibb\.co$/i },
     { name: 'postimg', page: /^(?:www\.)?(?:postimg\.cc|postimages\.org)$/i, direct: /^i\.postimg\.cc$/i },

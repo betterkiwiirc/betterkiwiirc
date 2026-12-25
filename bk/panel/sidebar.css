@@ -90,7 +90,24 @@ button.linkish:hover { color: var(--accent); text-decoration: underline; }
 .chip { background: none; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); padding: 1px 9px; font-size: 11px; cursor: pointer; }
 .chip.on { border-color: var(--accent); color: #fff; background: var(--accent); }
 
+:root { --bg: #1f2118; --card: #2a2d20; --line: #434733; --text: #f1efe6; --muted: #c0bda9; --accent: #f2b632; --ok: #2b6b43; }
+html { color-scheme: dark; accent-color: #f2b632; }
 a { color: #f2c55c; }
+input[type=text], input[type=password], input[type=number], input[type=search], select, textarea { min-height: 34px; background: #16180f; border-color: #5a5f45; border-radius: 8px; padding: 6px 9px; }
+input::placeholder, textarea::placeholder { color: #a5a28f; opacity: 1; }
+input[type=checkbox] { flex: none; width: 18px; height: 18px; margin-top: 0 !important; }
+input[type=file] { max-width: 100%; font: inherit; }
+button.btn, input::file-selector-button { min-height: 34px; padding: 6px 13px; border: 1px solid #7a7f62; border-radius: 8px; background: transparent; color: var(--text); font: 600 12px system-ui, sans-serif; cursor: pointer; }
+button.btn:hover, input::file-selector-button:hover { background: #434733; }
+button.btn.primary, .badge.accent, .chip.on { background: var(--accent); border-color: var(--accent); color: #221c08; }
+button.btn.primary:hover { background: #ffc94d; }
+button.btn.danger:hover { background: #a03e3e; }
+.banner { background: #55391a; border-color: #8a5d22; color: #ffe9c2; }
+code { background: #16180f; }
+.hint + button.btn { margin-top: 9px; }
+.chips { gap: 6px; }
+.chip { min-height: 28px; padding: 3px 11px; border-color: #7a7f62; color: var(--text); font-size: 12px; }
+:focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
 /* logo grande nella configurazione iniziale */
 .wiz .logo { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 2px 0 20px; }
 body.typing .wiz .logo { display: none; }

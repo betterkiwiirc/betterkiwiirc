@@ -76,11 +76,11 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
           <select :value="look.font" @change="set({ font: $event.target.value })"><option v-for="f in fonts" :key="f[0]" :value="f[0]">{{ f[1] }}</option></select></label>
         <div class="bk-line"><span>Dimensione del testo</span>${sizeButtons}</div>
         <p class="bk-sample"><span class="kiwi-messagelist-body">Così si leggeranno i messaggi della chat 🙂</span></p>
-        <label class="u-checkbox-wrapper"><span>Mostra avatar nella lista utenti</span><input v-model="avatars" type="checkbox"></label>
+        <label class="u-checkbox-wrapper"><span>Mostra le foto profilo nella lista delle persone</span><input v-model="avatars" type="checkbox"></label>
         <label class="u-checkbox-wrapper"><span>Mostra ingressi e uscite nel canale</span><input v-model="joins" type="checkbox"></label>
         <label class="u-checkbox-wrapper"><span>Mostra messaggi tecnici del server</span><input v-model="raw" type="checkbox"></label>
-        ${BK.home ? `<p class="bk-mine"><button type="button" @click="avatar">Il tuo avatar</button></p>
-        <p class="bk-note">Per caricarlo serve un nick registrato.</p>` : ''}
+        ${BK.home ? `<p class="bk-mine"><button type="button" @click="avatar">La tua foto profilo</button></p>
+        <p class="bk-note">Per caricarla serve un nick registrato.</p>` : ''}
         <p class="bk-note">Il tema si sceglie nella scheda Generali: Bolle Notte è quello di partenza, Bolle è chiaro. Le versioni "sfumate" non hanno i disegni sullo sfondo.</p>
       </div></div>`,
     methods: { avatar: () => BK.openAvatar() },
@@ -482,7 +482,8 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         <label>Password<input v-model="pass" type="password" autocomplete="new-password" minlength="5" required></label>
         <label>Ripeti la password<input v-model="again" type="password" autocomplete="new-password" required></label>
         <p v-if="bad" class="bk-bad">{{ bad }}</p>
-        <button class="bk-go" :disabled="!!bad || !mail || !pass || !again || left > 0 || busy">{{ left > 0 ? 'Aspetta ' + left + ' s: il server vuole il nick in uso da un minuto' : busy ? 'Aspetto NickServ…' : 'Registra' }}</button>
+        <p v-if="left > 0">Prima di registrarlo, il server vuole il nick in uso da un minuto.</p>
+        <button class="bk-go" :disabled="!!bad || !mail || !pass || !again || left > 0 || busy">{{ left > 0 ? 'Registra tra ' + left + ' s' : busy ? 'Aspetto NickServ…' : 'Registra' }}</button>
       </form>
       <form v-if="step === 'login'" @submit.prevent="identify">
         <label>Password del nick<input v-model="pass" type="password" autocomplete="current-password" required></label>
@@ -581,7 +582,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
   // nelle chat private da telefono lo spazio serve al resto: per registrarsi c'e' il menu a sinistra
   kiwi.addUi('header_query', Object.assign({}, Who, { template: Who.template.replace('"bk-head"', '"bk-head query"') }));
   kiwi.addUi('header_channel', {
-    template: '<div class="bk-head"><a title="Tutti i canali" aria-label="Tutti i canali" @click="go"><i class="fa fa-list" aria-hidden="true"></i></a></div>',
+    template: '<div class="bk-head"><a role="button" tabindex="0" title="Tutti i canali" aria-label="Tutti i canali" @click="go" @keydown.enter.prevent="go" @keydown.space.prevent="go"><i class="fa fa-list" aria-hidden="true"></i></a></div>',
     methods: {
       go() {
         const n = network();

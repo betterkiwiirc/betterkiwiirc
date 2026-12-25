@@ -12,12 +12,12 @@
 <meta property="og:image" content="https://betterkiwi.it/bk/icons/icon-192.png">
 <title>Better Kiwi - file a tempo</title>
 <link rel="icon" type="image/png" sizes="96x96" href="bk/icons/icon-96.png">
-<link rel="stylesheet" href="bk/client.css?v=b6c85d42">
-<script src="bk/once.js?v=b6c85d42"></script>
+<link rel="stylesheet" href="bk/client.css?v=cd613ee0">
+<script src="bk/once.js?v=cd613ee0"></script>
 </head>
 <body>
 <div class="bk-start"><main class="bk-card" id="card">
-  <header><img src="bk/icons/icon-192.png" alt="" width="72" height="72"><div><img class="bk-v-logo" src="bk/icons/nome.svg" alt="Better Kiwi" width="150" height="25"><h1 id="title">File a tempo</h1><p>Mandato dalla chat</p></div></header>
+  <header><img src="bk/icons/icon-192.png" alt="" width="72" height="72"><div><img class="bk-v-logo" src="bk/icons/nome.svg" alt="Better Kiwi" width="150" height="25"><h1 id="title">File a tempo</h1><p>Dalla chat</p></div></header>
   <div id="body"><p>Per aprirlo serve JavaScript.</p></div>
   <section id="invite" class="bk-invite">
     <h2>Ti piacciono le foto che si cancellano da sole?</h2>
@@ -109,6 +109,7 @@
     if (!it) { over(); add('p', 'bk-error', 'Il link non è completo: copialo per intero dalla chat.'); return; }
     document.getElementById('title').textContent = BKOnce.name(it);
     const state = BKOnce.stateOf(it);
+    const o = ['audio', 'video', 'file'].includes(it.kind) ? 'o' : 'a'; // la foto, il video
     if (message && message.includes(BKOnce.GONE)) {
       over();
       add('p', 'bk-info', 'Questo file si è già cancellato da solo: era a tempo.');
@@ -117,7 +118,7 @@
     if (message) add('p', 'bk-error', message);
     if (state) {
       over();
-      add('p', 'bk-info', state === 'segnalata' ? 'L\'hai segnalato.' : state === 'tenuta' ? 'L\'hai tenuto. Dal sito è stato cancellato.' : (it.kind === 'audio' ? 'Ascoltato' : 'Visto') + ' e cancellato dal sito, come promesso.');
+      add('p', 'bk-info', state === 'segnalata' ? `L'hai segnalat${o}.` : state === 'tenuta' ? `L'hai tenut${o}. Dal sito è stat${o} cancellat${o}.` : `${it.kind === 'audio' ? 'Ascoltat' : 'Vist'}${o} e cancellat${o} dal sito, come promesso.`);
       return;
     }
     const what = { audio: 'apri l\'audio', video: 'apri il video', file: 'apri il documento' }[it.kind] || 'apri la foto';
@@ -129,7 +130,7 @@
       open.onclick = () => { p.remove(); open.remove(); again(); };
       return;
     }
-    add('p', '', 'Si apre una volta sola. Dopo viene cancellato dal sito, e chi l\'ha mandato può accorgersene.');
+    add('p', '', `Si apre una volta sola. Dopo viene cancellat${o} dal sito, e chi l'ha mandat${o} può accorgersene.`);
     add('p', '', rule);
     const go = add('button', 'bk-go', yes);
     go.onclick = async () => {
@@ -137,7 +138,7 @@
       go.textContent = 'Carico…';
       try { await BKOnce.open(it, { report }); } catch (e) { draw('Non si apre: ' + e.message + '.'); }
     };
-    if (!message) { const r = add('button', 'bk-plain', 'Segnala senza aprirlo'); r.onclick = () => { BKOnce.mark(it, 'segnalata'); report(null); }; }
+    if (!message) { const r = add('button', 'bk-plain', `Segnala senza aprirl${o}`); r.onclick = () => { BKOnce.mark(it, 'segnalata'); report(null); }; }
   }
   if (it) BKOnce.watch((code, s) => { if (code === it.code && s !== 'aperta' && s !== 'segnalata') draw(); });
   addEventListener('hashchange', () => location.reload());

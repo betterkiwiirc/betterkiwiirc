@@ -197,11 +197,8 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     for (const b of ev.blocks) if (typeof b.content === 'string') b.content = b.content.replace(/ - per vederla scrivi nel browser ibb\.co\/ seguito dal codice/, '');
     for (const b of ev.blocks) {
       const w = b.type === 'url' && b.meta ? what(b.meta.url) : null;
-      if (w && (w.once || w.risky)) Object.assign(b, { type: 'text', content: '', containsContent: false, meta: {} }); // si apre solo dal pulsante
-      else if (w) {
-        b.content = 'apri';
-        if (w.kind === 'call' || w.kind === 'chat') b.meta = Object.assign({}, b.meta, { url: w.url }); // senza passare dalla nostra pagina
-      }
+      if (w && (w.once || w.risky || w.kind === 'call' || w.kind === 'chat')) Object.assign(b, { type: 'text', content: '', containsContent: false, meta: {} }); // si apre solo dal pulsante
+      else if (w) b.content = 'apri';
     }
   });
 
@@ -350,10 +347,11 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         <button v-if="state !== 'ritirata' && !over && !(fate && fate.done)" type="button" class="bk-link" :disabled="busy" @click="undo">{{ busy ? 'Cancello…' : 'Cancella ora' }}</button></template>
       <template v-else>
         <button v-if="!state && !over" type="button" class="bk-pill" :disabled="busy" @click="open"><i class="fa" :class="item.once.kind === 'audio' ? 'fa-volume-up' : 'fa-eye'" aria-hidden="true"></i> {{ busy ? 'Carico…' : item.once.kind === 'audio' ? 'Ascolta' : 'Apri la foto' }}</button>
-        <button v-if="!state && !over && !busy" type="button" class="bk-link" @click="$emit('discard')">Scarta</button>
         <span v-if="state" class="bk-gone">{{ said }}</span>
         <small v-if="told && !state && !over" class="bk-gone bk-told">Chi l'ha mandata saprà se {{ hear }}.</small>
-        <small v-if="note" class="bk-gone">{{ note }}</small><div ref="place"></div></template></div>`,
+        <small v-if="note" class="bk-gone">{{ note }}</small><div ref="place"></div>
+        <div class="bk-acts"><button v-if="!state && !over && !busy" type="button" class="bk-link" @click="$emit('discard')">Scarta</button>
+          <button type="button" class="bk-link" @click="report()">Segnala</button></div></template></div>`,
     data() { return { state: BKOnce.stateOf(this.item.once), busy: !this.own && BKOnce.loading(this.item.once), note: '', over: false }; },
     computed: {
       hear() { return this.item.once.kind === 'audio' ? 'l\'ascolti' : 'la apri'; },
@@ -472,9 +470,9 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       <small v-if="error && !shut" class="bk-gone">{{ error }}</small>
       <small v-if="item.small && !gone && !shut" class="bk-gone"><template v-if="img">Anteprima piccola. </template><a class="bk-link" :href="item.small" target="_blank" rel="noopener noreferrer">Apri quella grande su ImgBB</a></small>
       <small v-if="own && fate && !inner && !shut && item.kind !== 'once'" class="bk-gone bk-fate"><i class="fa" :class="fate.icon" aria-hidden="true"></i> {{ fate.text }}</small>
-      <div v-if="!own && !gone && !shut && !got && file_" class="bk-acts">
+      <div v-if="!own && !gone && !shut && !got && file_ && item.kind !== 'once'" class="bk-acts">
         <button v-if="item.kind === 'image' && img" type="button" class="bk-link" @click="big">Ingrandisci</button>
-        <button v-if="item.kind !== 'once'" type="button" class="bk-link" @click="discard">Scarta</button>
+        <button type="button" class="bk-link" @click="discard">Scarta</button>
         <button v-if="item.kind === 'image' && !error" type="button" class="bk-link" @click="verify">Verifica</button>
         <button type="button" class="bk-link" @click="report()">Segnala</button></div></div>`,
     data: () => ({ img: '', busy: false, error: '', gone: '', got: null }),

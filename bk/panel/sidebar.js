@@ -243,7 +243,7 @@
 
   function hoursOptions(selected) {
     const opts = [
-      [48, '48 ore'],
+      [48, '2 giorni'],
       [72, '3 giorni'],
       [168, '7 giorni'],
       [336, '14 giorni'],
@@ -348,8 +348,8 @@
     root.textContent = '';
 
     // aggiunta
-    const target = h('input', { type: 'text', placeholder: 'nick oppure *!*@host' });
-    const dur = h('select', {}, hoursOptions(settings.hours.manuale));
+    const target = h('input', { type: 'text', 'aria-label': 'Chi bloccare', placeholder: 'nick oppure *!*@host' });
+    const dur = h('select', { 'aria-label': 'Durata del blocco' }, hoursOptions(settings.hours.manuale));
     root.appendChild(h('h2', { text: 'Blocca qualcuno' }));
     root.appendChild(
       h('div', { class: 'card' },
@@ -376,7 +376,7 @@
             },
           })
         ),
-        h('div', { class: 'hint', text: 'Per un nick serve una connessione attiva a Kiwi (per conoscere il suo host). Il blocco minimo e\' di 48 ore.' })
+        h('div', { class: 'hint', text: 'Per un nick serve una connessione attiva a Kiwi (per conoscere il suo host). Il blocco minimo è di 2 giorni.' })
       )
     );
 
@@ -414,7 +414,7 @@
     const root = document.getElementById('tab-amici');
     if (root.contains(document.activeElement) && document.activeElement.tagName !== 'BUTTON') return; // non disturbare chi scrive
     root.textContent = '';
-    const fnick = h('input', { type: 'text', placeholder: 'nick dell\'amico' });
+    const fnick = h('input', { type: 'text', placeholder: 'nick da aggiungere', 'aria-label': 'Nick da aggiungere agli amici' });
     const friendsAdd = (
       h('div', { class: 'row' },
         h('span', { class: 'grow' }, fnick),
@@ -433,7 +433,7 @@
       )
     );
     const fbox = h('div', { style: 'margin-top:6px' });
-    if (!state.friends.length) fbox.appendChild(h('div', { class: 'empty', text: 'Nessun amico in lista.' }));
+    if (!state.friends.length) fbox.appendChild(h('div', { class: 'empty', text: 'La lista è vuota.' }));
     const isOn = (f) => parent.BK.friends.online.has(f.nick.toLowerCase());
     for (const f of state.friends.slice().sort((a, b) => isOn(b) - isOn(a) || a.nick.localeCompare(b.nick))) {
       const fs = friendStatus.get(f.nick.toLowerCase());
@@ -461,9 +461,9 @@
   }
 
   function blockItem(e, server) {
-    const ext = h('select', {},
-      h('option', { value: '', text: 'Cambia durata...' }),
-      h('option', { value: '48', text: '48 ore da adesso' }),
+    const ext = h('select', { 'aria-label': 'Cambia durata' },
+      h('option', { value: '', text: 'Cambia durata…' }),
+      h('option', { value: '48', text: '2 giorni da adesso' }),
       h('option', { value: '168', text: '7 giorni da adesso' }),
       h('option', { value: '720', text: '30 giorni da adesso' }),
       h('option', { value: '0', text: 'Per sempre' })
@@ -530,7 +530,7 @@
       root.appendChild(box);
       root.appendChild(h('h2', { text: 'File ricevuti' }));
     }
-    const sel = h('select', { onchange: (e) => { fileFilter = e.target.value; renderFile(); } },
+    const sel = h('select', { 'aria-label': 'Quali file mostrare', onchange: (e) => { fileFilter = e.target.value; renderFile(); } },
       ['tutti', 'in attesa', 'vista', 'ricevuto', 'scartato', 'bloccato', 'non scaricato', 'sospetto'].map((v) =>
         h('option', { value: v, selected: v === fileFilter, text: v === 'tutti' ? 'Tutti i file' : v.charAt(0).toUpperCase() + v.slice(1) })));
     root.appendChild(
@@ -588,7 +588,7 @@
       f[key] = h('input', { type: 'checkbox', checked: !!s[key], onchange: dirty });
       return h('label', { class: 'chk' }, f[key], h('span', {}, text, hint ? h('div', { class: 'hint', text: hint }) : null));
     };
-    const field = (label, input, hint) => h('div', { class: 'field' }, h('span', { class: 'lbl', text: label }), input, hint ? h('div', { class: 'hint', text: hint }) : null);
+    const field = (label, input, hint) => (input.setAttribute('aria-label', label), 0) || h('div', { class: 'field' }, h('span', { class: 'lbl', text: label }), input, hint ? h('div', { class: 'hint', text: hint }) : null);
     function dirty() { settingsDirty = true; saveBtn.disabled = false; }
 
     f.myNick = h('input', { type: 'text', value: state.myNick, placeholder: 'il tuo nick registrato', oninput: dirty });
@@ -603,7 +603,7 @@
     f.previewMinutes = h('input', { type: 'number', min: '1', max: '30', value: String(s.previewMinutes), oninput: dirty, style: 'width:70px' });
     f.hours = {};
     for (const k of C.KINDS) f.hours[k] = h('select', { onchange: dirty }, hoursOptions(s.hours[k]));
-    f.harassMessage = h('textarea', { oninput: dirty });
+    f.harassMessage = h('textarea', { 'aria-label': 'Messaggio di avviso per molestia', oninput: dirty });
     f.harassMessage.value = s.harassMessage;
     f.blockMessages = {};
     for (const k of ['manuale', 'file', 'parola']) {
@@ -679,14 +679,14 @@
       guide(),
       h('label', { class: 'chk' }, showPwd, h('span', { text: 'Mostra la password' })),
       hasPassword ? h('div', { class: 'row' }, h('button', { class: 'btn', text: 'Cancella la password salvata', onclick: async () => { await saveSecret({ password: '' }); hasPassword = false; toast('Password cancellata.'); renderImpostazioni(true); } })) : null,
-      h('div', { class: 'hint', text: 'La password viene mandata solo a NickServ. Resta su questo dispositivo solo se all\'ingresso hai scelto "Ricordami", e non e\' cifrata: chi usa questo dispositivo potrebbe leggerla.' }),
+      h('div', { class: 'hint', text: 'La password viene mandata solo a NickServ. Resta su questo dispositivo solo se all\'ingresso hai scelto "Ricordami", e non è cifrata: chi usa questo dispositivo potrebbe leggerla.' }),
       chk('autoRecover', 'Recupera il nick in automatico dopo ogni riconnessione'),
       chk('holdJoins', 'Rientra nei canali solo dopo aver recuperato il nick', 'Evita che i bot dei canali ti vedano cambiare nick e ti bannino.')
     ));
 
     root.appendChild(h('h2', { text: 'Blocco automatico' }));
     root.appendChild(h('div', { class: 'card' },
-      field('Tipi di file che fanno scattare il blocco', f.blockExts, 'Estensioni separate da virgole. Vale anche per i link ad altri siti (per le gif anche le pagine /gif/ e siti come giphy, tenor, redgifs). Nessuno e\' attivo di base.'),
+      field('Tipi di file che fanno scattare il blocco', f.blockExts, 'Estensioni separate da virgole. Vale anche per i link ad altri siti (per le gif anche le pagine /gif/ e siti come giphy, tenor, redgifs). Nessuno è attivo di base.'),
       suggestExts(f.blockExts, dirty),
       field('Dove vale', f.scope),
       chk('realTypeCheck', 'Controlla il tipo reale del file', 'Riconosce anche una gif rinominata in .png e le gif in formato webp. Se blocchi le gif, le foto caricate su SimosNap passano da cors.dev per il controllo.'),
@@ -726,7 +726,7 @@
       field('Tipo di file vietato', f.hours.file),
       field('Parola vietata', f.hours.parola),
       field('Molestia', f.hours.molestia),
-      h('div', { class: 'hint', text: 'Minimo 48 ore. Alla scadenza il blocco si toglie da solo.' })
+      h('div', { class: 'hint', text: 'Minimo 2 giorni. Alla scadenza il blocco si toglie da solo.' })
     ));
 
     root.appendChild(h('h2', { text: 'Messaggio di avviso per molestia' }));
@@ -742,14 +742,14 @@
       field('Blocco a mano (pulsante, /blocca, pannello)', f.blockMessages.manuale),
       field('Blocco automatico per un file o link vietato', f.blockMessages.file),
       field('Blocco automatico per una parola vietata', f.blockMessages.parola),
-      h('div', { class: 'hint' }, 'Segnaposto: ', h('code', { text: '{nick}' }), ' ', h('code', { text: '{durata}' }), ' (es. "per 48 ore"), ', h('code', { text: '{tipo}' }), ' (es. gif), ', h('code', { text: '{motivo}' }), '. Una sola riga, massimo 400 caratteri.'),
+      h('div', { class: 'hint' }, 'Segnaposto: ', h('code', { text: '{nick}' }), ' ', h('code', { text: '{durata}' }), ' (es. "per 2 giorni"), ', h('code', { text: '{tipo}' }), ' (es. gif), ', h('code', { text: '{motivo}' }), '. Una sola riga, massimo 400 caratteri.'),
       h('div', { class: 'row', style: 'margin-top:6px' }, h('button', { class: 'btn', text: 'Ripristina i testi di base', onclick: () => { for (const k of ['manuale', 'file', 'parola']) f.blockMessages[k].value = C.DEFAULT_SETTINGS.blockMessages[k]; dirty(); } }))
     ));
 
     root.appendChild(h('h2', { text: 'Altro' }));
     root.appendChild(h('div', { class: 'card' },
       chk('chatNotices', 'Mostra in chat tutti gli avvisi di Better Kiwi', 'Se disattivato, solo quelli importanti.'),
-      field('Pausa tra i comandi al server (millisecondi)', f.sendGapMs, 'Piu\' alta = meno rischio di flood. Il recupero del nick usa comunque almeno 2 secondi.')
+      field('Pausa tra i comandi al server (millisecondi)', f.sendGapMs, 'Più alta = meno rischio di flood. Il recupero del nick usa comunque almeno 2 secondi.')
     ));
 
     root.appendChild(h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn', text: 'Rifai la configurazione iniziale', onclick: () => startSetup() })));
@@ -762,12 +762,12 @@
     root.textContent = '';
     const withPwd = h('input', { type: 'checkbox' });
     const withKey = h('input', { type: 'checkbox', checked: hasImgbbKey });
-    const fileIn = h('input', { type: 'file', accept: '.json,application/json' });
+    const fileIn = h('input', { type: 'file', 'aria-label': 'File di backup', accept: '.json,application/json' });
     root.appendChild(h('h2', { text: 'Esporta' }));
     root.appendChild(h('div', { class: 'card' },
       h('div', { text: `Blocchi: ${state.entries.length} · Amici: ${state.friends.length} · Parole vietate: ${settings.words.length}` }),
       h('label', { class: 'chk' }, withPwd, h('span', { text: 'Includi la password di NickServ (sconsigliato)' })),
-      h('label', { class: 'chk' }, withKey, h('span', {}, 'Includi la chiave ImgBB', h('div', { class: 'hint', text: hasImgbbKey ? 'Comoda per non doverla ricopiare; chi ha il file puo\' usarla per caricare foto a tuo nome.' : 'Nessuna chiave salvata.' }))),
+      h('label', { class: 'chk' }, withKey, h('span', {}, 'Includi la chiave ImgBB', h('div', { class: 'hint', text: hasImgbbKey ? 'Comoda per non doverla ricopiare; chi ha il file può usarla per caricare foto a tuo nome.' : 'Nessuna chiave salvata.' }))),
       h('div', { class: 'row' }, h('button', {
         class: 'btn primary', text: 'Esporta in un file',
         onclick: async () => {
@@ -802,9 +802,9 @@
       try {
         data = JSON.parse(await file.text());
       } catch (e) {
-        return toast('Il file non e\' un backup valido.', true);
+        return toast('Il file non è un backup valido.', true);
       }
-      if (!data || !['better-kiwiirc', 'kiwi-blocklist-simosnap'].includes(data.app) || !data.state) return toast('Il file non e\' un backup di Better Kiwi.', true);
+      if (!data || !['better-kiwiirc', 'kiwi-blocklist-simosnap'].includes(data.app) || !data.state) return toast('Il file non è un backup di Better Kiwi.', true);
       const inState = C.sanitizeState(data.state);
       const msg = replace
         ? `Sostituire tutto con il backup? (${inState.entries.length} blocchi, ${inState.friends.length} amici)`
@@ -912,27 +912,27 @@
         h('h1', { text: 'Mandare foto' }),
         h('p', { text: 'Con il pulsante Foto accanto al campo di scrittura, o incollando un\'immagine, la foto parte subito nella chat privata. Non servono né registrazione né chiavi. La foto online viene cancellata dopo 2 ore; lo storico permette di rimandarla quando vuoi.' }),
         h('p', {}, h('b', { text: 'Chiave ImgBB: facoltativa, puoi saltarla. ' }),
-          'E\' un codice personale che il sito ImgBB ti da\' gratis quando ti registri. Permette a Better Kiwi di caricare le foto sul tuo spazio ImgBB. Non e\' la tua password e non da\' accesso al tuo account: se la perdi o vuoi revocarla, ne crei un\'altra.'),
+          'È un codice personale che il sito ImgBB ti dà gratis quando ti registri. Permette a Better Kiwi di caricare le foto sul tuo spazio ImgBB. Non è la tua password e non dà accesso al tuo account: se la perdi o vuoi revocarla, ne crei un\'altra.'),
         h('p', { text: 'Come ottenerla:' }),
         h('ol', {},
           h('li', {}, 'apri ', link('https://api.imgbb.com/', 'api.imgbb.com')),
           h('li', { text: 'accedi o registrati (gratis, basta un\'email);' }),
           h('li', { text: 'premi "Get API key" e poi copia il codice che compare;' }),
           h('li', { text: 'incollalo qui sotto.' })),
-        h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Chiave ImgBB' }), bind('imgbbKey', h('input', { type: 'password', autocomplete: 'off', placeholder: hasImgbbKey ? '(gia salvata)' : 'incollala qui (facoltativa)' }))),
+        h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Chiave ImgBB' }), bind('imgbbKey', h('input', { type: 'password', autocomplete: 'off', placeholder: hasImgbbKey ? '(già salvata)' : 'incollala qui (facoltativa)' }))),
         h('p', { class: 'hint', text: 'Le foto si mandano anche senza: la chiave si usa solo se gli altri siti non rispondono. Chiunque abbia il link di una foto può vederla.' }),
       ];
     } else if (setupStep === 3) {
       body = [
         h('h1', { text: 'Protezioni automatiche' }),
-        h('p', { text: 'Chi ti manda in privato uno di questi tipi di file, o scrive una di queste parole, viene bloccato per 48 ore. Gli amici (il cuore nella chat privata) sono sempre esclusi.' }),
-        h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Tipi di file vietati' }), (() => { const inp = bind('blockExts', h('input', { type: 'text', placeholder: 'nessuno' })); return [inp, suggestExts(inp, () => { setupData.blockExts = inp.value; })]; })(), h('div', { class: 'hint', text: 'Separati da virgole. Nessuno e\' attivo di base: tocca un suggerimento per aggiungerlo.' })),
+        h('p', { text: 'Se qualcuno ti manda in privato uno di questi tipi di file, o scrive una di queste parole, il blocco scatta da solo per 2 giorni. Gli amici (il cuore nella chat privata) sono sempre esclusi.' }),
+        h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Tipi di file vietati' }), (() => { const inp = bind('blockExts', h('input', { type: 'text', placeholder: 'nessuno' })); return [inp, suggestExts(inp, () => { setupData.blockExts = inp.value; })]; })(), h('div', { class: 'hint', text: 'Separati da virgole. Nessuno è attivo di base: tocca un suggerimento per aggiungerlo.' })),
         h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Parole vietate' }), bind('words', h('textarea', { placeholder: 'una per riga (facoltativo)' }))),
       ];
     } else {
       body = [
         h('h1', { text: 'Tutto pronto' }),
-        h('p', { text: 'In ogni chat privata trovi quattro pulsanti in alto: il cuore (amico), la freccia (esporta la chat), il triangolo (molestia: salva la chat, avvisa e blocca 7 giorni) e il divieto (blocca 48 ore).' }),
+        h('p', { text: 'In ogni chat privata trovi quattro pulsanti in alto: il cuore (amico), la freccia (esporta la chat), il triangolo (molestia: salva la chat, avvisa e blocca 7 giorni) e il divieto (blocca 2 giorni).' }),
         h('p', { text: 'Questo pannello si apre dal pulsante Better Kiwi sopra la lista dei canali, o con Alt+Maiusc+K dal computer.' }),
       ];
     }
@@ -996,13 +996,13 @@
     let now = '';
     try { now = parent.kiwi.state.settings.betterKiwi.version; } catch (e) { return false; }
     const mark = 'bk:pannello';
-    try { if (sessionStorage.getItem(mark) === 'b6c85d42') return false; } catch (e) { return false; }
-    if (now === 'b6c85d42') return false;
+    try { if (sessionStorage.getItem(mark) === 'cd613ee0') return false; } catch (e) { return false; }
+    if (now === 'cd613ee0') return false;
     document.getElementById('tabs').style.display = 'none';
     document.querySelector('main').replaceChildren(h('div', { class: 'card', id: 'bk-stale' },
       h('b', { text: 'C\'è una versione nuova' }),
       h('p', { text: 'Better Kiwi è stato aggiornato mentre la chat era aperta. Ricarica per usare il pannello: rientri da solo e ritrovi le tue chat.' }),
-      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, 'b6c85d42'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
+      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, 'cd613ee0'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
     return true;
   };
   if (stale()) return;

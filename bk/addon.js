@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.22.0',
+    version: '0.22.1',
     storage,
     downloads,
     saveCard,
@@ -404,7 +404,7 @@
   });
 
   const MIN_HOURS = 48;
-  // tipi di file proposti nelle impostazioni (nessuno e' attivo di base)
+  // tipi di file proposti nelle impostazioni (nessuno è attivo di base)
   const SUGGESTED_EXTS = ['gif', 'gifv', 'exe', 'scr', 'bat', 'cmd', 'apk', 'vbs', 'js', 'zip', 'rar'];
   const OLD_HARASS = 'Avviso automatico: {nick} ({ident}@{host}), i tuoi messaggi del {data} sono stati salvati e ' +
     'verranno segnalati ai moderatori di SimosNap e, se necessario, alle autorita competenti. Sei stato bloccato.';
@@ -560,7 +560,7 @@
   }
 
   // Il link in chat (https://media.simosnap.com/files/<codice>/<nome>) apre una pagina HTML di anteprima.
-  // Il file vero e' https://media.simosnap.com/<codice>/<nome>.
+  // Il file vero è https://media.simosnap.com/<codice>/<nome>.
   const MEDIA_RE = /^https:\/\/media\.simosnap\.com\/(?:files\/)?([0-9a-f]{16,64})\/([^/?#]+)$/i;
 
   function mediaUrl(raw) {
@@ -587,7 +587,7 @@
     };
   }
 
-  // Siti di condivisione immagini usati da chi non puo' caricare file su Kiwi.
+  // Siti di condivisione immagini usati da chi non può caricare file su Kiwi.
   const IMG_SITES = [
     { name: 'ibb', page: /^(?:www\.)?(?:ibb\.co|imgbb\.com)$/i, direct: /^i\.ibb\.co$/i },
     { name: 'postimg', page: /^(?:www\.)?(?:postimg\.cc|postimages\.org)$/i, direct: /^i\.postimg\.cc$/i },
@@ -675,15 +675,15 @@
 ;
 (function (browser) {
 // Better Kiwi (SimosNap) - ponte tra la pagina di Kiwi e l'estensione.
-// Gira nel mondo isolato dei content script: la pagina (page.js) non puo' usare
-// browser.storage ne' parlare con il background, quindi passa da qui.
+// Gira nel mondo isolato dei content script: la pagina (page.js) non può usare
+// browser.storage né parlare con il background, quindi passa da qui.
 (() => {
   'use strict';
   const api = typeof browser !== 'undefined' ? browser : chrome;
   const C = globalThis.KBLC;
   const K = C.KEYS;
 
-  // Messaggi che la pagina puo' girare al background.
+  // Messaggi che la pagina può girare al background.
   const BG_TYPES = new Set([
     'download', 'savetext', 'checktype', 'log-file', 'log-event', 'own-url', 'resolve-image', 'image-data', 'upload-image', 'upload-ready',
   ]);
@@ -1186,7 +1186,7 @@
   }
 
   // ---- upload di una foto su ImgBB (serve la chiave gratuita).
-  // catbox.moe non accetta piu' caricamenti anonimi dalle estensioni ("Invalid uploader", 20/12/2026).
+  // catbox.moe non accetta più caricamenti anonimi dalle estensioni ("Invalid uploader", 20/12/2026).
   async function imgbbKey() {
     const r = await api.storage.local.get(K.SECRET);
     return (r[K.SECRET] && typeof r[K.SECRET].imgbbKey === 'string' && r[K.SECRET].imgbbKey.trim()) || '';
@@ -1200,7 +1200,7 @@
     return { bytes, blob: new Blob([bytes], { type: m[1] }), base64: m[2].replace(/\s+/g, ''), size: bytes.length, type: m[1] };
   }
 
-  // Registro delle foto gia' caricate (impronta SHA-256 -> link), per non ricaricare la stessa foto.
+  // Registro delle foto già caricate (impronta SHA-256 -> link), per non ricaricare la stessa foto.
   async function sha256(bytes) {
     const d = await crypto.subtle.digest('SHA-256', bytes);
     return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -1213,7 +1213,7 @@
 
   async function handleUpload(msg) {
     const img = dataUrlToBlob(msg.dataUrl);
-    if (!img) return { ok: false, error: 'non e\' un\'immagine' };
+    if (!img) return { ok: false, error: 'non è un\'immagine' };
     if (img.size > 16 * 1024 * 1024) return { ok: false, error: 'foto troppo grande (massimo 16 MB)' };
     const name = safeName(String(msg.name || 'foto.jpg'), 80) || 'foto.jpg';
     const r = await api.storage.local.get([K.SECRET, K.SETTINGS]);
@@ -1223,7 +1223,7 @@
       if (key) {
         const hash = await sha256(img.bytes);
         const list = await loadUploads();
-        // stessa foto gia' online per almeno altri 10 minuti: riuso il suo link
+        // stessa foto già online per almeno altri 10 minuti: riuso il suo link
         const old = list.find((u) => u.hash === hash && (!u.expires || u.expires - Date.now() > 10 * 60000));
         if (old) return { ok: true, url: old.url, viewer: old.viewer, code: old.code, site: 'ibb', service: 'ImgBB', reused: true, expires: old.expires };
         const fd = new FormData();
@@ -1708,8 +1708,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
 ;
 // Better Kiwi (SimosNap) - logica principale, gira dentro la pagina di KiwiIRC.
 //
-//  1. Lista di blocchi permanente con scadenza (48 ore, 7 giorni o per sempre), senza limite di voci.
-//     I 32 posti SILENCE del server vanno a rotazione ai bloccati piu' attivi; gli altri li filtra il browser.
+//  1. Lista di blocchi permanente con scadenza (2 giorni, 7 giorni o per sempre), senza limite di voci.
+//     I 32 posti SILENCE del server vanno a rotazione ai bloccati più attivi; gli altri li filtra il browser.
 //  2. Lista amici: esclusi da tutti i blocchi automatici.
 //  3. Blocco automatico di chi manda in privato file dei tipi scelti (gif di base) o parole vietate.
 //  4. Molestia: salva la conversazione in Download/KiwiIRC/molestie, manda un avviso e blocca per 7 giorni.
@@ -1808,7 +1808,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     if (!loaded) return;
     const next = C.sanitizeState(s);
     const json = JSON.stringify(next);
-    if (recentSaves.includes(json)) return; // e' l'eco di un mio salvataggio
+    if (recentSaves.includes(json)) return; // è l'eco di un mio salvataggio
     const before = new Map(state.entries.map((e) => [e.mask.toLowerCase(), e]));
     const after = new Map(next.entries.map((e) => [e.mask.toLowerCase(), e]));
     state = next;
@@ -2086,7 +2086,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       say(
         `${isNew ? 'Bloccato' : 'Blocco aggiornato:'} ${nick || mask}${opts.reason ? ' (' + opts.reason + ')' : ''}, ` +
           `durata ${C.fmtDuration(entry.expires ? entry.expires - now : 0)}. Voci in lista: ${state.entries.length}.` +
-          (opts.wide ? '\nAttenzione: blocco ampio, puo colpire anche altri utenti.' : ''),
+          (opts.wide ? '\nAttenzione: blocco ampio, può colpire anche altri utenti.' : ''),
         !auto
       );
     }
@@ -2214,7 +2214,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     if (onServer.has(k)) return;
     const limit = silenceLimit();
     if (onServer.size >= limit) {
-      // libero il posto del bloccato inattivo da piu' tempo
+      // libero il posto del bloccato inattivo da più tempo
       const victims = state.entries
         .filter((e) => onServer.has(e.mask.toLowerCase()))
         .sort((a, b) => priority(a) - priority(b));
@@ -2349,7 +2349,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     if (c.connected && c.user && c.user.nick) {
       curNick = c.user.nick;
       connectedSince = Date.now();
-      onRegistered(n, { nick: c.user.nick }); // connessione gia' attiva quando mi aggancio
+      onRegistered(n, { nick: c.user.nick }); // connessione già attiva quando mi aggancio
     }
   }
 
@@ -2406,7 +2406,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     }
     setTimeout(() => applySilenceAll(false), 1500);
     if (needRecovery()) setTimeout(() => recover(n, false), 2500);
-    else setTimeout(() => releaseJoins('nick gia giusto'), 300);
+    else setTimeout(() => releaseJoins('nick già giusto'), 300);
   }
   let askedNick = false;
 
@@ -2458,22 +2458,22 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     if (recovering) return;
     const c = n.ircClient;
     if (sameNick()) {
-      if (manual) say('Hai gia il nick ' + want, true);
-      releaseJoins('nick gia giusto');
+      if (manual) say('Hai già il nick ' + want, true);
+      releaseJoins('nick già giusto');
       return;
     }
     recovering = true;
     publishStatus();
     let outcome = '';
     try {
-      // ripiego: se sono gia' nei canali col nick sbagliato, esco e rientro dopo il recupero
+      // ripiego: se sono già nei canali col nick sbagliato, esco e rientro dopo il recupero
       if (!holding && settings.holdJoins) {
         const chans = Array.from(new Set(joinedEarly.concat(joinedChannels(n))));
         joinedEarly = [];
         parted = chans;
         for (const ch of chans) await enqueue('PART ' + ch);
       }
-      say(`Il tuo nick e' ${curNick}: provo a recuperare ${want}...`);
+      say(`Il tuo nick è ${curNick}: provo a recuperare ${want}…`);
       const gap = Math.max(settings.sendGapMs, 2000);
 
       const pwd = hasPassword ? await getSecret() : '';
@@ -2504,7 +2504,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
         return;
       }
 
-      // Anope di solito ti da' il nick da solo dopo RECOVER; altrimenti lo chiedo io
+      // Anope di solito ti dà il nick da solo dopo RECOVER; altrimenti lo chiedo io
       if (!(await waitFor(sameNick, 4000))) {
         await sleep(1000);
         await enqueue('NICK ' + want);
@@ -2596,7 +2596,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   const GIF_HOSTS = /(^|\.)(giphy\.com|gph\.is|tenor\.com|redgifs\.com|gfycat\.com|gifs\.com|gifer\.com|gifdb\.com|gifcen\.com|imgflip\.com)$/i;
 
   function bannedLink(text) {
-    // anche senza http(s)://: chi non e' registrato toglie il prefisso per far passare il link
+    // anche senza http(s)://: chi non è registrato toglie il prefisso per far passare il link
     const re = /(?:\bhttps?:\/\/|\b(?=(?:[a-z0-9-]+\.)+[a-z]{2,}\/))[^\s<>"']+/gi;
     let m;
     while ((m = re.exec(String(text || '')))) {
@@ -2640,7 +2640,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       const url = C.codeToUrl(m[1], m[2].replace(/[.,;:!?]+$/, ''));
       if (url && !out.includes(url)) {
         out.push(url);
-        quietLinks.add(url); // da un codice: se non e' una foto, nessun avviso
+        quietLinks.add(url); // da un codice: se non è una foto, nessun avviso
       }
     }
     return out;
@@ -2780,7 +2780,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
 
     const blocked = matchesBlock(netId, nick);
     if (blocked) {
-      // e' attivo: gli do un posto sul server se non ce l'ha
+      // è attivo: gli do un posto sul server se non ce l'ha
       blocked.lastHit = Date.now();
       if (Date.now() - lastHitSave.t > 60000) {
         lastHitSave.t = Date.now();
@@ -2887,17 +2887,17 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
         if (real && real !== 'sconosciuto') {
           if (settings.blockExts.includes(real)) {
             if (friend) {
-              logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'non scaricato', detail: `in realta e' un .${real} (amico)` });
+              logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'non scaricato', detail: `in realta è un .${real} (amico)` });
               continue;
             }
-            logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'bloccato', detail: `in realta e' un .${real}` });
+            logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'bloccato', detail: `in realta è un .${real}` });
             await blockTarget(n, nick, { kind: 'file', ext: real, reason: real === 'gif' ? `ha inviato una gif (file .${f.ext})` : `ha inviato un .${real} travestito da .${f.ext}` });
             return;
           }
           const realCat = C.categoryOf(real);
           if (realCat === 'altro') {
-            say(`File sospetto non scaricato: ${f.name} da ${nick} (in realta e' un .${real})`, true);
-            logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'sospetto', detail: `in realta e' un .${real}` });
+            say(`File sospetto non scaricato: ${f.name} da ${nick} (in realta è un .${real})`, true);
+            logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'sospetto', detail: `in realta è un .${real}` });
             continue;
           }
           cat = realCat;
@@ -3058,7 +3058,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     }
   }
 
-  function closeNick(nick) { // la chat e' aperta: la foto si vede li'
+  function closeNick(nick) { // la chat è aperta: la foto si vede li'
     const same = (x) => x.nick.toLowerCase() === nick.toLowerCase();
     for (let i = waiting.length - 1; i >= 0; i--) if (same(waiting[i])) waiting.splice(i, 1);
     updateCounter();
@@ -3291,7 +3291,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     hbtn.block.title = isBlocked ? `Sblocca ${nick}` : `Blocca ${nick} per ${settings.hours.manuale || 'sempre'} ore`;
   }
 
-  // Segna in rosso e barrate, nella lista a sinistra, le chat private di chi e' bloccato.
+  // Segna in rosso e barrate, nella lista a sinistra, le chat private di chi è bloccato.
   function labelOf(node) {
     const dn = node.getAttribute && node.getAttribute('data-name');
     if (dn) return dn;
@@ -3443,7 +3443,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     }
   }
 
-  // ---- pulsante di upload delle foto (per chi non puo' usare il caricatore di Kiwi)
+  // ---- pulsante di upload delle foto (per chi non può usare il caricatore di Kiwi)
   function fileToDataUrl(file) {
     return file.arrayBuffer().then((buf) => {
       const bytes = new Uint8Array(buf);
@@ -3485,26 +3485,26 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     if (uploading) return;
     uploading = true;
     if (hbtn.upload) hbtn.upload.classList.add('kbl-busy');
-    say(`Carico ${file.name}...`, true);
+    say(`Carico ${file.name}…`, true);
     try {
       const dataUrl = await fileToDataUrl(file);
       const r = await bg({ type: 'upload-image', dataUrl, name: file.name }, 120000);
       if (!r || !r.ok) {
-        if (r && r.needKey) say('Per caricare foto serve la chiave gratuita di ImgBB: apri il pannello Better Kiwi > Impostazioni > Chiave ImgBB. Come ottenerla e\' spiegato in "Rifai la configurazione iniziale".', true);
+        if (r && r.needKey) say('Per caricare foto serve la chiave gratuita di ImgBB: apri il pannello Better Kiwi > Impostazioni > Chiave ImgBB. Come ottenerla è spiegato in "Rifai la configurazione iniziale".', true);
         else say(`Caricamento non riuscito: ${(r && r.error) || 'nessuna risposta'}`, true);
         return;
       }
       let link;
       const left = r.expires ? r.expires - Date.now() : 0;
       const online = r.expires ? ` (online per ${left < 90 * 60000 ? 'circa ' + Math.max(1, Math.round(left / 60000)) + ' minuti' : C.fmtDuration(left)})` : '';
-      if (r.reused) say('Questa foto era gia\' su ImgBB: riuso lo stesso codice invece di caricarla di nuovo.', true);
+      if (r.reused) say('Questa foto era già su ImgBB: riuso lo stesso codice invece di caricarla di nuovo.', true);
       if (settings.uploadStyle === 'codice' && r.code) {
         link = `Foto su ibb, codice: ${r.code} - per vederla scrivi nel browser ibb.co/ seguito dal codice${online}`;
       }
       else if (settings.uploadStyle === 'completo') link = r.url;
       else link = r.url.replace(/^https?:\/\//i, '');
       if (insertIntoInput(link + ' ')) {
-        say(`Foto caricata su ${r.service}: il messaggio e' nel campo di scrittura, premi Invio per mandarlo.`, true);
+        say(`Foto caricata su ${r.service}: il messaggio è nel campo di scrittura, premi Invio per mandarlo.`, true);
       } else {
         say(`Foto caricata su ${r.service}. Copia e manda: ${link}`, true);
       }
@@ -3518,7 +3518,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   async function pickAndUpload() {
     const ready = await bg({ type: 'upload-ready' }, 5000);
     if (!ready || !ready.hasKey) {
-      say('Per caricare foto serve la chiave gratuita di ImgBB: apri il pannello Better Kiwi > Impostazioni > Chiave ImgBB. Come ottenerla e\' spiegato in "Rifai la configurazione iniziale".', true);
+      say('Per caricare foto serve la chiave gratuita di ImgBB: apri il pannello Better Kiwi > Impostazioni > Chiave ImgBB. Come ottenerla è spiegato in "Rifai la configurazione iniziale".', true);
       return;
     }
     const input = document.createElement('input');
@@ -3537,7 +3537,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   // ================================================================ foto inviate con SimosNap: storico e invio rapido
   // Il plugin di SimosNap carica subito le foto incollate nel campo di scrittura (evento buffer.paste)
   // e manda "Uploaded file: <link>" con il tag +kiwiirc.com/fileuploader. Rimandare lo stesso messaggio
-  // a un'altra chat e' istantaneo: niente nuovo caricamento.
+  // a un'altra chat è istantaneo: niente nuovo caricamento.
   const UPLOAD_PREFIX = 'Uploaded file: ';
   const FU_TAG = '+kiwiirc.com/fileuploader';
 
@@ -3593,7 +3593,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   // Simula l'incolla di una foto nel campo di scrittura: stesso percorso veloce del copia e incolla.
   function pasteFiles(files) {
     if (!kiwi.fileuploader) {
-      say('Il caricamento di file di SimosNap non e\' disponibile: serve il nick registrato e identificato.', true);
+      say('Il caricamento di file di SimosNap non è disponibile: serve il nick registrato e identificato.', true);
       return false;
     }
     if (!canShareHere()) {
@@ -3652,7 +3652,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     pick.onclick = quickPick;
     sentBox.appendChild(pick);
     sentBox.appendChild(el('div', 'kbl-sent-hint',
-      'Vengono caricate come quando le incolli. Le foto gia\' inviate restano qui sotto: un clic le rimanda alla chat aperta, senza ricaricarle.'));
+      'Vengono caricate come quando le incolli. Le foto già inviate restano qui sotto: un clic le rimanda alla chat aperta, senza ricaricarle.'));
     const grid = el('div', 'kbl-sent-grid');
     sentBox.appendChild(grid);
     document.body.appendChild(sentBox);
@@ -3670,12 +3670,12 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       img.loading = 'lazy';
       img.onerror = () => {
         cell.classList.add('kbl-sent-gone');
-        cell.title = e.name + ' - non piu\' disponibile su SimosNap';
+        cell.title = e.name + ' - non più disponibile su SimosNap';
       };
       cell.title = `${e.name}\ninviata il ${fmtDate(e.at)}${e.to && e.to.length ? ' a ' + e.to.join(', ') : ''}\nClic: rimanda alla chat aperta`;
       img.onclick = () => {
         if (cell.classList.contains('kbl-sent-gone')) {
-          say('Questa foto non e\' piu\' disponibile su SimosNap: caricala di nuovo.', true);
+          say('Questa foto non è più disponibile su SimosNap: caricala di nuovo.', true);
           return;
         }
         resendPhoto(e);
@@ -3748,7 +3748,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       const ok = window.confirm(
         `Segnalare ${nick} come molestia?\n\n` +
           '- la conversazione viene salvata in un file di testo\n' +
-          '- gli viene mandato il messaggio di avviso\n' +
+          '- riceve il messaggio di avviso\n' +
           `- viene bloccato per ${C.fmtDuration(settings.hours.molestia * H)}`
       );
       if (ok) harass(n, nick).catch((e) => say('Errore: ' + e.message, true));
@@ -3814,7 +3814,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     if (!parts.length) {
       say(
         'Uso: /blocca nick [48h | 7g | sempre] [ampio]   oppure   /blocca *!*@host\n' +
-          `Durata di base: ${C.fmtDuration(settings.hours.manuale * H)}. Minimo 48 ore.`,
+          `Durata di base: ${C.fmtDuration(settings.hours.manuale * H)}. Minimo 2 giorni.`,
         true
       );
       return;
@@ -3850,7 +3850,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     const nick = params.split(/\s+/)[0];
     if (!nick) {
       return say(
-        state.friends.length ? 'Amici: ' + state.friends.map((f) => f.nick).join(', ') : 'Nessun amico in lista. Uso: /amico nick',
+        state.friends.length ? 'Amici: ' + state.friends.map((f) => f.nick).join(', ') : 'La lista degli amici è vuota. Uso: /amico nick',
         true
       );
     }
@@ -3979,7 +3979,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
 
   function friendInfo(nick) {
     const n = net();
-    if (!n || !n.ircClient || !n.ircClient.connected) return Promise.resolve({ ok: false, error: 'Kiwi non e\' connesso al server.' });
+    if (!n || !n.ircClient || !n.ircClient.connected) return Promise.resolve({ ok: false, error: 'Kiwi non è connesso al server.' });
     if (!/^[^\s,*?!@#]{1,40}$/.test(nick)) return Promise.resolve({ ok: false, error: 'Nick non valido.' });
     const key = nick.toLowerCase();
     const prev = whoisWait.get(key);

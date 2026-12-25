@@ -43,7 +43,7 @@
 .bk-menu { position: absolute; top: 100%; left: 10px; right: 10px; z-index: 30; padding: 6px; background: #2a2d20; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, .4); }
 .bk-menu button { display: block; width: 100%; padding: 6px 8px; border: 0; color: #f1efe6; text-align: left; }
 
-#bk-panel { box-sizing: border-box; position: fixed; z-index: 9000; top: 0; left: 0; bottom: 0; width: var(--bk-pannello, 360px); display: none; flex-direction: column; background: #1e1f22; color: #e8e8ea; border-right: 1px solid #3a3c42; }
+#bk-panel { box-sizing: border-box; position: fixed; z-index: 9000; top: 0; left: 0; bottom: 0; width: var(--bk-pannello, 360px); display: none; flex-direction: column; background: #1f2118; color: #f1efe6; border-right: 1px solid #434733; }
 #bk-panel.on { display: flex; }
 #bk-panel.typing .bk-voice { display: none; }
 #bk-panel header { display: flex; align-items: center; padding: 4px 4px 4px 48px; font: 15px system-ui, sans-serif; }
@@ -150,6 +150,9 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
   .bk-look > .kiwi-appsettings-section { columns: 2; column-gap: 40px; }
   .bk-look > .kiwi-appsettings-section > * { break-inside: avoid; }
 }
+/* i menu e l'icona del tema di Kiwi sono alti 19 px: troppo poco per un dito */
+.kiwi-appsettings select { min-height: 32px; }
+.kiwi-appsettings-theme-reload { padding: 8px; }
 .kiwi-appsettings-block { border: 1px solid rgba(128, 128, 128, .3); border-radius: 8px; }
 .bk-look .bk-line { display: flex; align-items: center; justify-content: space-between; margin: 10px 0; }
 .bk-look .bk-size button { border: 1px solid rgba(128, 128, 128, .5); margin-left: 4px; min-width: 44px; height: 36px; }
@@ -510,7 +513,7 @@ button.bk-enter:disabled { opacity: .6; cursor: default; }
 
 /* segnalazioni e idee: sotto le informazioni all'ingresso e in fondo al pannello */
 .bk-voice { margin: 0; font: 14px/1.5 system-ui, sans-serif; color: #c0bda9; }
-#bk-panel .bk-voice { padding: 2px 12px; font-size: 13px; line-height: 30px; white-space: nowrap; overflow: hidden; border-top: 1px solid #3a3c42; color: #b9bbc1; }
+#bk-panel .bk-voice { padding: 2px 12px; font-size: 13px; line-height: 30px; white-space: nowrap; overflow: hidden; border-top: 1px solid #434733; color: #c0bda9; }
 #bk-panel .bk-voice a, #bk-panel .bk-voice button { color: #f2c55c; }
 @media (max-width: 799px) { .bk-home > .bk-voice { order: 3; } }
 
@@ -696,4 +699,4 @@ button.bk-enter:disabled { opacity: .6; cursor: default; }
 .bk-lista :focus-visible { outline: 2px solid #f2b632; outline-offset: 1px; }
 @media (pointer: coarse) { .bk-lista button, .bk-lista input { min-height: 42px; font-size: 16px; } .bk-lista-go { font-size: 14px !important; } }
 /* con la foto a tempo aperta Segnala e' gia' nel riquadro: due pulsanti uguali confondono */
-.bk-once-card:has(#bk-once) ~ .bk-acts { display: none; }
+.bk-once-card:has(#bk-once) > .bk-acts { display: none; }
