@@ -53,7 +53,8 @@ kiwi.plugin('better-kiwi-video', (kiwi) => {
     try {
       if (!j.blob) {
         j.step = 'carico';
-        j.blob = Object.freeze(await named(await BK.borrow(item.src, 90000)));
+        j.pct = 0;
+        j.blob = Object.freeze(await named(await BK.borrow(item.src, (p) => { j.pct = Math.round(p * 100); })));
       }
       if (n === 1) { j.src = local(j, j.blob); j.step = 'ok'; return; }
       if (n > 2) throw new Error('nemmeno la copia si legge');
@@ -73,7 +74,7 @@ kiwi.plugin('better-kiwi-video', (kiwi) => {
   // Salva il video ricevuto; se la pagina non puo' leggerlo lo apre in un'altra scheda.
   BK.saveVideo = async (item, name) => {
     const j = jobs.get(item.src);
-    const blob = (j && j.blob) || (item.read ? (await BK.loadFile(item.src)).blob : await BK.borrow(item.src, 90000).catch(() => null));
+    const blob = (j && j.blob) || (item.read ? (await BK.loadFile(item.src)).blob : await BK.borrow(item.src).catch(() => null));
     if (blob) return BK.saveBlob(blob, name);
     window.open(item.src, '_blank', 'noopener');
     BK.toast('Si apre in un\'altra scheda: da lì premi Ctrl+S (Cmd+S su Mac) per salvarlo.');
@@ -85,7 +86,7 @@ kiwi.plugin('better-kiwi-video', (kiwi) => {
     template: `<div class="bk-film">
       <video v-if="j.step === 'ok'" :key="j.src" :src="j.src" controls playsinline preload="metadata" @loadedmetadata="look" @error="bad" @play="$emit('seen')"></video>
       <p v-else-if="j.step === 'converto'" class="bk-film-note" role="status">Il browser non legge questo formato: preparo una copia che si vede. {{ j.pct }}%<progress max="100" :value="j.pct"></progress></p>
-      <button v-else-if="j.step !== 'ko'" type="button" class="bk-pill" :disabled="j.step === 'carico'" @click="open"><i class="fa fa-play" aria-hidden="true"></i> {{ j.step === 'carico' ? 'Carico…' : 'Guarda il video' }}</button>
+      <button v-else-if="j.step !== 'ko'" type="button" class="bk-pill" :disabled="j.step === 'carico'" @click="open"><i class="fa fa-play" aria-hidden="true"></i> {{ j.step === 'carico' ? 'Carico…' + (j.pct ? ' ' + j.pct + '%' : '') : 'Guarda il video' }}</button>
       <template v-else><p class="bk-film-note">{{ j.error }}</p>
         <div v-if="j.blob || !item.read" class="bk-film-do">
           <button v-if="j.blob" type="button" class="bk-pill" @click="save"><i class="fa fa-download" aria-hidden="true"></i> Scarica il video</button>

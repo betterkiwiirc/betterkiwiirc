@@ -226,11 +226,30 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
   const VIA = 'https://proxy.cors.dev/?url=';
   // Chi blocca le gif vuole sapere se una foto di SimosNap e' animata: senza quel blocco non la si manda a nessuno.
   BK.readable = (url) => (KBLC.mediaUrl(url) && KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).blockExts.includes('gif') ? VIA + encodeURIComponent(url) : url);
-  async function borrow(url, ms) {
-    const r = await fetch(VIA + encodeURIComponent(url), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(ms || 20000) });
-    if (r.status === 404 || r.status === 410) throw new Error('non è più disponibile');
-    if (!r.ok) throw new Error('il sito non la lascia copiare');
-    return r.blob();
+  // cors.dev risponde con 6 MiB al massimo e accetta le richieste a intervalli (cors.dev/docs, letto il 25/12/2026):
+  // i file piu' grandi si leggono a parti, una dopo l'altra.
+  const PART = 5e6;
+  const TOP = 100e6;
+  async function borrow(url, onProgress) {
+    const parts = [];
+    let have = 0;
+    let all = 0;
+    let type = '';
+    do {
+      const r = await fetch(VIA + encodeURIComponent(url), { headers: { Range: `bytes=${have}-${have + PART - 1}` }, credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(30000) });
+      if (r.status === 404 || r.status === 410) throw new Error('non è più disponibile');
+      if (!r.ok) throw new Error('il sito non la lascia copiare');
+      const part = await r.blob();
+      const m = r.status === 206 && /^bytes (\d+)-\d+\/(\d+)$/.exec(r.headers.get('content-range') || '');
+      type = type || part.type;
+      if (!m) { if (have) throw new Error('il sito non la lascia copiare'); return part; } // tutto in una volta
+      all = Number(m[2]);
+      if (Number(m[1]) !== have || !part.size || all > TOP) throw new Error('il sito non la lascia copiare');
+      parts.push(part);
+      have += part.size;
+      if (onProgress) onProgress(Math.min(1, have / all));
+    } while (have < all);
+    return new Blob(parts, { type });
   }
   BK.borrow = borrow;
   // url: indirizzo pubblico della foto (niente per quelle cifrate); blob: il suo contenuto, se il browser puo' leggerlo
