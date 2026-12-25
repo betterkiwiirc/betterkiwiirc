@@ -159,6 +159,19 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     delete hist[low(ev.buffer.name)]; // chat chiusa a mano: non torna
     touchHistory();
   });
+  // L'altra persona cambia nick: Kiwi rinomina la chat, e i messaggi conservati devono seguirla o al rientro sarebbero due chat
+  kiwi.on('irc.nick', (ev, n) => {
+    const from = low(ev.nick);
+    const to = low(ev.new_nick);
+    if (from === to || !hist[from]) return;
+    setTimeout(() => {
+      if (!hist[from] || state.getBufferByName(n.id, ev.nick) || !state.getBufferByName(n.id, ev.new_nick)) return;
+      const now = (hist[to] || {}).msgs || [];
+      hist[to] = { name: ev.new_nick, msgs: hist[from].msgs.concat(now).sort((a, b) => a.t - b.t) };
+      delete hist[from];
+      touchHistory();
+    }, 0);
+  });
   // chiude una chat privata e restituisce la funzione per riaprirla com'era
   BK.closeChat = (b) => {
     const key = low(b.name);

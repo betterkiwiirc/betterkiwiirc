@@ -11,7 +11,7 @@ kiwi.plugin('better-kiwi-salva', (kiwi) => {
   const db = new Promise((ok, no) => {
     const r = indexedDB.open('bk-files', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('dir');
-    r.onsuccess = () => ok(r.result);
+    r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(r.result); }; // "Cancella tutto" elimina l'archivio
     r.onerror = () => no(r.error);
   });
   const box = async (mode, run) => {

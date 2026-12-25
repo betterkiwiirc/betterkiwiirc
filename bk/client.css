@@ -567,6 +567,14 @@ button.bk-enter:disabled { opacity: .6; cursor: default; }
 .kiwi-header-options { flex: none; flex-wrap: nowrap; }
 .kiwi-header-name-container { flex: 0 1 auto; }
 .kiwi-header-option.bk-more-go-box { order: -1; }
+/* ordine fisso (da destra): i pulsanti arrivano da parti diverse della pagina e prima vinceva chi caricava per primo */
+.kiwi-header-option.bk-tag { order: 1; }
+.kiwi-header-option.bk-head:has(> .bk-tris-go) { order: 2; }
+.kiwi-header-option.bk-head:has(> a[title^="Registra"]) { order: 3; }
+.kiwi-header-option:has(> .kbl-hbtn[data-icon="fa-heart"]), .kiwi-header-option.kbl-hbtn[data-icon="fa-heart"] { order: 4; }
+.kiwi-header-option:has(> .kbl-hbtn[data-icon="fa-download"]), .kiwi-header-option.kbl-hbtn[data-icon="fa-download"] { order: 5; }
+.kiwi-header-option:has(> .kbl-hbtn[data-icon="fa-exclamation-triangle"]), .kiwi-header-option.kbl-hbtn[data-icon="fa-exclamation-triangle"] { order: 6; }
+.kiwi-header-option:has(> .kbl-hbtn[data-icon="fa-ban"]), .kiwi-header-option.kbl-hbtn[data-icon="fa-ban"] { order: 7; }
 .kiwi-header-option a.bk-more-go { gap: 7px; }
 .kiwi-header-option .bk-hush { order: -1; font-size: 13px; }
 @container (max-width: 620px) {
@@ -687,3 +695,5 @@ button.bk-enter:disabled { opacity: .6; cursor: default; }
 .bk-lista-note { margin: 8px 0 0; font-size: 12px; opacity: .85; }
 .bk-lista :focus-visible { outline: 2px solid #f2b632; outline-offset: 1px; }
 @media (pointer: coarse) { .bk-lista button, .bk-lista input { min-height: 42px; font-size: 16px; } .bk-lista-go { font-size: 14px !important; } }
+/* con la foto a tempo aperta Segnala e' gia' nel riquadro: due pulsanti uguali confondono */
+.bk-once-card:has(#bk-once) ~ .bk-acts { display: none; }

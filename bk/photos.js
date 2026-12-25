@@ -199,6 +199,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     // senza https:// Better Kiwi riconosce i link lo stesso; nei canali chi non e' registrato li manda sempre cosi'
     const text = (before || '') + ((b.isQuery() ? BK.linksNow() : BK.isKnown()) ? url : bare(url));
     if (b.isQuery()) {
+      // la connessione puo' essere caduta durante il caricamento: Kiwi lo mostrerebbe come mandato
+      if (b.getNetwork().state !== 'connected') throw new Error('non sei in linea, riprova appena torna la connessione');
       waiting.push({ b, text, what: what || 'la foto', at: Date.now() });
       if (waiting.length > 20) waiting.shift();
       b.say(text);
@@ -276,6 +278,7 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     const list = Array.from(files || []).filter((f) => /^image\//i.test(f.type));
     if (!list.length) {
       if (files && files[0] && BK.askFile) BK.askFile(files[0]);
+      if (files && files.length > 1) toast('Video e documenti si mandano uno alla volta: ho preso il primo.');
       return !!(files && files[0]);
     }
     const b = target();
@@ -283,6 +286,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     closeBox();
     BK.agree().then((yes) => {
       if (!yes) return;
+      const left = [list.length > 10 && 'al massimo 10 foto alla volta', list.length < files.length && 'video e documenti si mandano a parte'].filter(Boolean).join('; ');
+      if (left) queue(async () => { toast('Alcuni file restano fuori: ' + left + '.', true); await new Promise((r) => { setTimeout(r, 2500); }); });
       for (const f of list.slice(0, 10)) {
         queue(async () => {
           try {
@@ -305,7 +310,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     closeBox(); // un tocco, un invio
     if (!(await BK.agree())) return;
     if (BK.life('photo', b) === 'h' && (!row.expires || row.expires - Date.now() > 10 * 60000) && (!row.info || BK.isKnown())) {
-      const sent = row.info ? (BK.simos.say(b, { url: row.url, info: row.info }), true) : deliver(b, row.url, BKOnce.parse(row.url) ? 'Foto: ' : '');
+      let sent = false;
+      try { sent = row.info ? (BK.simos.say(b, { url: row.url, info: row.info }), true) : deliver(b, row.url, BKOnce.parse(row.url) ? 'Foto: ' : ''); } catch (e) { toast('Foto non mandata: ' + e.message + '.'); return; }
       if (sent) toast('Foto rimandata a ' + b.name + '.');
       put(Object.assign({}, row, { at: Date.now(), to: row.to.filter((x) => x !== b.name).concat(b.name).slice(-20) })).then(() => box && draw());
     } else queue(() => upload(b, row.blob, row.name, row)); // scaduta online: la ricarico dalla copia

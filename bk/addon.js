@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.21.20',
+    version: '0.22.0',
     storage,
     downloads,
     saveCard,
@@ -325,6 +325,7 @@
     wipe() {
       mem.clear();
       try { indexedDB.deleteDatabase('bk-foto');
+        indexedDB.deleteDatabase('bk-files'); // cartella del salvataggio automatico
         indexedDB.deleteDatabase('emoji-picker-element-it'); } catch (e) { /* niente memoria */ }
       try {
         for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX) || /^kbl_/.test(k) || k === 'bk-kiwi') localStorage.removeItem(k);
@@ -1352,6 +1353,12 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   const text = (s) => new TextEncoder().encode(s);
   const sha = async (data) => hex(await crypto.subtle.digest('SHA-256', data));
 
+  // un sito fermo a meta' risposta non deve lasciare "Carico…" per sempre
+  const SLOW = { image: 60000, audio: 60000, video: 180000, file: 180000 };
+  const patience = (ms) => (AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
+  const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+  const stuck = (e) => new Error(/Timeout|Abort/.test(e.name) ? 'il sito è troppo lento, riprova' : 'il sito non è raggiungibile, riprova');
+
   // permesso firmato, come chiedono i server Blossom
   async function permit(what, hash, key) {
     const { schnorr } = await import(new URL('bk/lib/secp256k1.js', document.baseURI).href);
@@ -1440,11 +1447,11 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     const { schnorr } = await import(new URL('bk/lib/secp256k1.js', document.baseURI).href);
     let r;
     try {
-      r = await fetch(`https://${hostOf(it)}/list/${hex(schnorr.getPublicKey(bytes(key)))}`, { headers: { Authorization: await permit('list', '', key) }, credentials: 'omit', cache: 'no-store' });
-    } catch (e) { throw new Error('il sito non è raggiungibile, riprova'); }
+      r = await fetch(`https://${hostOf(it)}/list/${hex(schnorr.getPublicKey(bytes(key)))}`, { headers: { Authorization: await permit('list', '', key) }, credentials: 'omit', cache: 'no-store', signal: patience(20000) });
+    } catch (e) { throw stuck(e); }
     if (r.status === 404) return '';
     if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
-    const f = (await r.json())[0];
+    const f = (await r.json().catch((e) => { throw stuck(e); }))[0];
     if (!f || !/^[0-9a-f]{64}$/.test(f.sha256)) return '';
     found.set(it.code, f.sha256);
     return f.sha256;
@@ -1475,15 +1482,17 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
 
   // ---------------------------------------------------------------- lettura e cancellazione
   async function fetchFile(it) {
-    const hash = await locate(it);
+    let hash = await locate(it);
+    // appena mandata il sito puo' non averla ancora in elenco: prima di darla per persa si guarda un'altra volta
+    if (!hash) { await pause(2000); hash = await locate(it); }
     if (!hash) throw new Error(GONE);
     let r;
     try {
-      r = await fetch(fileUrl(hash, it), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
-    } catch (e) { throw new Error('il sito non è raggiungibile, riprova'); }
+      r = await fetch(fileUrl(hash, it), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: patience(SLOW[it.kind]) });
+    } catch (e) { throw stuck(e); }
     if (r.status === 404 || r.status === 410) throw new Error(GONE);
     if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
-    const body = await r.arrayBuffer();
+    const body = await r.arrayBuffer().catch((e) => { throw stuck(e); });
     if (await sha(body) !== hash) throw new Error('il file è rovinato');
     const good = GOOD[it.kind];
     if (it.plain) {
@@ -1500,7 +1509,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     const data = plain.slice(1 + plain[0]);
     return { blob: new Blob([data], { type }), hash: await sha(data) };
   }
-  const wipe = (it, hash, auth) => fetch(fileUrl(hash, it), { method: 'DELETE', headers: { Authorization: auth }, credentials: 'omit', keepalive: true });
+  const wipe = (it, hash, auth) => fetch(fileUrl(hash, it), { method: 'DELETE', headers: { Authorization: auth }, credentials: 'omit', keepalive: true, signal: patience(20000) });
   // 'ok' = cancellato adesso, 'gone' = non c'era gia' piu'
   async function remove(it, auth) {
     const hash = await locate(it);
@@ -1526,6 +1535,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       erase({ code, plain: !!r.p });
     }
   }
+  // un audio alla volta, anche con quelli a ore e con i video (media.js)
+  addEventListener('bk-suona', (e) => live.forEach((x) => { if (x.audio && x.audio !== e.detail) x.audio.pause(); }));
   setTimeout(retry, 6000);
   setInterval(retry, 5 * 60000);
 
@@ -1635,7 +1646,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       const img = el('img');
       img.alt = 'Foto ricevuta';
       img.draggable = false;
-      img.onload = () => { shown1(); if (opts.fit) opts.fit(); if (!over) end = Date.now() + (LIFE[it.life].secs || LOOK) * 1000; };
+      img.onload = () => { shown1(); if (opts.fit) opts.fit(box); if (!over) end = Date.now() + (LIFE[it.life].secs || LOOK) * 1000; };
       img.onerror = () => { if (!over) hide('Il browser non riesce a mostrare questa foto.'); };
       img.src = local;
       stage.append(img);
@@ -1647,7 +1658,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       bar.max = 1;
       bar.value = 0;
       const play = btn('bk-once-play', 'Ascolta', () => { if (audio.paused) audio.play().catch(() => hide('Il browser non riesce a leggere questo audio.')); else audio.pause(); });
-      audio.onplay = () => { live.forEach((x) => { if (x.audio && x !== me) x.audio.pause(); }); shown1(); play.textContent = 'Pausa'; };
+      audio.onplay = () => { dispatchEvent(new CustomEvent('bk-suona', { detail: audio })); shown1(); play.textContent = 'Pausa'; };
       audio.onpause = () => { play.textContent = 'Continua'; };
       audio.ontimeupdate = () => { if (audio.duration > 0) bar.value = audio.currentTime / audio.duration; };
       audio.onended = () => hide('Ascolto finito.');
@@ -1671,7 +1682,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     me.box = box;
     me.held = { blob: got.blob, name: fileName };
     document.addEventListener('keydown', esc);
-    if (opts.into) opts.into.append(box);
+    if (opts.into) me.spot.append(box); // se intanto la chat si e' ridisegnata, nel posto nuovo
     else {
       document.body.append(box);
       drop.focus();
@@ -1684,10 +1695,11 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     // il riquadro aperto torna nel suo messaggio quando si rientra nella chat
     adopt(it, into) {
       const o = live.get(it.code);
-      if (!o || !o.box) return;
+      if (!o) return;
       o.spot = into;
-      if (o.box.classList.contains('bk-inline')) into.append(o.box);
+      if (o.box && o.box.classList.contains('bk-inline')) into.append(o.box);
     },
+    loading: (it) => live.has(it.code) && !live.get(it.code).box,
     // il file aperto in questo momento, finche' si puo' decidere
     held: (it) => (live.get(it.code) || {}).held || null,
   };

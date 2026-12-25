@@ -133,6 +133,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
   // per chi usa un altro programma: un messaggio normale, e solo se chi sfida lo vuole
   function propose(g) {
     const b = buffer(g);
+    if (!online(g)) { BK.toast('Non sei in linea: riprova appena torna la connessione.'); return; }
     Vue.delete(games, low(g.nick));
     if (b) BK.deliver(b, PAGE, 'Giochiamo ' + rules(g).at + '? Entra in chat da qui: ');
   }

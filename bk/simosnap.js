@@ -68,6 +68,7 @@ kiwi.plugin('better-kiwi-simosnap', (kiwi) => {
     return { url: `${SERVER}/files/${id}/${encodeURIComponent(name)}`, info: { size: blob.size, type, expires: Math.floor(Date.now() / 1000) + 7 * 86400 } };
   }
   function say(buffer, res) {
+    if (buffer.getNetwork().state !== 'connected') throw new Error('non sei in linea, riprova appena torna la connessione');
     buffer.say('Uploaded file: ' + res.url, { tags: { '+kiwiirc.com/fileuploader': JSON.stringify(res.info) } });
   }
   BK.simos = { on, upload, say, check };

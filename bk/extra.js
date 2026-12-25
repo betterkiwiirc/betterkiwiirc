@@ -389,7 +389,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       e.preventDefault();
       const r = parse(input.value.trim());
       if (r.error) return toast(r.error);
-      BK.deliver(buffer, r.url, before, what);
+      try { if (!BK.deliver(buffer, r.url, before, what)) return closePop(); } catch (x) { return toast('Invito non mandato: ' + x.message + '.'); }
       toast('Invito mandato a ' + buffer.name + '.');
       return closePop();
     };
@@ -413,6 +413,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       const room = 'bk-' + Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(36).padStart(2, '0')).join('');
       // p2p spento: audio e video passano dal server e non da una persona all'altra
       const url = `https://meet.ffmuc.net/${room}#config.p2p.enabled=false`;
+      if (buffer.getNetwork().state !== 'connected') { toast('Invito non mandato: non sei in linea, riprova appena torna la connessione.'); return; }
       window.open(url + '&userInfo.displayName=' + encodeURIComponent(JSON.stringify(network().nick)), '_blank', 'noopener');
       BK.deliver(buffer, url, 'Ti invito a una videochiamata: ', 'l\'invito');
       closePop();

@@ -62,6 +62,12 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     state.$emit('bk.reply', b);
   }
   const drop = (b) => Vue.delete(bus.chosen, keyOf(b));
+  kiwi.on('irc.nick', (ev, n) => { // la risposta in preparazione segue la chat
+    const old = n.id + '/' + low(ev.nick);
+    if (!bus.chosen[old] || low(ev.nick) === low(ev.new_nick)) return;
+    Vue.set(bus.chosen, n.id + '/' + low(ev.new_nick), Object.assign({}, bus.chosen[old]));
+    Vue.delete(bus.chosen, old);
+  });
   function jump(ml, m) {
     ml.maybeScrollToId(m.id);
     flash(ml.$el, m);

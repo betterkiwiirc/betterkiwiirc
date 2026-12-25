@@ -82,7 +82,7 @@ kiwi.plugin('better-kiwi-video', (kiwi) => {
   };
 
   BK.Film = {
-    props: ['item', 'name'],
+    props: ['item', 'name', 'own'],
     template: `<div class="bk-film">
       <video v-if="j.step === 'ok'" :key="j.src" :src="j.src" controls playsinline preload="metadata" @loadedmetadata="look" @error="bad" @play="$emit('seen')"></video>
       <p v-else-if="j.step === 'converto'" class="bk-film-note" role="status">Il browser non legge questo formato: preparo una copia che si vede. {{ j.pct }}%<progress max="100" :value="j.pct"></progress></p>
@@ -95,14 +95,22 @@ kiwi.plugin('better-kiwi-video', (kiwi) => {
             <button type="button" class="bk-pill" @click="$refs.file.click()"><i class="fa fa-folder-open" aria-hidden="true"></i> Scegli il video scaricato</button>
             <input ref="file" type="file" accept="video/*,.mov,.mp4,.m4v" hidden @change="disk"></template></div>
         <button v-else type="button" class="bk-pill" @click="open"><i class="fa fa-refresh" aria-hidden="true"></i> Riprova</button></template>
-      <button v-if="j.tries > 1 && j.blob && j.step !== 'ko'" type="button" class="bk-link" @click="save">Scarica il video</button></div>`,
+      <button v-if="!own && j.step !== 'ko'" type="button" class="bk-link" :disabled="saving" @click="save">{{ saving ? 'Scarico…' : 'Scarica il video' }}</button></div>`,
+    data: () => ({ saving: false }),
     computed: { j() { return jobOf(this.item.src); } },
     methods: {
       open() { start(this.item, this.j); },
       bad() { next(this.item, this.j); },
       look(e) { if (!e.target.videoWidth) this.bad(); }, // Chrome senza HEVC fa partire il solo audio, senza dare errore
       disk(e) { const f = e.target.files[0]; if (f) fromDisk(this.j, f); },
-      save() { this.$emit('seen'); BK.saveBlob(this.j.blob, this.name); },
+      async save() { // sempre il file di partenza, anche se qui non si vede
+        this.saving = true;
+        try {
+          await BK.saveVideo(this.item, this.name);
+          this.$emit('seen');
+        } catch (e) { BK.toast('Video non scaricato: ' + BK.why(e) + '.'); }
+        this.saving = false;
+      },
     },
   };
 });
