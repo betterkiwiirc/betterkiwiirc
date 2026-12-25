@@ -7,7 +7,7 @@ kiwi.plugin('better-kiwi-lista', (kiwi) => {
   const { Vue, state } = kiwi;
   const ADULT = 18;
   const SEX = [['_female', 'Donna'], ['_male', 'Uomo'], ['_other', 'Altro']];
-  const f = Vue.observable({ sex: [], from: '', to: '', place: '' });
+  const f = Vue.observable({ sex: [], from: '', to: '', place: '', pick: false }); // pick: provenienza scelta dall'elenco, quindi esatta
   const news = Vue.observable({ n: 0 }); // il plugin asl scrive i dati fuori da Vue: dopo di lui si avvisa la lista
   const bump = () => { news.n += 1; };
   kiwi.on('irc.wholist', bump);
@@ -21,17 +21,18 @@ kiwi.plugin('better-kiwi-lista', (kiwi) => {
   const on = () => !!(f.sex.length || Number(f.from) || Number(f.to) || f.place.trim());
   // Chi indica meno di 18 anni non si puo' cercare per genere, eta' o provenienza, e non ha i filtri.
   const barred = () => { const n = state.getActiveNetwork(); return !!n && BK.minors.stopped(n, n.nick) === 'io'; };
-  function ok(u) {
-    if (!on() || barred()) return true;
+  const here = (u) => !f.place.trim() || (f.pick ? plain(place(u)) === plain(f.place) : plain(place(u)).includes(plain(f.place)));
+  function fits(u) { // tutto tranne la provenienza
     if (minor(u)) return false;
     const a = asl(u);
     const age = Number(a.a) || 0;
     if (f.sex.length && !f.sex.includes(a.s)) return false;
     if (Number(f.from) && !(age >= Number(f.from))) return false;
     if (Number(f.to) && !(age && age <= Number(f.to))) return false;
-    return !f.place.trim() || plain(place(u)).includes(plain(f.place));
+    return true;
   }
-  const clear = () => Object.assign(f, { sex: [], from: '', to: '', place: '' });
+  const ok = (u) => !on() || barred() || (fits(u) && here(u));
+  const clear = () => Object.assign(f, { sex: [], from: '', to: '', place: '', pick: false });
   BK.who = { ok, clear };
 
   Vue.component('bk-from', {
@@ -49,19 +50,28 @@ kiwi.plugin('better-kiwi-lista', (kiwi) => {
       <div v-if="open" class="bk-lista-form">
         <div class="bk-lista-sex" role="group" aria-label="Genere"><button v-for="s in SEX" :key="s[0]" type="button" :aria-pressed="String(f.sex.includes(s[0]))" @click="flip(s[0])">{{ s[1] }}</button></div>
         <div class="bk-lista-age"><label>Età da <input v-model="f.from" type="number" inputmode="numeric" min="18" max="99" placeholder="18"></label><label>a <input v-model="f.to" type="number" inputmode="numeric" min="18" max="99" placeholder="99"></label></div>
-        <label class="bk-lista-place">Provenienza <input v-model="f.place" type="text" maxlength="40" list="bk-places" placeholder="Per esempio Roma"></label>
-        <datalist id="bk-places"><option v-for="p in places" :key="p" :value="p"></option></datalist></div>
+        <label class="bk-lista-place">Provenienza <input v-model="f.place" type="text" maxlength="40" autocomplete="off" placeholder="Scrivi o scegli" @input="f.pick = false"></label>
+        <div v-if="places.length" class="bk-lista-places" role="group" aria-label="Provenienze presenti in canale"><button v-for="p in places" :key="p.key" type="button" :aria-pressed="String(chosen(p))" :title="p.name" @click="take(p)"><span>{{ p.name }}</span> <b>{{ p.n }}</b></button></div>
+        <p v-else class="bk-lista-none">{{ f.place.trim() ? 'Nessuna provenienza corrisponde.' : 'Nessuna provenienza indicata.' }}</p></div>
       <p v-if="on" class="bk-lista-note" role="status">{{ count }}</p></div>`,
     data: () => ({ open: false, f, SEX }),
     computed: {
       barred,
       on,
       people() { return Object.values(this.nicklist.buffer.users); },
+      // Le provenienze presenti, con quante persone: contano gli altri filtri; scrivendo l'elenco si accorcia.
       places() {
         if (!this.open) return [];
         const seen = new Map();
-        for (const u of this.people) { const p = place(u); if (p && !minor(u) && !seen.has(plain(p))) seen.set(plain(p), p); }
-        return [...seen.values()].sort((a, b) => a.localeCompare(b)).slice(0, 200);
+        for (const u of this.people) {
+          const name = place(u);
+          const key = plain(name);
+          if (!key || !fits(u) || !(f.pick || here(u))) continue;
+          const p = seen.get(key);
+          if (!p) seen.set(key, { key, name, n: 1 });
+          else { p.n += 1; if (p.name === p.name.toLowerCase()) p.name = name; } // meglio "Roma" di "roma"
+        }
+        return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
       },
       said() {
         const a = [Number(f.from) || 0, Number(f.to) || 0];
@@ -77,6 +87,8 @@ kiwi.plugin('better-kiwi-lista', (kiwi) => {
     },
     methods: {
       clear,
+      chosen: (p) => f.pick && plain(f.place) === p.key,
+      take(p) { const off = this.chosen(p); Object.assign(f, { place: off ? '' : p.name, pick: !off }); },
       flip(s) { f.sex = f.sex.includes(s) ? f.sex.filter((x) => x !== s) : f.sex.concat(s); },
     },
   });

@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.21.17',
+    version: '0.21.18',
     storage,
     downloads,
     saveCard,

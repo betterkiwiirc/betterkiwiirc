@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.17
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.18
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -52,7 +52,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Risposta a un singolo messaggio, nei canali e in privato: si trascina di lato, col dito o col mouse.
 - Doppio tocco o doppio clic: cuoricino. Altre reazioni ed eliminazione dei propri messaggi: tocco lungo sul telefono, faccina passando col mouse.
 - "Sta scrivendo…" reciproco: lo vede solo chi lo tiene acceso per sé.
-- Nella lista di un canale vedi da dove scrive ogni persona, se l'ha indicato, e puoi filtrare per genere, età e provenienza. Chi indica meno di 18 anni non compare nei filtri.
+- Nella lista di un canale vedi da dove scrive ogni persona, se l'ha indicato, e puoi filtrare per genere, età e provenienza, scegliendola dall'elenco di quelle presenti. Chi indica meno di 18 anni non compare nei filtri.
 - Ricerca nei messaggi, in una chat o in tutte: un tocco sul risultato porta al messaggio.
 - Un canale o una chat privata si può silenziare per un'ora, per otto o finché non si riattiva.
 - Tris e Forza 4 nelle chat private con chi usa Better Kiwi, con tempo e punteggio.

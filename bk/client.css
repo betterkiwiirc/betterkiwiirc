@@ -673,6 +673,14 @@ button.bk-enter:disabled { opacity: .6; cursor: default; }
 .kiwi-nicklist-user:hover .bk-from { margin-right: 24px; }
 .bk-lista-form label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .bk-lista-form input { flex: 1; min-width: 0; width: 100%; padding: 0 8px; }
+.bk-lista-places { display: grid; grid-template-columns: minmax(0, 1fr); max-height: 189px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid rgba(128, 128, 128, .5); border-radius: 8px; }
+.bk-lista-places button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 10px; border: 0; border-radius: 0; text-align: left; }
+.bk-lista-places button:hover { background: rgba(128, 128, 128, .18); }
+.bk-lista-places button[aria-pressed=true] { background: #f2b632; color: #221c08; font-weight: 600; }
+.bk-lista-places span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-lista-places b { flex: none; font-weight: 400; opacity: .75; }
+.bk-lista-places :focus-visible { outline-offset: -2px; }
+.bk-lista-none { margin: 0; font-size: 12px; opacity: .85; }
 .bk-lista-note { margin: 8px 0 0; font-size: 12px; opacity: .85; }
 .bk-lista :focus-visible { outline: 2px solid #f2b632; outline-offset: 1px; }
 @media (pointer: coarse) { .bk-lista button, .bk-lista input { min-height: 42px; font-size: 16px; } .bk-lista-go { font-size: 14px !important; } }
