@@ -264,6 +264,8 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     return what(src);
   }
   const why = (e) => (e instanceof TypeError ? 'sito non raggiungibile' : e.message);
+  BK.why = why;
+  BK.loadFile = load;
   const noGif = () => KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).blockExts;
   async function isGif(blob) {
     return BK.detect(new Uint8Array(await blob.slice(0, 64).arrayBuffer())) === 'gif'; // anche webp, png e avif animati
@@ -422,10 +424,12 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     }
   };
 
+  state.$watch('ui.active_buffer', () => { const b = state.getActiveBuffer(); if (b && b.isQuery() && BK.page && BK.page.closeNick) BK.page.closeNick(b.name); });
+
   const FILES = ['once', 'image', 'audio', 'video', 'file', 'page'];
   const Card = {
     name: 'card',
-    components: { Player, Once },
+    components: { Player, Once, Film: BK.Film },
     props: ['item', 'auto', 'label', 'secs', 'own', 'message', 'buffer', 'inner'],
     template: `<div class="bk-media">
       <div v-if="shut === 'chiedi' && !gone" class="bk-shut"><button type="button" class="bk-pill" @click="adult"><i class="fa fa-lock" aria-hidden="true"></i> Apri: serve avere 18 anni</button>
@@ -441,8 +445,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         <button v-else-if="!error" type="button" class="bk-pill" :disabled="busy" @click="show"><i class="fa fa-picture-o" aria-hidden="true"></i> {{ busy ? 'Carico…' : 'Mostra la foto' }}</button>
       </template>
       <template v-else-if="item.kind === 'video'">
-        <video v-if="img" :src="img" controls playsinline @play="seen"></video>
-        <button v-else-if="!error" type="button" class="bk-pill" :disabled="busy" @click="show"><i class="fa fa-play" aria-hidden="true"></i> {{ busy ? 'Carico…' : 'Guarda il video' }}</button>
+        <film :item="item" :name="fileName" @seen="seen"/>
       </template>
       <p v-else-if="item.risky" class="bk-warn">File .{{ item.ext }} fermato: può contenere un programma dannoso.</p>
       <button v-else-if="item.kind === 'file'" type="button" class="bk-pill" :disabled="busy" @click="save"><i class="fa fa-download" aria-hidden="true"></i> {{ busy ? 'Scarico…' : (item.read ? 'Scarica' : 'Apri') + (item.ext ? ' .' + item.ext : '') }}</button>
@@ -463,6 +466,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       fate() { return this.own ? BK.receipts.fate(this.buffer, this.message, this.item) : null; },
       told() { return BK.receipts.box.on && this.buffer.isQuery(); },
       shut() { return BK.minors.stopped(this.buffer.getNetwork(), this.message.nick); },
+      fileName() { return nameOf(this.item, this.label); },
       file_() { return FILES.includes(this.item.kind); },
       icon() { return this.item.kind === 'call' ? 'fa-video-camera' : this.item.app === 'Telegram' ? 'fa-telegram' : 'fa-users'; },
       text() { return { call: 'Entra nella videochiamata', chat: 'Continua su ' + this.item.app }[this.item.kind]; },
@@ -476,7 +480,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       if (this.unfollow) this.unfollow();
       if (this.eye) { this.eye.disconnect(); document.removeEventListener('visibilitychange', this.again); }
     },
-    watch: { shut(v) { if (!v && !this.gone && !this.img && !this.got) this.begin(); } },
+    watch: { shut(v) { if (!v) keepCopy(this.buffer, this.message); if (!v && !this.gone && !this.img && !this.got) this.begin(); } },
     methods: {
       begin() { // in privato la foto compare da sola, da qualunque sito arrivi
         if (!this.auto) return;
@@ -516,6 +520,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         this.gone = why;
         const old = cache.get(this.item.src);
         cache.delete(this.item.src);
+        BK.forgetVideo(this.item.src);
         if (old) old.then((o) => URL.revokeObjectURL(o.local), () => {});
       },
       async verify() {
@@ -584,8 +589,9 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     const held = item.kind === 'once' && item.once.kind === 'audio' && BKOnce.held(item.once);
     if (held) return { text: 'Salva l\'audio', run: () => BK.saveBlob(held.blob, held.name) };
     if (item.kind !== 'audio' && item.kind !== 'video') return null;
+    if (item.kind === 'video') return { text: 'Scarica il video', run: () => BK.saveVideo(item, nameOf(item, label)).catch((e) => BK.toast('Non salvato: ' + why(e) + '.')) };
     if (!item.read) return { text: 'Apri in un\'altra scheda', run: () => window.open(item.src || item.url, '_blank', 'noopener') };
-    return { text: item.kind === 'audio' ? 'Salva l\'audio' : 'Salva il video', run: () => load(item.src).then((f) => BK.saveBlob(f.blob, nameOf(item, label))).catch((e) => BK.toast('Non salvato: ' + why(e) + '.')) };
+    return { text: 'Salva l\'audio', run: () => load(item.src).then((f) => BK.saveBlob(f.blob, nameOf(item, label))).catch((e) => BK.toast('Non salvato: ' + why(e) + '.')) };
   };
 
   // Salvataggio automatico (src/autosave.js): solo foto in privato, mai quelle a una visualizzazione
@@ -595,8 +601,21 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     if (f.read) {
       const { blob } = await load(f.src);
       if (!(noGif().includes('gif') && await isGif(blob))) await BK.auto.save(blob, name);
-    } else await BK.auto.foreign(f.src, name);
+      return;
+    }
+    // SimosNap non lascia leggere le sue foto da un altro sito: la copia passa da cors.dev, come dice l'opzione
+    if (await BK.addonSave(f.src, name)) return;
+    const blob = await BK.borrow(f.src).catch(() => new Promise((ok) => { setTimeout(ok, 4000); }).then(() => BK.borrow(f.src)));
+    if (!(noGif().includes('gif') && await isGif(blob))) await BK.auto.save(blob, name);
   }
+  // una volta sola per messaggio; se la foto era chiusa per l'eta' non indicata, quando si apre
+  function keepCopy(b, m) {
+    const { item, own, shut } = m.bodyTemplateProps || {};
+    if (!BK.auto.on || !item || own || !b.isQuery() || !['image', 'page'].includes(item.kind) || (m.tags && (m.tags['bk/saved'] || m.tags['bk/off'])) || shut() || kept.has(m) || BK.isBlocked(m.nick) || BK.passed(b)) return;
+    kept.add(m);
+    autosave(item, m).catch((e) => BK.auto.failed(why(e), item));
+  }
+  const kept = new WeakSet();
 
   const Body = kiwi.Vue.extend({
     components: { Card },
@@ -636,6 +655,6 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       b.message_count += 1;
       return;
     }
-    if (BK.auto.on && !own && !m.bodyTemplateProps.shut() && b.isQuery() && ['image', 'page'].includes(item.kind) && !(m.tags && m.tags['bk/saved']) && !BK.isBlocked(m.nick) && !BK.passed(b)) autosave(item, m).catch((e) => BK.auto.failed(why(e)));
+    keepCopy(b, m);
   });
 });

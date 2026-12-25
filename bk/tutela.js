@@ -226,11 +226,13 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
   const VIA = 'https://proxy.cors.dev/?url=';
   // Chi blocca le gif vuole sapere se una foto di SimosNap e' animata: senza quel blocco non la si manda a nessuno.
   BK.readable = (url) => (KBLC.mediaUrl(url) && KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).blockExts.includes('gif') ? VIA + encodeURIComponent(url) : url);
-  async function borrow(url) {
-    const r = await fetch(VIA + encodeURIComponent(url), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
-    if (!r.ok) throw new Error('foto');
+  async function borrow(url, ms) {
+    const r = await fetch(VIA + encodeURIComponent(url), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(ms || 20000) });
+    if (r.status === 404 || r.status === 410) throw new Error('non è più disponibile');
+    if (!r.ok) throw new Error('il sito non la lascia copiare');
     return r.blob();
   }
+  BK.borrow = borrow;
   // url: indirizzo pubblico della foto (niente per quelle cifrate); blob: il suo contenuto, se il browser puo' leggerlo
   BK.verify = (url, blob) => {
     const d = dialog('Controlla questa foto');

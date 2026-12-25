@@ -215,6 +215,9 @@ body { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
 .bk-speed { flex: none; min-width: 40px; height: 36px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .bk-thumb { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .bk-thumb img, .bk-media video { display: block; max-width: 100%; max-height: 240px; border-radius: 10px; }
+.bk-film-note { margin: 6px 0; line-height: 1.4; font-size: 13px; }
+.bk-film-note progress { display: block; width: 100%; margin-top: 6px; accent-color: #f2b632; }
+.bk-film-do { display: grid; gap: 6px; justify-items: start; }
 .bk-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid rgba(128, 128, 128, .6); border-radius: 20px; background: rgba(128, 128, 128, .12); color: inherit !important; font: 600 14px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
 .bk-gone { opacity: .8; }
 .bk-fate, .bk-told { display: block; margin-top: 4px; }

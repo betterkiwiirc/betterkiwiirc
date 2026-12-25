@@ -83,12 +83,5 @@ kiwi.plugin('better-kiwi-salva', (kiwi) => {
     queue = job.catch(() => {});
     return job;
   };
-  // media.simosnap.com: la pagina non puo' leggerla, l'addon si'
-  let told = false;
-  auto.foreign = async (url, name) => {
-    if (await BK.addonSave(url, name) || told) return;
-    told = true;
-    BK.toast('Questa foto non è stata salvata: quelle caricate su SimosNap si salvano solo a mano, dalla pagina della foto.');
-  };
-  auto.failed = (why) => BK.toast('Foto non salvata: ' + why + '.');
+  auto.failed = (why, item) => BK.toast('Foto non salvata: ' + why + '.', false, item && !item.once ? { label: 'Apri la foto', run: () => window.open(item.src || item.url, '_blank', 'noopener') } : undefined);
 });

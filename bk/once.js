@@ -194,13 +194,12 @@
       if (b && b.del) mark(it, b.s);
     } catch (e) { /* ci riprova retry() */ }
   }
-  let current = null;
-  let shown = null;
-  let held = null; // { code, blob, name }
-  let spot = null; // il posto nel messaggio: cambia se la chat si ridisegna
+  // file aperti adesso, anche piu' d'uno: codice -> { box, held: { blob, name }, audio, spot }
+  // spot e' il posto nel messaggio: cambia se la chat si ridisegna
+  const live = new Map();
   function retry() {
     for (const [code, r] of Object.entries(book())) {
-      if (!r.del || (current && current.code === code) || Date.now() - r.t < (LOOK + DECIDE + 30) * 1000) continue;
+      if (!r.del || live.has(code) || Date.now() - r.t < (LOOK + DECIDE + 30) * 1000) continue;
       erase({ code, plain: !!r.p });
     }
   }
@@ -219,9 +218,9 @@
   // opts: { into: elemento della chat dove aprirla (senza, a tutto schermo),
   //         verify(blob): cerca la stessa foto sul web, shown(): la foto si vede o l'audio e' partito, closed(): chiusa e cancellata dal sito, report(dati), check(blob) -> motivo per non mostrarlo }
   async function open(it, opts) {
-    if (current) throw new Error('chiudi prima quella aperta');
-    if (stateOf(it)) throw new Error('l\'hai già aperta');
-    current = it;
+    if (stateOf(it) || live.has(it.code)) throw new Error('l\'hai già aperta');
+    const me = { box: null, held: null, audio: null, spot: opts.into };
+    live.set(it.code, me);
     let got;
     let auth;
     let hash;
@@ -232,7 +231,7 @@
       hash = await locate(it);
       auth = await permit('delete', hash, await ownKey(it.code));
     } catch (e) {
-      current = null;
+      live.delete(it.code);
       throw e;
     }
     mark(it, 'aperta', true);
@@ -273,9 +272,7 @@
       if (audio) audio.pause();
       box.remove();
       URL.revokeObjectURL(local);
-      current = null;
-      shown = null;
-      held = null;
+      live.delete(it.code);
       const info = { hash: got.hash, size: got.blob.size, type: got.blob.type };
       got = null;
       if (state === 'segnalata') {
@@ -290,7 +287,7 @@
     // nella chat la foto e' piccola: "Ingrandisci" la porta a tutto schermo, il tempo continua a scorrere
     const large = (on) => {
       box.classList.toggle('bk-inline', !on);
-      (on ? document.body : spot).append(box);
+      (on ? document.body : me.spot).append(box);
       zoom.textContent = on ? 'Riduci' : 'Ingrandisci';
       zoom.focus();
     };
@@ -322,11 +319,12 @@
     } else {
       end = Date.now() + LOOK * 1000;
       audio = new Audio(local);
+      me.audio = audio;
       const bar = el('progress');
       bar.max = 1;
       bar.value = 0;
       const play = btn('bk-once-play', 'Ascolta', () => { if (audio.paused) audio.play().catch(() => hide('Il browser non riesce a leggere questo audio.')); else audio.pause(); });
-      audio.onplay = () => { shown1(); play.textContent = 'Pausa'; };
+      audio.onplay = () => { live.forEach((x) => { if (x.audio && x !== me) x.audio.pause(); }); shown1(); play.textContent = 'Pausa'; };
       audio.onpause = () => { play.textContent = 'Continua'; };
       audio.ontimeupdate = () => { if (audio.duration > 0) bar.value = audio.currentTime / audio.duration; };
       audio.onended = () => hide('Ascolto finito.');
@@ -347,9 +345,8 @@
     }, 200);
     box.append(head, stage, note, row);
     addEventListener('pagehide', away);
-    shown = box;
-    spot = opts.into;
-    held = { code: it.code, blob: got.blob, name: fileName };
+    me.box = box;
+    me.held = { blob: got.blob, name: fileName };
     document.addEventListener('keydown', esc);
     if (opts.into) opts.into.append(box);
     else {
@@ -363,11 +360,12 @@
     watch(f) { watchers.add(f); return () => watchers.delete(f); },
     // il riquadro aperto torna nel suo messaggio quando si rientra nella chat
     adopt(it, into) {
-      if (!current || current.code !== it.code || !shown) return;
-      spot = into;
-      if (shown.classList.contains('bk-inline')) into.append(shown);
+      const o = live.get(it.code);
+      if (!o || !o.box) return;
+      o.spot = into;
+      if (o.box.classList.contains('bk-inline')) into.append(o.box);
     },
     // il file aperto in questo momento, finche' si puo' decidere
-    held: (it) => (held && held.code === it.code ? held : null),
+    held: (it) => (live.get(it.code) || {}).held || null,
   };
 })();

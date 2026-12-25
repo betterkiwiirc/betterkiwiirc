@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.18
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.19
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -22,7 +22,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 ## Cosa offre
 
 **Foto, audio e file**
-- Video brevi, PDF e TXT. Nessun altro tipo di file, e i programmi ricevuti da altri client vengono fermati.
+- Video brevi, PDF e TXT. I video degli iPhone si vedono anche nei browser che non leggono il loro formato: la conversione avviene sul tuo dispositivo. Nessun altro tipo di file, e i programmi ricevuti da altri client vengono fermati.
 - Foto e note audio a tempo: una visualizzazione, 10 secondi, 1 minuto (gli audio: un ascolto) oppure circa 2 ore.
 - Si aprono dentro la chat, se anche chi riceve usa Better Kiwi. Negli altri client arriva un link.
 - In privato chi manda vede che cosa succede alla foto: non ancora aperta, visualizzata, scartata, cancellata dal sito, scaduta. Tra due Better Kiwi è una conferma; con gli altri client si capisce solo per i file a tempo breve. Si può spegnere, da tutte e due le parti insieme.
@@ -113,7 +113,7 @@ Better Kiwi è un client IRC per il browser, basato su KiwiIRC. Noi facciamo la 
 - I messaggi passano dal server che scegli, di partenza SimosNap, come con qualunque altro client.
 - Il server predefinito non ammette VPN, proxy o Tor non autorizzati.
 - SimosNap, GitHub, GoatCounter e i siti che ospitano foto, file e videochiamate possono vedere il tuo indirizzo IP.
-- Le foto mandate come pagina ImgBB (`ibb.co/…`) in privato si aprono da sole, nei canali quando tocchi **Mostra la foto**: il link passa da [cors.dev](https://cors.dev/) o, solo al tocco, da Microlink. Da cors.dev passa anche la copia di una foto caricata su SimosNap, se chiedi il controllo dell'IA o se hai scelto di bloccare le gif.
+- Le foto mandate come pagina ImgBB (`ibb.co/…`) in privato si aprono da sole, nei canali quando tocchi **Mostra la foto**: il link passa da [cors.dev](https://cors.dev/) o, solo al tocco, da Microlink. Da cors.dev passa anche la copia di una foto caricata su SimosNap, se chiedi il controllo dell'IA se hai scelto di bloccare le gif o di salvare da sole le foto, e quella di un video di SimosNap che il tuo browser non sa leggere.
 - Chi ha il link di una foto da 2 ore, di un video o di un documento può aprirlo finché dura. Sono cifrati, ma se il sito dei file cifrati è fermo passano da una riserva **non cifrata**.
 - **Chi riceve può sempre conservare una foto o un audio**, anche per tutelarsi o fare una segnalazione. Non mandare ciò che non vuoi venga conservato.
 

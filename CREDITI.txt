@@ -13,6 +13,8 @@ Contiene:
 - Caratteri Inter, Atkinson Hyperlegible Next, Comic Relief, IBM Plex Mono (SIL Open Font License, bk/fonts/).
 - Il nome nella pagina iniziale e' disegnato con il carattere Fredoka (SIL Open Font License).
 - noble-secp256k1 (MIT, bk/lib/LICENSE-secp256k1.txt).
+- Conversione dei video (bk/lib/video.js): mediabunny, https://mediabunny.dev (MPL 2.0, bk/lib/LICENSE-mediabunny.txt) e
+  hevc.js, https://github.com/lid-labs/hevc.js (MIT, bk/lib/LICENSE-hevcjs.txt), non modificati.
 - Codifica MP3: lamejs, basato su LAME, https://lame.sourceforge.net (LGPL, bk/lib/LICENSE-lame.txt), non modificato.
 - Foto, audio e file mandati da qui stanno su server Blossom pubblici (nostr.download, blossom.primal.net).
 - I temi Sunny, Doge e Discord sono caricati direttamente dal sito di SimosNap.
