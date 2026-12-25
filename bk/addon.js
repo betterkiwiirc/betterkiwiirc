@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.21.14',
+    version: '0.21.15',
     storage,
     downloads,
     saveCard,
@@ -2876,14 +2876,14 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       if (cat === 'immagine') {
         if (settings.imgPreview) {
           logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'in attesa' });
-          showPreview(f, nick);
+          const now = kiwi.state.getActiveBuffer();
+          if (!now || now.name.toLowerCase() !== nick.toLowerCase()) showPreview(f, nick);
         } else {
           logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'ricevuto' });
         }
       } else if ((cat === 'video' && settings.dlVideo) || (cat === 'audio' && settings.dlAudio)) {
         logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'ricevuto' });
       } else {
-        say(`File non scaricato (${f.ext || 'tipo sconosciuto'}): ${f.name} da ${nick}`);
         logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'non scaricato' });
       }
     }

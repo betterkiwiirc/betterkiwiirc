@@ -696,7 +696,7 @@
 
     root.appendChild(h('h2', { text: 'File ricevuti in privato' }));
     root.appendChild(h('div', { class: 'card' },
-      chk('imgPreview', 'Foto: anteprima in un angolo', 'Solo al computer: la vedi anche se stai guardando un\'altra chat. Con la foto a una visualizzazione non compare.'),
+      chk('imgPreview', 'Foto: anteprima in un angolo', 'Solo al computer: la vedi quando stai guardando un\'altra chat. Con la foto a una visualizzazione non compare.'),
       field('Minuti prima che l\'anteprima si chiuda', f.previewMinutes),
       (chk('dlVideo', ''), chk('dlAudio', ''), null)
     ));
@@ -996,13 +996,13 @@
     let now = '';
     try { now = parent.kiwi.state.settings.betterKiwi.version; } catch (e) { return false; }
     const mark = 'bk:pannello';
-    try { if (sessionStorage.getItem(mark) === '33e3bd9e') return false; } catch (e) { return false; }
-    if (now === '33e3bd9e') return false;
+    try { if (sessionStorage.getItem(mark) === '593068a5') return false; } catch (e) { return false; }
+    if (now === '593068a5') return false;
     document.getElementById('tabs').style.display = 'none';
     document.querySelector('main').replaceChildren(h('div', { class: 'card', id: 'bk-stale' },
       h('b', { text: 'C\'è una versione nuova' }),
       h('p', { text: 'Better Kiwi è stato aggiornato mentre la chat era aperta. Ricarica per usare il pannello: rientri da solo e ritrovi le tue chat.' }),
-      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, '33e3bd9e'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
+      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, '593068a5'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
     return true;
   };
   if (stale()) return;

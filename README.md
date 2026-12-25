@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.14
+Gratis · Senza pubblicità · Client non ufficiale · Versione di prova 0.21.15
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -112,7 +112,7 @@ Better Kiwi è un client IRC per il browser, basato su KiwiIRC. Noi facciamo la 
 - I messaggi passano dal server che scegli, di partenza SimosNap, come con qualunque altro client.
 - Il server predefinito non ammette VPN, proxy o Tor non autorizzati.
 - SimosNap, GitHub, GoatCounter e i siti che ospitano foto, file e videochiamate possono vedere il tuo indirizzo IP.
-- Le foto mandate come pagina ImgBB (`ibb.co/…`) si aprono solo quando tocchi **Mostra la foto**: il link passa da [cors.dev](https://cors.dev/) o, se non risponde, da Microlink.
+- Le foto mandate come pagina ImgBB (`ibb.co/…`) si aprono solo quando tocchi **Mostra la foto**: il link passa da [cors.dev](https://cors.dev/) o, se non risponde, da Microlink. Da cors.dev passa anche la copia di una foto caricata su SimosNap, solo se chiedi il controllo dell'IA.
 - Chi ha il link di una foto da 2 ore, di un video o di un documento può aprirlo finché dura. Sono cifrati, ma se il sito dei file cifrati è fermo passano da una riserva **non cifrata**.
 - **Chi riceve può sempre conservare una foto o un audio**, anche per tutelarsi o fare una segnalazione. Non mandare ciò che non vuoi venga conservato.
 

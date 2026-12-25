@@ -155,10 +155,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
   // Solo ricerca della stessa immagine. Niente riconoscimento dei volti: darebbe nome e profili di una persona
   // che in questa chat ha scelto l'anonimato. Le foto mandate da Better Kiwi sono cifrate e un motore non puo' leggerle
   // dal loro indirizzo: chi le riceve le ha gia' in chiaro, quindi e' il suo browser a consegnarne una copia, solo al tocco.
-  const ENGINES = [
-    ['Cerca con Google Lens', 'https://lens.google.com/uploadbyurl?url='],
-    ['Cerca con TinEye', 'https://tineye.com/search?url='],
-  ];
+  const BYURL = 'https://lens.google.com/uploadbyurl?url=';
   const LENS = 'https://lens.google.com/v3/upload';
   // copia ridotta e senza dati nascosti (luogo, telefono): per il confronto basta e avanza
   async function light(blob, type) {
@@ -196,26 +193,40 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
   // Fatta con l'intelligenza artificiale? La chiave di Sightengine in una pagina pubblica la leggerebbe chiunque, e il
   // piano gratuito basterebbe a poche persone: la foto finisce negli appunti e la si incolla sul loro sito.
   const AI = 'https://sightengine.com/riconoscere-immagini-ia';
-  function askAi(card, blob) {
+  function askAi(card, get) {
     if (!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem)) return;
     const go = button('bk-enter', 'Controlla se è fatta con l\'IA');
-    go.disabled = true;
     const say = el('p', 'bk-hint');
     say.setAttribute('role', 'status');
-    light(blob, 'image/png').then((png) => { // gli appunti dei browser accettano solo png
-      go.disabled = false;
-      go.onclick = async () => {
-        try {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-        } catch (e) { say.textContent = 'Il browser non lascia copiare la foto.'; return; }
-        const a = link(AI, 'Apri Sightengine e incolla');
-        a.className = 'bk-enter';
-        go.replaceWith(a);
-        a.focus();
-        say.textContent = 'Foto copiata. Sulla pagina che si apre tocca "Incolla dagli appunti". Se il browser chiede il permesso, consenti.';
-      };
-    }, () => go.remove());
+    go.onclick = async () => {
+      go.disabled = true;
+      go.textContent = 'Copio la foto…';
+      say.textContent = '';
+      let lost = false; // la foto non si legge: diverso da "il browser non lascia copiare"
+      // gli appunti dei browser accettano solo png; dando loro la promessa il tocco vale anche se la foto deve ancora arrivare
+      const png = Promise.resolve().then(get).then((b) => light(b, 'image/png')).catch((e) => { lost = true; throw e; });
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      } catch (e) {
+        go.disabled = false;
+        go.textContent = 'Controlla se è fatta con l\'IA';
+        say.textContent = lost ? 'La foto non si lascia copiare: riprova tra poco.' : 'Il browser non lascia copiare la foto.';
+        return;
+      }
+      const a = link(AI, 'Apri Sightengine e incolla');
+      a.className = 'bk-enter';
+      go.replaceWith(a);
+      a.focus();
+      say.textContent = 'Foto copiata. Sulla pagina che si apre tocca "Incolla dagli appunti". Se il browser chiede il permesso, consenti.';
+    };
     card.append(go, say);
+  }
+  // Le foto di SimosNap si possono mostrare ma non leggere da un altro sito: per copiarle, e solo al tocco, passano da
+  // cors.dev come le pagine ImgBB. Il loro indirizzo e' gia' pubblico.
+  async function borrow(url) {
+    const r = await fetch('https://proxy.cors.dev/?url=' + encodeURIComponent(url), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error('foto');
+    return r.blob();
   }
   // url: indirizzo pubblico della foto (niente per quelle cifrate); blob: il suo contenuto, se il browser puo' leggerlo
   BK.verify = (url, blob) => {
@@ -227,17 +238,17 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
       // pronta prima del tocco: Safari apre la scheda nuova solo se il modulo parte subito
       light(blob).then((b) => { go.disabled = false; go.textContent = 'Cerca con Google Lens'; go.onclick = () => hand(b); }, () => { go.textContent = 'Il browser non riesce a leggere questa foto'; });
       d.card.append(go);
-    } else for (const [name, base] of ENGINES) {
-      const a = link(base + encodeURIComponent(url), name);
+    } else {
+      const a = link(BYURL + encodeURIComponent(url), 'Cerca con Google Lens');
       a.className = 'bk-enter';
       d.card.append(a);
     }
-    if (blob) askAi(d.card, blob);
+    askAi(d.card, () => blob || borrow(url));
     const list = el('ul', 'bk-list');
     list.append(
-      el('li', '', !url ? 'Quando tocchi Google Lens, una copia della foto va a Google. Non farlo con foto intime.' : 'La foto viene letta dal sito che scegli. Non farlo con foto intime.'),
+      el('li', '', 'Quando tocchi Google Lens, una copia della foto va a Google. Non farlo con foto intime.'),
       el('li', '', 'Se non trovi nulla non vuol dire che sia autentica: può essere ritagliata, privata o creata al computer.'),
-      ...(blob ? [el('li', '', 'Il controllo dell\'IA lo fa Sightengine e può sbagliare. Dopo qualche prova chiede un account gratuito, che vale per 50 foto al giorno.')] : []),
+      el('li', '', 'Il controllo dell\'IA lo fa Sightengine e può sbagliare. Dopo qualche prova chiede un account gratuito, che vale per 50 foto al giorno.'),
       el('li', '', 'La prova migliore è chiedere una foto con un gesto scelto da te, o una breve videochiamata.'),
     );
     d.card.append(list);

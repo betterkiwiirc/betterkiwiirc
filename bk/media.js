@@ -185,6 +185,14 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       for (const b of ev.blocks) if (b.type === 'url' && b.meta && BK.minors.link(b.meta.url)) Object.assign(b, { type: 'text', content: '', containsContent: false, meta: {} });
       return;
     }
+    // file di SimosNap: stesse parole dei nostri, e niente indirizzo, perche' sotto c'e' gia' tutto
+    const up = ev.blocks.find((b) => b.type === 'url' && b.meta && KBLC.mediaUrl(b.meta.url));
+    if (up) {
+      const w = what(up.meta.url);
+      const name = { image: 'Foto:', audio: 'Nota audio:' }[w.kind] || `File ${w.name}:`;
+      for (const b of ev.blocks) if (typeof b.content === 'string' && b !== up) b.content = b.content.replace(/^\s*uploaded file:(?: \S+)?\s*$/i, name);
+      Object.assign(up, { type: 'text', content: '', containsContent: false, meta: {} });
+    }
     // sotto c'e' gia' il pulsante che la apre
     for (const b of ev.blocks) if (typeof b.content === 'string') b.content = b.content.replace(/ - per vederla scrivi nel browser ibb\.co\/ seguito dal codice/, '');
     for (const b of ev.blocks) {
@@ -271,6 +279,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       <button type="button" class="bk-speed" :aria-label="'Velocità ' + speed" @click="faster">{{ speed }}×</button></div>`,
     data() { return { on: false, busy: false, at: 0, len: this.secs || 0, speed: 1, error: '' }; },
     computed: { time() { return mmss(this.on || this.at ? this.at : this.len); } },
+    mounted() { if (!this.len && !this.item.read) this.ready(); }, // SimosNap non scrive la durata: si legge dal file
     beforeDestroy() { if (this.a) this.a.pause(); },
     methods: {
       async ready() {
@@ -428,7 +437,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         <button v-else-if="!error" type="button" class="bk-pill" :disabled="busy" @click="show"><i class="fa fa-play" aria-hidden="true"></i> {{ busy ? 'Carico…' : 'Guarda il video' }}</button>
       </template>
       <p v-else-if="item.risky" class="bk-warn">File .{{ item.ext }} fermato: può contenere un programma dannoso.</p>
-      <button v-else-if="item.kind === 'file'" type="button" class="bk-pill" :disabled="busy" @click="save"><i class="fa fa-download" aria-hidden="true"></i> {{ busy ? 'Scarico…' : 'Scarica' + (item.ext ? ' .' + item.ext : '') }}</button>
+      <button v-else-if="item.kind === 'file'" type="button" class="bk-pill" :disabled="busy" @click="save"><i class="fa fa-download" aria-hidden="true"></i> {{ busy ? 'Scarico…' : (item.read ? 'Scarica' : 'Apri') + (item.ext ? ' .' + item.ext : '') }}</button>
       <template v-else-if="item.kind === 'page'">
         <button type="button" class="bk-pill" :disabled="busy" @click="find"><i class="fa fa-picture-o" aria-hidden="true"></i> {{ busy ? 'Cerco la foto…' : 'Mostra la foto' }}</button>
         <a class="bk-link" :href="item.url" target="_blank" rel="noopener noreferrer">Apri su ImgBB</a></template>
