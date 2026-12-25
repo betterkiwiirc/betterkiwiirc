@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.21.15',
+    version: '0.21.16',
     storage,
     downloads,
     saveCard,
@@ -1643,10 +1643,16 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     }
     timer = setInterval(() => {
       const left = (end - Date.now()) / 1000;
-      time.textContent = !Number.isFinite(left) ? '' : (over ? 'decidi entro ' : '') + clock(Math.max(0, Math.ceil(left)));
-      if (left > 0) return;
+      const rest = clock(Math.max(0, Math.ceil(left)));
+      if (over) time.textContent = 'decidi entro ' + rest;
+      else if (audio) { // qui si legge la durata dell'audio, non il tempo per aprirlo: quello compare solo quando sta per finire
+        const len = Number.isFinite(audio.duration) ? clock(Math.round(audio.duration)) : '';
+        const at = clock(Math.min(audio.currentTime, Math.round(audio.duration) || Infinity));
+        time.textContent = audio.paused && left < 60 ? 'si chiude tra ' + rest : audio.currentTime > 0 ? at + (len && ' / ' + len) : len;
+      } else time.textContent = Number.isFinite(left) ? rest : '';
+      if (left > 0 || (!over && audio && !audio.paused)) return;
       if (over) finish('scartata');
-      else hide('Tempo scaduto: non si può più vedere.');
+      else hide(audio ? 'Tempo scaduto: non si può più ascoltare.' : 'Tempo scaduto: non si può più vedere.');
     }, 200);
     box.append(head, stage, note, row);
     addEventListener('pagehide', away);
