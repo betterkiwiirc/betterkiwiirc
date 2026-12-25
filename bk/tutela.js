@@ -223,8 +223,11 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
   }
   // Le foto di SimosNap si possono mostrare ma non leggere da un altro sito: per copiarle, e solo al tocco, passano da
   // cors.dev come le pagine ImgBB. Il loro indirizzo e' gia' pubblico.
+  const VIA = 'https://proxy.cors.dev/?url=';
+  // Chi blocca le gif vuole sapere se una foto di SimosNap e' animata: senza quel blocco non la si manda a nessuno.
+  BK.readable = (url) => (KBLC.mediaUrl(url) && KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).blockExts.includes('gif') ? VIA + encodeURIComponent(url) : url);
   async function borrow(url) {
-    const r = await fetch('https://proxy.cors.dev/?url=' + encodeURIComponent(url), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+    const r = await fetch(VIA + encodeURIComponent(url), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw new Error('foto');
     return r.blob();
   }

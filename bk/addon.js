@@ -262,7 +262,7 @@
   };
 
   const BK = {
-    version: '0.21.16',
+    version: '0.21.17',
     storage,
     downloads,
     saveCard,
@@ -1062,15 +1062,16 @@
     const hex = (i, n) => Array.from(b.slice(i, i + n)).map((x) => x.toString(16).padStart(2, '0')).join('');
     if (b.length < 4) return 'sconosciuto';
     if (s(0, 4) === 'GIF8') return 'gif';
-    if (hex(0, 8) === '89504e470d0a1a0a') return 'png';
+    if (hex(0, 8) === '89504e470d0a1a0a') return s(33, 31).includes('acTL') ? 'gif' : 'png';
     if (hex(0, 3) === 'ffd8ff') return 'jpg';
-    if (s(0, 4) === 'RIFF' && s(8, 4) === 'WEBP') return 'webp';
+    if (s(0, 4) === 'RIFF' && s(8, 4) === 'WEBP') return s(12, 4) === 'VP8X' && (b[20] & 2) ? 'gif' : 'webp';
     if (s(0, 4) === 'RIFF' && s(8, 4) === 'WAVE') return 'wav';
     if (s(0, 4) === 'RIFF' && s(8, 4) === 'AVI ') return 'avi';
     if (s(0, 2) === 'BM') return 'bmp';
     if (s(4, 4) === 'ftyp') {
       const brand = s(8, 4).toLowerCase();
-      if (/^(avif|avis)/.test(brand)) return 'avif';
+      if (/^avis/.test(brand)) return 'gif';
+      if (/^avif/.test(brand)) return 'avif';
       if (/^(heic|heix|mif1|msf1)/.test(brand)) return 'heic';
       if (/^m4a/.test(brand)) return 'm4a';
       if (/^qt/.test(brand)) return 'mov';
@@ -1088,14 +1089,27 @@
     return 'sconosciuto';
   }
 
-  async function handleCheckType(msg) {
+  BK.detect = detect;
+  const checked = new Map();
+  const handleCheckType = BK.checkType = (msg) => {
+    if (!checked.has(msg.url)) {
+      const p = lookType(msg);
+      checked.set(msg.url, p);
+      p.then((r) => { if (!r.ok) checked.delete(msg.url); });
+      if (checked.size > 200) checked.delete(checked.keys().next().value);
+    }
+    return checked.get(msg.url);
+  };
+  async function lookType(msg) {
     const u = checkUrl(msg.url);
     if (!u) return { ok: false, error: 'indirizzo non consentito' };
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = setTimeout(() => ctrl && ctrl.abort(), 8000);
     try {
-      const res = await fetch(u.href, {
-        headers: { Range: 'bytes=0-63' },
+      const via = BK.readable(u.href);
+      const res = await fetch(via, {
+        headers: via === u.href ? { Range: 'bytes=0-63' } : {},
+        referrerPolicy: 'no-referrer',
         credentials: 'omit',
         signal: ctrl ? ctrl.signal : undefined,
       });
@@ -2867,7 +2881,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
               continue;
             }
             logFile({ nick, name: f.name, url: f.url, ext: f.ext, status: 'bloccato', detail: `in realta e' un .${real}` });
-            await blockTarget(n, nick, { kind: 'file', ext: real, reason: `ha inviato un .${real} travestito da .${f.ext}` });
+            await blockTarget(n, nick, { kind: 'file', ext: real, reason: real === 'gif' ? `ha inviato una gif (file .${f.ext})` : `ha inviato un .${real} travestito da .${f.ext}` });
             return;
           }
           const realCat = C.categoryOf(real);
@@ -3216,7 +3230,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
 
   // ================================================================ pulsanti nella chat privata
   const hbtn = {};
-  BK.page = { findHost, whoisReport, transcriptOf, blockTarget, closeCard, hbtn };
+  BK.page = { friendOf, autoScopeOk, isFresh, findHost, whoisReport, transcriptOf, blockTarget, closeCard, hbtn };
 
   function activeQueryNick() {
     try {

@@ -689,7 +689,7 @@
       field('Tipi di file che fanno scattare il blocco', f.blockExts, 'Estensioni separate da virgole. Vale anche per i link ad altri siti (per le gif anche le pagine /gif/ e siti come giphy, tenor, redgifs). Nessuno e\' attivo di base.'),
       suggestExts(f.blockExts, dirty),
       field('Dove vale', f.scope),
-      chk('realTypeCheck', 'Controlla il tipo reale del file', 'Riconosce anche una gif rinominata in .png.'),
+      chk('realTypeCheck', 'Controlla il tipo reale del file', 'Riconosce anche una gif rinominata in .png e le gif in formato webp. Se blocchi le gif, le foto caricate su SimosNap passano da cors.dev per il controllo.'),
       (chk('netBlock', ''), null),
       field('Parole vietate (blocco automatico nei privati)', f.words, 'Una per riga. Maiuscole e accenti non contano. Gli amici sono esclusi.')
     ));
@@ -996,13 +996,13 @@
     let now = '';
     try { now = parent.kiwi.state.settings.betterKiwi.version; } catch (e) { return false; }
     const mark = 'bk:pannello';
-    try { if (sessionStorage.getItem(mark) === 'f60af23d') return false; } catch (e) { return false; }
-    if (now === 'f60af23d') return false;
+    try { if (sessionStorage.getItem(mark) === '375e6088') return false; } catch (e) { return false; }
+    if (now === '375e6088') return false;
     document.getElementById('tabs').style.display = 'none';
     document.querySelector('main').replaceChildren(h('div', { class: 'card', id: 'bk-stale' },
       h('b', { text: 'C\'è una versione nuova' }),
       h('p', { text: 'Better Kiwi è stato aggiornato mentre la chat era aperta. Ricarica per usare il pannello: rientri da solo e ritrovi le tue chat.' }),
-      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, 'f60af23d'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
+      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, '375e6088'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
     return true;
   };
   if (stale()) return;

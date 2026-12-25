@@ -238,7 +238,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     const m = /^\/([A-Za-z0-9]{4,20})\/?$/.exec(new URL(page).pathname);
     return m && Object.assign(what(`https://i.ibb.co/${m[1]}/foto.jpg`), { small: page });
   }
-  async function photoOf(page) {
+  async function photoOf(page, quiet) { // quiet: da sola, senza consumare le poche richieste a Microlink
     const key = 'bk:ibb:' + page;
     let src = null;
     try { src = sessionStorage.getItem(key); } catch (e) { /* niente memoria */ }
@@ -250,6 +250,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         .then((r) => (r.ok ? r.json() : null)).catch(() => null);
       src = ok(o && o.url);
       // di riserva Microlink, che gratis risponde 5 volte al giorno
+      if (!src && quiet) throw new Error('foto non trovata');
       const j = src ? null : await fetch('https://api.microlink.io/?filter=image&url=' + encodeURIComponent(page), { credentials: 'omit', referrerPolicy: 'no-referrer' })
         .then((r) => (r.ok ? r.json() : null)).catch(() => null);
       src = src || ok(j && j.data && j.data.image && j.data.image.url);
@@ -265,7 +266,14 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   const why = (e) => (e instanceof TypeError ? 'sito non raggiungibile' : e.message);
   const noGif = () => KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).blockExts;
   async function isGif(blob) {
-    return String.fromCharCode(...new Uint8Array(await blob.slice(0, 4).arrayBuffer())) === 'GIF8';
+    return BK.detect(new Uint8Array(await blob.slice(0, 64).arrayBuffer())) === 'gif'; // anche webp, png e avif animati
+  }
+  // gif arrivata in un file cifrato: page.js non puo' leggerla, quindi il blocco parte da qui. Per gli altri siti ci pensa lui.
+  function gifCame(b, m) {
+    const P = BK.page;
+    const n = b.getNetwork();
+    if (!P || !n || !P.isFresh(m) || P.friendOf(n.id, m.nick) || !P.autoScopeOk(b) || BK.isBlocked(m.nick)) return;
+    P.blockTarget(n, m.nick, { kind: 'file', ext: 'gif', reason: 'ha inviato una gif' });
   }
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   let playing = null;
@@ -358,7 +366,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
             },
             report: (info) => this.$emit('report', info),
             verify: (blob) => BK.verify('', blob),
-            check: async (blob) => (noGif().includes('gif') && await isGif(blob) ? 'gif non mostrata' : ''),
+            check: async (blob) => { if (!noGif().includes('gif') || !(await isGif(blob))) return ''; this.$emit('gif'); return 'gif non mostrata'; },
           });
         } catch (e) {
           this.note = e.message;
@@ -426,7 +434,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         <button v-if="!own" type="button" class="bk-link" @click="report()">Segnala</button></div>
       <small v-else-if="gone" class="bk-gone">{{ gone }}</small>
       <card v-else-if="got" :item="got" :auto="true" :label="label" :own="own" :message="message" :buffer="buffer" :inner="true"/>
-      <once v-else-if="item.kind === 'once'" :item="item" :own="own" :fate="fate" :told="told" :closed="closed" @report="report" @discard="discard" @seen="seen" @lost="lost"/>
+      <once v-else-if="item.kind === 'once'" :item="item" :own="own" :fate="fate" :told="told" :closed="closed" @report="report" @discard="discard" @seen="seen" @lost="lost" @gif="gif"/>
       <player v-else-if="item.kind === 'audio'" :item="item" :secs="secs" @seen="seen"/>
       <template v-else-if="item.kind === 'image'">
         <button v-if="img" ref="photo" type="button" class="bk-thumb" aria-label="Ingrandisci la foto" @click="big"><img :src="img" alt="Foto" @load="loaded" @error="error = 'foto non più disponibile'; img = ''"></button>
@@ -461,15 +469,21 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     },
     created() {
       this.gone = OFF[this.message.tags && this.message.tags['bk/off']] || '';
-      if (!this.gone && !this.shut && this.auto && this.item.kind === 'image') this.show();
+      if (!this.gone && !this.shut) this.begin();
       if (this.own) this.unfollow = BK.receipts.follow(this.buffer, this.message, this.item);
     },
     beforeDestroy() {
       if (this.unfollow) this.unfollow();
       if (this.eye) { this.eye.disconnect(); document.removeEventListener('visibilitychange', this.again); }
     },
-    watch: { shut(v) { if (!v && !this.gone && this.auto && this.item.kind === 'image' && !this.img) this.show(); } },
+    watch: { shut(v) { if (!v && !this.gone && !this.img && !this.got) this.begin(); } },
     methods: {
+      begin() { // in privato la foto compare da sola, da qualunque sito arrivi
+        if (!this.auto) return;
+        if (this.item.kind === 'image') this.show();
+        else if (this.item.kind === 'page') this.find(null);
+      },
+      gif() { if (!this.own) gifCame(this.buffer, this.message); },
       adult() { BK.minors.ask(); },
       seen() { if (!this.own) BK.receipts.seen(this.buffer, this.message); },
       closed() { BK.receipts.dropped(this.buffer, this.message); }, // anche se intanto si e' cambiata chat
@@ -489,12 +503,12 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       },
       discard() {
         this.drop('Scartata');
-        discard(this.buffer, this.message, () => { this.gone = ''; if (this.auto && this.item.kind === 'image') this.show(); });
+        discard(this.buffer, this.message, () => { this.gone = ''; this.begin(); });
       },
-      async find() {
+      async find(tap) {
         this.busy = true;
         this.error = '';
-        try { this.got = await photoOf(this.item.url); } catch (e) { this.error = why(e); }
+        try { this.got = await photoOf(this.item.url, !tap); } catch (e) { if (tap) this.error = why(e); }
         this.busy = false;
       },
       drop(why) { // via dallo schermo e dalla memoria di questa pagina
@@ -513,13 +527,23 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       report(info) {
         BK.report({ message: this.message, buffer: this.buffer, item: this.item, info, hide: () => { if (this.item.kind !== 'once') { this.drop('Segnalata'); off(this.buffer, this.message, 'segnalata'); } else if (!info) BKOnce.mark(this.item.once, 'segnalata'); } });
       },
-      async show() {
-        if (!this.item.read) { this.img = this.item.src; return; }
+      async show(tap) {
+        if (!this.item.read) {
+          if (this.item.kind === 'image' && !this.own && noGif().includes('gif')) {
+            this.busy = true;
+            const r = await BK.checkType({ url: this.item.src });
+            this.busy = false;
+            if (r.ok && r.type === 'gif') { this.error = 'gif non mostrata'; return; }
+            if (!r.ok && !tap) return; // controllo non riuscito: resta il pulsante, decide chi riceve
+          }
+          this.img = this.item.src;
+          return;
+        }
         this.busy = true;
         this.error = '';
         try {
           const f = await load(this.item.src);
-          if (noGif().includes('gif') && await isGif(f.blob)) this.error = 'gif non mostrata';
+          if (noGif().includes('gif') && await isGif(f.blob)) { this.error = 'gif non mostrata'; if (this.item.once) this.gif(); }
           else this.img = f.local;
         } catch (e) {
           this.error = why(e);
