@@ -182,7 +182,8 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
   }
 
   // ================================================================ messaggio trascinato di lato, col dito o col mouse
-  // Col mouse un trascinamento in verticale, o con Alt premuto, seleziona il testo come sempre.
+  // Col mouse, se si parte da una parola il testo si seleziona come in ogni pagina; si risponde partendo dallo spazio libero
+  // del messaggio (o con la freccetta). Seleziona anche un trascinamento in verticale, o con Alt premuto.
   // In su e in giu' scorre la lista (touch-action in client.css); vicino ai bordi c'e' il gesto "indietro" del telefono.
   const EDGE = 24;
   const ENOUGH = 56;
@@ -197,6 +198,23 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
   mark.hidden = true;
   mark.innerHTML = '<i class="fa fa-reply" aria-hidden="true"></i>';
   document.body.appendChild(mark);
+  // il puntatore e' proprio sopra una lettera?
+  function onWord(x, y) {
+    let node;
+    let at;
+    if (document.caretPositionFromPoint) {
+      const p = document.caretPositionFromPoint(x, y);
+      if (p) { node = p.offsetNode; at = p.offset; }
+    } else if (document.caretRangeFromPoint) {
+      const p = document.caretRangeFromPoint(x, y);
+      if (p) { node = p.startContainer; at = p.startOffset; }
+    }
+    if (!node || node.nodeType !== 3) return false;
+    const r = document.createRange(); // il segno piu' vicino puo' essere prima o dopo la lettera, e il punto anche lontano dal testo
+    r.setStart(node, Math.max(0, at - 1));
+    r.setEnd(node, Math.min(node.length, at + 1));
+    return [...r.getClientRects()].some((b) => x >= b.left - 3 && x <= b.right + 3 && y >= b.top - 2 && y <= b.bottom + 2);
+  }
   function release() {
     const { row } = drag;
     drag = null;
@@ -212,7 +230,7 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     if (drag) release(); // secondo dito: niente risposta
     else if (!finger) {
       const row = e.button === 0 && !e.altKey && e.target.closest('.bk-can');
-      if (row && !e.target.closest('a, button, input, img, audio, video, #bk-once')) drag = { row, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false, mouse: true };
+      if (row && !e.target.closest('a, button, input, img, audio, video, #bk-once') && !onWord(e.clientX, e.clientY)) drag = { row, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false, mouse: true };
     } else if (e.isPrimary && e.clientX > EDGE && e.clientX < innerWidth - EDGE) {
       const row = e.target.closest('.bk-can');
       if (row && !e.target.closest('input, audio, video')) drag = { row, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
@@ -251,6 +269,13 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     mark.style.opacity = Math.min(1, Math.abs(dx) / ENOUGH);
     mark.classList.toggle('ok', Math.abs(dx) >= ENOUGH);
   });
+  // Kiwi lascia evidenziati i messaggi anche quando la selezione non c'e' piu'
+  document.addEventListener('selectionchange', () => {
+    if (!getSelection().isCollapsed) return;
+    const box = document.querySelector('.kiwi-messagelist-item--selected');
+    const ml = box && box.closest('.kiwi-messagelist').__vue__;
+    if (ml && ml.removeSelections) ml.removeSelections();
+  });
   let last = null;
   function tap(e, row) {
     const near = last && last.id === row.dataset.messageId && Date.now() - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30;
@@ -280,7 +305,7 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
       const t = document.getElementById('bk-toast');
       if ((t && !t.hidden) || document.hidden || localStorage.getItem(HINT)) return;
       localStorage.setItem(HINT, '1');
-      BK.toast('Trascina un messaggio di lato per rispondere. ' + (BK.touch() ? 'Doppio tocco: ❤️' : 'Doppio clic: ❤️'));
+      BK.toast(BK.touch() ? 'Trascina un messaggio di lato per rispondere. Doppio tocco: ❤️' : 'Per rispondere trascina un messaggio di lato, partendo dallo spazio vuoto. Doppio clic: ❤️');
     }, 1500);
   });
 

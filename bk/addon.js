@@ -265,7 +265,7 @@
   };
 
   const BK = {
-    version: '0.23.3',
+    version: '0.23.4',
     storage,
     downloads,
     saveCard,
@@ -3406,6 +3406,8 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     h.appendChild(icon);
     h.appendChild(label);
     h.appendChild(count);
+    const all = BK.groupClose(g.key);
+    if (all) h.appendChild(all);
     h.onclick = (e) => {
       if (e && e.stopPropagation) e.stopPropagation();
       if (collapsed.has(g.key)) collapsed.delete(g.key);

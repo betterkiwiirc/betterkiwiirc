@@ -172,24 +172,30 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       touchHistory();
     }, 0);
   });
-  // chiude una chat privata e restituisce la funzione per riaprirla com'era
-  BK.closeChat = (b) => {
-    const key = low(b.name);
-    const copy = hist[key] && JSON.parse(JSON.stringify(hist[key]));
-    const name = b.name;
-    state.removeBuffer(b);
+  // chiude una o piu' chat private e restituisce la funzione per riaprirle com'erano, anche se bloccate o ignorate
+  BK.closeChats = (list) => {
+    const was = state.getActiveBuffer();
+    const back = was && { id: was.networkid, name: was.name };
+    const kept = list.map((b) => ({ name: b.name, chat: hist[low(b.name)] && JSON.parse(JSON.stringify(hist[low(b.name)])) }));
+    list.forEach((b) => state.removeBuffer(b));
     return () => {
-      if (copy) {
-        const now = hist[key];
-        hist[key] = { name, msgs: copy.msgs.concat(now ? now.msgs : []) };
-      }
-      const old = state.getBufferByName(net.id, name);
-      if (old) return state.setActiveBuffer(net.id, name);
-      if (copy) restoreChats();
-      else state.addBuffer(net.id, name);
+      kept.forEach(({ name, chat }) => {
+        const key = low(name);
+        if (chat) hist[key] = { name, msgs: chat.msgs.concat(hist[key] ? hist[key].msgs : []) };
+        if (state.getBufferByName(net.id, name)) return; // intanto ha riscritto: la chat c'e' gia'
+        const b = state.addBuffer(net.id, name);
+        b.last_read = Date.now();
+        restoring = true;
+        try { (chat ? chat.msgs : []).forEach((m) => state.addMessage(b, unpack(m))); } finally { restoring = false; }
+      });
       touchHistory();
-      return state.setActiveBuffer(net.id, name);
+      if (back && state.getBufferByName(back.id, back.name)) state.setActiveBuffer(back.id, back.name);
     };
+  };
+  BK.closeChat = (b) => {
+    const { name } = b;
+    const undo = BK.closeChats([b]);
+    return () => { undo(); state.setActiveBuffer(net.id, name); };
   };
   function isBlocked(nick) {
     const st = KBLC.sanitizeState(BK.read(K.STATE));

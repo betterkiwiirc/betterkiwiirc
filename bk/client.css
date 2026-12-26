@@ -719,3 +719,17 @@ button.bk-enter:disabled { opacity: .6; cursor: default; }
 #bk-goto footer .yes { background: #f2b632; border-color: #f2b632; color: #221c08; }
 #bk-goto footer :focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
 #bk-goto kbd { padding: 1px 6px; border: 1px solid currentColor; border-radius: 5px; font: 600 11px system-ui, sans-serif; opacity: .85; }
+
+/* × per chiudere tutte le chat bloccate o ignorate, in fila con quelle delle singole chat */
+.kbl-ghead { position: relative; }
+.bk-group-x { position: absolute; top: 50%; right: 8px; width: 34px; height: 32px; margin-top: -14px; padding: 0; border: 0; border-radius: 6px; background: none; color: inherit; font-size: 13px; cursor: pointer; }
+.bk-group-x:hover { background: rgba(128, 128, 128, .25); }
+.bk-group-x:focus-visible { outline: 2px solid #f2b632; }
+@media (max-width: 769px) { .bk-group-x { width: 44px; height: 40px; margin-top: -18px; right: 0; } }
+
+/* Kiwi, mentre si seleziona, rende non selezionabile tutta la pagina, messaggi compresi: di un solo messaggio non si copiava niente */
+@media not all and (pointer: coarse) {
+  .kiwi-unselectable .kiwi-messagelist, .kiwi-unselectable .kiwi-messagelist * { user-select: text; -webkit-user-select: text; }
+}
+/* piu' messaggi selezionati: Kiwi li spostava di lato, e la selezione successiva perdeva il punto di partenza */
+div.kiwi-messagelist-item.kiwi-messagelist-item--selected { transform: none !important; transition: none !important; border-left: 0 !important; background: rgba(242, 178, 50, .22); }

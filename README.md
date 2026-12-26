@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione beta 0.23.3
+Gratis · Senza pubblicità · Client non ufficiale · Versione beta 0.23.4
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -49,7 +49,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Chat private aperte sempre a portata di dito, con contatori solo per privati e menzioni.
 - Rientro automatico dopo una caduta della connessione, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.
 - Scelta del server: SimosNap è il predefinito, in elenco c'è anche Azzurra. Le altre reti funzionano se accettano collegamenti da altri siti.
-- Risposta a un singolo messaggio, nei canali e in privato: si trascina di lato, col dito o col mouse.
+- Risposta a un singolo messaggio, nei canali e in privato: si trascina di lato col dito oppure, al computer, dallo spazio vuoto del messaggio. Trascinando sulle parole si seleziona il testo da copiare.
 - Doppio tocco o doppio clic: cuoricino. Altre reazioni ed eliminazione dei propri messaggi: tocco lungo sul telefono, faccina passando col mouse.
 - "Sta scrivendo…" reciproco: lo vede solo chi lo tiene acceso per sé.
 - Nella lista di un canale vedi da dove scrive ogni persona, se l'ha indicato, e puoi filtrare per genere, età e provenienza, scegliendola dall'elenco di quelle presenti. Chi indica meno di 18 anni non compare nei filtri.

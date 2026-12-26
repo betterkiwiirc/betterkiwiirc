@@ -114,6 +114,30 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     BK.toast('Chat con ' + name + ' chiusa.', false, { label: 'Annulla', run: undo });
   }
   BK.shutChat = closeChat;
+  // × sull'intestazione dei gruppi Bloccati e Ignorati nella lista a sinistra. Il blocco e l'"Ignora" restano.
+  const GROUPS = {
+    bloccati: { title: 'Chiudi tutte le chat con chi hai bloccato', has: (b) => BK.isBlocked(b.name), one: 'Chat bloccata chiusa', many: 'chat bloccate chiuse', rest: 'Il blocco resta.' },
+    passati: { title: 'Chiudi tutte le chat ignorate', has: (b) => BK.passed(b) && !BK.isBlocked(b.name), one: 'Chat ignorata chiusa', many: 'chat ignorate chiuse', rest: 'Continui a ignorarle.' },
+  };
+  BK.groupClose = (key) => {
+    const g = GROUPS[key];
+    if (!g) return null;
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'bk-group-x';
+    x.title = g.title;
+    x.setAttribute('aria-label', g.title);
+    x.innerHTML = '<i class="fa fa-times" aria-hidden="true"></i>';
+    x.onclick = (e) => {
+      e.stopPropagation(); // l'intestazione apre e chiude il gruppo
+      const row = (b) => document.querySelector(`.kiwi-statebrowser-channel[data-name="${CSS.escape(b.name.toLowerCase())}"]`);
+      const list = network().buffers.filter((b) => b.isQuery() && g.has(b) && row(b));
+      if (!list.length) return;
+      const undo = BK.closeChats(list);
+      BK.toast(`${list.length === 1 ? g.one : list.length + ' ' + g.many}. ${g.rest}`, false, { label: 'Annulla', run: undo });
+    };
+    return x;
+  };
   let strip = null;
   function placeStrip() {
     const body = document.querySelector('.kiwi-container > .kiwi-container-content');
