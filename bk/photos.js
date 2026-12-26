@@ -175,7 +175,8 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
       if (!w) return;
       ev.handled = true; // niente riga rossa: lo dice il client
       const m = sentOf(w);
-      if (code !== '401' && code !== '716' && bare(w.text) !== w.text) {
+      const abuse = /abuse|blackmail|sextortion|blocked website/i.test(said || ''); // sito bloccato per sicurezza: non si ritenta in un altro modo
+      if (code !== '401' && code !== '716' && !abuse && bare(w.text) !== w.text) {
         BK.linksBarred();
         w.text = bare(w.text);
         w.at = Date.now();

@@ -418,8 +418,14 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       BK.deliver(buffer, url, 'Ti invito a una videochiamata: ', 'l\'invito');
       closePop();
     });
-    const steps = [
-      button('bk-main', '1. Apri Sylaps e crea la stanza', () => window.open('https://sylaps.com/', '_blank', 'noopener')),
+    const simos = BK.home;
+    const site = (label) => button('bk-main', label, () => window.open('https://sylaps.com/', '_blank', 'noopener'));
+    // SimosNap ha bloccato Sylaps e puo' bannare chi lo nomina: li' il client apre il sito ma non manda niente (deciso da Zafirho)
+    const steps = simos ? [
+      site('Apri Sylaps e crea la stanza'),
+      el('p', 'bk-hint', 'SimosNap ha bloccato quel sito per ricatti segnalati: il link viene respinto e si rischia un ban. Se vuoi, incolla in chat solo il nome della stanza, a tuo rischio e mai come primo messaggio.'),
+    ] : [
+      site('1. Apri Sylaps e crea la stanza'),
       linkForm('2. Incolla qui il link della stanza', '3. Manda l\'invito', (v) => {
         const u = asUrl(v);
         return u && /(^|\.)sylaps\.com$/i.test(u.hostname) && u.pathname.length > 1 ? { url: u.href } : { error: 'Incolla il link della stanza, quello che inizia con sylaps.com/.' };

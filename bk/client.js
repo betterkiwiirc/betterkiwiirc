@@ -564,7 +564,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <p>Il server predefinito non ammette VPN, proxy o Tor non autorizzati.</p>` },
     { id: 'nick', name: 'Nick e rientro', html: `
       <p>Registrare il nick non serve: chat, amici, bloccati, foto, audio, file e videochiamate funzionano anche senza. Registrarlo lo tiene tuo e permette di avere una foto profilo. Si fa dalla chat.</p>
-      <p>Se cade la linea o il telefono chiude il collegamento, al ritorno rientri da solo: stesse chat, stessi canali, e il tuo nick appena il server lo libera. Con il nick registrato è subito.</p>
+      <p>Se cade la linea o il telefono chiude il collegamento, al ritorno il rientro è automatico: stesse chat, stessi canali, e il tuo nick appena il server lo libera. Con il nick registrato è subito.</p>
       <p>I messaggi scritti mentre eri fuori linea non arrivano: il server non li conserva.</p>` },
     { id: 'dati', name: 'I tuoi dati', html: `
       <p>Amici, bloccati e impostazioni restano in questo browser anche senza "Ricordami" e senza nick registrato.</p>
@@ -643,7 +643,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           <li><i class="fa fa-comments" aria-hidden="true"></i><span><b>Incontra persone</b> nei canali, poi continua in privato con chi ti va.</span></li>
           <li><i class="fa fa-camera" aria-hidden="true"></i><span><b>Foto e audio a tempo</b>, anche per una sola visualizzazione.</span></li>
           <li><i class="fa fa-shield" aria-hidden="true"></i><span><b>Decidi tu con chi parlare</b>: i blocchi restano anche dopo una disconnessione.</span></li>
-          <li><i class="fa fa-refresh" aria-hidden="true"></i><span><b>Cade la linea? Rientri da solo</b>, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.</span></li>
+          <li><i class="fa fa-refresh" aria-hidden="true"></i><span><b>Cade la linea? Il rientro è automatico</b>, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.</span></li>
           <li><i class="fa fa-child" aria-hidden="true"></i><span><b>Tutela dei minori</b>: chi indica meno di 18 anni può chattare, ma niente foto, audio, video e file.</span></li>
         </ul>
         <section class="bk-more-info">
