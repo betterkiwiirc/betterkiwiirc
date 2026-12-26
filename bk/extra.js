@@ -422,8 +422,8 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     const site = (label) => button('bk-main', label, () => window.open('https://sylaps.com/', '_blank', 'noopener'));
     // SimosNap ha bloccato Sylaps e puo' bannare chi lo nomina: li' il client apre il sito ma non manda niente (deciso da Zafirho)
     const steps = simos ? [
-      site('Apri Sylaps e crea la stanza'),
-      el('p', 'bk-hint', 'SimosNap ha bloccato quel sito per ricatti segnalati: il link viene respinto e si rischia un ban. Se vuoi, incolla in chat solo il nome della stanza, a tuo rischio e mai come primo messaggio.'),
+      button('bk-main', 'Avvia la videochiamata', () => { closePop(); BK.vroom.open(buffer, true); }),
+      el('p', 'bk-hint', 'È quella di SimosNap: si apre qui e l\'invito parte quando entri. Vale anche con chi usa il Kiwi di SimosNap. La telecamera parte spenta.'),
     ] : [
       site('1. Apri Sylaps e crea la stanza'),
       linkForm('2. Incolla qui il link della stanza', '3. Manda l\'invito', (v) => {
@@ -434,7 +434,11 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
     const jitsi = el('details', 'bk-more');
     start.className = 'bk-plain';
     jitsi.append(el('summary', '', 'Preferisco Jitsi: un clic solo'), start, el('p', 'bk-hint', 'Si apre in una nuova scheda, senza registrazione, su un server gratuito.'));
-    p.node.append(...steps, jitsi);
+    const other = el('details', 'bk-more');
+    const visit = site('Apri Sylaps e crea la stanza');
+    visit.className = 'bk-plain';
+    other.append(el('summary', '', 'Preferisco Sylaps'), visit, el('p', 'bk-hint', 'SimosNap ha bloccato quel sito per ricatti segnalati: il link viene respinto e si rischia un ban. Se vuoi, incolla in chat solo il nome della stanza, a tuo rischio e mai come primo messaggio.'));
+    p.node.append(...steps, ...(simos ? [other] : []), jitsi);
     return undefined;
   });
 

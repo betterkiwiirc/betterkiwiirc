@@ -43,7 +43,7 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
     const text = String(body || '').replace(/^\x01ACTION (.*?)\x01?$/, '$1');
     const b = state.getBufferByName(n.id, to);
     const mine = b && b.getMessages().filter((m) => low(m.nick) === low(n.nick) && !idOf(m) && !(m.tags && m.tags['bk/saved']));
-    const m = mine && (mine.find((x) => x.message === text) || mine.find((x) => text && String(x.message).startsWith(text)));
+    const m = mine && (mine.find((x) => x.message === text) || mine.find((x) => text && (String(x.message).startsWith(text) || (x.type === 'action' && String(x.message).endsWith(' ' + text)))));
     if (low(to) === low(n.nick) && !m) return; // messaggio a se stessi: la prima copia e' l'eco, la seconda e' quella vera
     ev.handled = true;
     const id = tags.msgid || tags['draft/msgid'];

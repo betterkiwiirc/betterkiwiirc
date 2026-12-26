@@ -741,3 +741,19 @@ body:has(#bk-toast:not([hidden])) #bk-new { visibility: hidden; }
 #bk-new button { flex: none; min-height: 36px; border: 0; border-radius: 6px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
 #bk-new .go { padding: 0 12px; background: #f2b632; color: #221c08; }
 #bk-new .no { width: 36px; background: none; color: inherit; font-size: 20px; }
+
+/* videochiamata di SimosNap (src/vroom.js): riquadro sopra la chat, che resta usabile */
+#bk-vroom { position: fixed; z-index: 9000; right: 16px; bottom: 80px; display: flex; flex-direction: column; width: min(560px, calc(100vw - 32px)); height: min(420px, calc(100vh - 160px)); overflow: hidden; background: #1f2118; color: #f1efe6; border: 1px solid #5a5f45; border-radius: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, .5); font: 14px system-ui, sans-serif; }
+#bk-vroom.wide { top: 12px; left: 12px; right: 12px; bottom: 12px; width: auto; height: auto; }
+#bk-vroom header { flex: none; display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 14px; background: #2a2d20; }
+#bk-vroom header b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bk-vroom header button { flex: none; width: 40px; height: 36px; border: 0; border-radius: 6px; background: none; color: inherit; font-size: 15px; cursor: pointer; }
+#bk-vroom header button:hover { background: rgba(255, 255, 255, .12); }
+#bk-vroom header button:focus-visible { outline: 2px solid #f2b632; }
+#bk-vroom .room { flex: 1; min-height: 0; }
+#bk-vroom .room p { margin: 24px; text-align: center; }
+#bk-vroom iframe { display: block; width: 100%; height: 100%; border: 0; }
+@media (max-width: 769px) {
+  #bk-vroom { top: env(safe-area-inset-top); left: 0; right: 0; bottom: auto; width: auto; height: 46%; border-radius: 0 0 10px 10px; }
+  #bk-vroom.wide { top: env(safe-area-inset-top); left: 0; right: 0; bottom: 0; border-radius: 0; }
+}

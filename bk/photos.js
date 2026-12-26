@@ -195,6 +195,27 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
     });
   }
 
+  // 707: SimosNap limita quante chat nuove si aprono in poco tempo e lo stesso testo mandato a piu' persone (m_tgchange, nel loro codice)
+  if (BK.home) {
+    kiwi.on('irc.raw.707', (cmd, ev, n) => {
+      const [, name, said] = (ev && ev.params) || [];
+      ev.handled = true;
+      const b = state.getBufferByName(n.id, name);
+      const same = /^Repeated/i.test(said || '');
+      const turn = /Warning (\d+)\/(\d+)/i.exec(said || '');
+      const text = 'L\'ultimo messaggio non è arrivato: per SimosNap hai ' + (same ? 'mandato lo stesso testo a troppe persone' : 'scritto in troppe chat nuove') + ' in poco tempo. Aspetta qualche minuto.'
+        + (turn ? ` Avviso ${turn[1]} di ${turn[2]}: se continui SimosNap può scollegarti.` : '');
+      const w = b && waiting.find((x) => x.b === b);
+      if (w) {
+        forget(w);
+        const m = sentOf(w);
+        if (m) BK.receipts.failed(b, m);
+      }
+      if (b) state.addMessage(b, { time: Date.now(), nick: '', message: text, type: 'error' });
+      if (!b || b !== state.getActiveBuffer()) toast(text, true);
+    });
+  }
+
   function deliver(b, link, before, what) {
     const url = BKOnce.shorten(link);
     // senza https:// Better Kiwi riconosce i link lo stesso; nei canali chi non e' registrato li manda sempre cosi'

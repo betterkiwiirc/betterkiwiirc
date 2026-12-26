@@ -466,6 +466,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       <template v-else-if="item.kind === 'page'">
         <button type="button" class="bk-pill" :disabled="busy" @click="find"><i class="fa fa-picture-o" aria-hidden="true"></i> {{ busy ? 'Cerco la foto…' : 'Mostra la foto' }}</button>
         <a class="bk-link" :href="item.url" target="_blank" rel="noopener noreferrer">Apri su ImgBB</a></template>
+      <template v-else-if="item.kind === 'vroom'"><button v-if="!own" type="button" class="bk-pill" @click="answer"><i class="fa fa-video-camera" aria-hidden="true"></i> Entra nella videochiamata</button></template>
       <a v-else-if="item.kind !== 'link'" class="bk-pill" :href="item.url" target="_blank" rel="noopener noreferrer"><i class="fa" :class="icon" aria-hidden="true"></i> {{ text }}</a>
       <small v-if="error && !shut" class="bk-gone">{{ error }}</small>
       <small v-if="item.small && !gone && !shut" class="bk-gone"><template v-if="img">Anteprima piccola. </template><a class="bk-link" :href="item.small" target="_blank" rel="noopener noreferrer">Apri quella grande su ImgBB</a></small>
@@ -573,6 +574,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         const list = this.$el.closest('.kiwi-messagelist');
         if (list && list.scrollHeight - list.scrollTop - list.clientHeight < 260) list.scrollTop = list.scrollHeight;
       },
+      answer() { BK.vroom.open(this.buffer, false); },
       async big() { // con tante foto in chat la copia puo' essere uscita dalla memoria
         if (this.item.read) { const f = await load(this.item.src).catch(() => null); if (f && this.img) this.img = f.local; }
         if (this.img) BK.viewer(this.img, nameOf(this.item, this.label));
@@ -647,7 +649,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
     const b = ev && ev.buffer;
     if (!m || !b || m.ignore || m.bodyTemplate || !['privmsg', 'action', 'notice'].includes(m.type) || !m.nick || m.nick === '*') return;
     const n = b.getNetwork();
-    let item = what(firstLink(String(m.message || '')));
+    let item = BK.vroom && BK.vroom.is(b, m) ? { kind: 'vroom' } : what(firstLink(String(m.message || '')));
     // per la tutela dei minori conta anche un file su un sito che qui di solito resta un semplice link
     if (!item && n && BK.minors.stopped(n, m.nick) && BK.minors.carries(m.message)) item = { kind: 'link', url: firstLink(m.message) };
     if (!item) return;
