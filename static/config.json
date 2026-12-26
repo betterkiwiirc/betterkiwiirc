@@ -6,10 +6,10 @@
     "language": "it-it",
     "theme": "Bolle Notte",
     "themes": [
-        { "name": "Bolle Notte", "url": "static/themes/bolle-notte?v=f76b217c" },
-        { "name": "Bolle Notte sfumate", "url": "static/themes/bolle-notte-sfumate?v=f76b217c" },
-        { "name": "Bolle", "url": "static/themes/bolle?v=f76b217c" },
-        { "name": "Bolle sfumate", "url": "static/themes/bolle-sfumate?v=f76b217c" },
+        { "name": "Bolle Notte", "url": "static/themes/bolle-notte?v=70975476" },
+        { "name": "Bolle Notte sfumate", "url": "static/themes/bolle-notte-sfumate?v=70975476" },
+        { "name": "Bolle", "url": "static/themes/bolle?v=70975476" },
+        { "name": "Bolle sfumate", "url": "static/themes/bolle-sfumate?v=70975476" },
         { "name": "Default", "url": "static/themes/default" },
         { "name": "Dark", "url": "static/themes/dark" },
         { "name": "Coffee", "url": "static/themes/coffee" },
@@ -25,33 +25,7 @@
     ],
     "plugins": [
         { "name": "asl", "url": "static/plugins/plugin-asl.js" },
-        { "name": "better-kiwi-motto", "url": "bk/motto.js?v=f76b217c" },
-        { "name": "better-kiwi", "url": "bk/client.js?v=f76b217c" },
-        { "name": "better-kiwi-lista", "url": "bk/who.js?v=f76b217c" },
-        { "name": "better-kiwi-interesse", "url": "bk/interest.js?v=f76b217c" },
-        { "name": "better-kiwi-presenza", "url": "bk/presence.js?v=f76b217c" },
-        { "name": "better-kiwi-chats", "url": "bk/chats.js?v=f76b217c" },
-        { "name": "better-kiwi-scheda", "url": "bk/userbox.js?v=f76b217c" },
-        { "name": "better-kiwi-tris", "url": "bk/tris.js?v=f76b217c" },
-        { "name": "better-kiwi-risposte", "url": "bk/reply.js?v=f76b217c" },
-        { "name": "better-kiwi-simosnap", "url": "bk/simosnap.js?v=f76b217c" },
-        { "name": "better-kiwi-tutela", "url": "bk/tutela.js?v=f76b217c" },
-        { "name": "better-kiwi-riservatezza", "url": "bk/privacy.js?v=f76b217c" },
-        { "name": "better-kiwi-segnala", "url": "bk/report.js?v=f76b217c" },
-        { "name": "better-kiwi-salva", "url": "bk/autosave.js?v=f76b217c" },
-        { "name": "better-kiwi-minori", "url": "bk/minori.js?v=f76b217c" },
-        { "name": "better-kiwi-conferme", "url": "bk/receipts.js?v=f76b217c" },
-        { "name": "better-kiwi-video", "url": "bk/film.js?v=f76b217c" },
-        { "name": "better-kiwi-media", "url": "bk/media.js?v=f76b217c" },
-        { "name": "better-kiwi-foto", "url": "bk/photos.js?v=f76b217c" },
-        { "name": "better-kiwi-reazioni", "url": "bk/react.js?v=f76b217c" },
-        { "name": "better-kiwi-cerca", "url": "bk/find.js?v=f76b217c" },
-        { "name": "better-kiwi-tasti", "url": "bk/keys.js?v=f76b217c" },
-        { "name": "better-kiwi-vroom", "url": "bk/vroom.js?v=f76b217c" },
-        { "name": "better-kiwi-novita", "url": "bk/fresh.js?v=f76b217c" },
-        { "name": "better-kiwi-extra", "url": "bk/extra.js?v=f76b217c" },
-        { "name": "better-kiwi-avatar", "url": "bk/avatar.js?v=f76b217c" },
-        { "name": "better-columns", "url": "bk/columns.js?v=f76b217c" }
+        { "name": "better-kiwi", "url": "bk/tutto.js?v=70975476" }
     ],
     "startupOptions": {
         "server": "kiwi-sock-01.simosnap.com",
@@ -64,7 +38,7 @@
         "remember_buffers": false
     },
     "betterKiwi": {
-        "version": "f76b217c",
+        "version": "70975476",
         "mail": "betterkiwiirc@protonmail.com",
         "count": { "url": "https://betterkiwiirc.goatcounter.com/count", "host": "betterkiwi.it" },
         "servers": [

@@ -28,7 +28,7 @@ kiwi.plugin('better-kiwi-novita', (kiwi) => {
       if (now && now !== mine) show();
     } catch (e) { /* senza rete si riprova dopo */ }
   }
-  BK.fresh = look;
+  BK.lookVersion = look;
   const due = () => { if (!document.hidden && Date.now() - last > EVERY) look(); };
   setInterval(due, 60000);
   document.addEventListener('visibilitychange', due);
