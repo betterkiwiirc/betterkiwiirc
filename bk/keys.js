@@ -29,11 +29,21 @@ kiwi.plugin('better-kiwi-tasti', (kiwi) => {
   // ================================================================ chat
   const real = (b) => b.isChannel() || (b.isQuery() && !BK.isService(b.name));
   const chats = () => state.networks.flatMap((n) => n.buffers).filter((b) => real(b) && !BK.passed(b) && !(b.isQuery() && BK.isBlocked(b.name)));
-  // nell'ordine in cui si vedono a sinistra; in fondo quelle dei gruppi chiusi
-  function inOrder() {
-    const at = new Map([...document.querySelectorAll('.kiwi-statebrowser-channel[data-name]')].map((e, i) => [e.dataset.name, i]));
-    const place = (b) => (at.has(low(b.name)) ? at.get(low(b.name)) : 1e6);
-    return chats().map((b, i) => ({ b, i })).sort((x, y) => place(x.b) - place(y.b) || x.i - y.i).map((x) => x.b);
+  // Nell'ordine in cui si vedono a sinistra. I gruppi (amici, in conversazione, nuovi) sono messi in fila da page.js con
+  // lo stile "order": l'ordine degli elementi nella pagina resta quello di Kiwi e qui non va usato da solo.
+  // shown: solo quelle visibili, senza i gruppi e le sezioni chiusi. Altrimenti anche loro, al loro posto o in fondo.
+  function inOrder(shown) {
+    const at = new Map();
+    [...document.querySelectorAll('.kiwi-statebrowser-buffers')].forEach((box, s) => {
+      [...box.querySelectorAll('.kiwi-statebrowser-channel[data-name]')].forEach((e, i) => {
+        const row = e.closest('[style*="order"]');
+        at.set(e.dataset.name, { place: s * 1e6 + (row && box.contains(row) ? Number(row.style.order) * 1000 : 0) + i, hidden: !!e.closest('.kbl-hidden') });
+      });
+    });
+    const now = state.getActiveBuffer();
+    const place = (b) => (at.has(low(b.name)) ? at.get(low(b.name)).place : 1e9);
+    return chats().filter((b) => !shown || !at.size || b === now || (at.has(low(b.name)) && !at.get(low(b.name)).hidden))
+      .map((b, i) => ({ b, i })).sort((x, y) => place(x.b) - place(y.b) || x.i - y.i).map((x) => x.b);
   }
   // di nuovo pronti a scrivere, col cursore in fondo a quello che c'era
   function write() {
@@ -51,7 +61,7 @@ kiwi.plugin('better-kiwi-tasti', (kiwi) => {
     write();
   }
   function move(by, unread) {
-    const all = inOrder();
+    const all = inOrder(!unread);
     const now = state.getActiveBuffer();
     const at = all.indexOf(now);
     for (let i = 1; i <= all.length; i++) {
