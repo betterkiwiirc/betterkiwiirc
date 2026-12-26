@@ -159,6 +159,7 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
           <button type="button" role="menuitem" @click="press('harass')"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> <span>Segna come molestia<small>Salva la chat, avvisa e blocca</small></span></button>
         </template>
         <button v-if="tunes" type="button" role="menuitem" @click="radio"><i class="fa fa-headphones" aria-hidden="true"></i> Radio di SimosNap</button>
+        <button type="button" role="menuitem" @click="share"><i class="fa fa-share-alt" aria-hidden="true"></i> Condividi con gli amici</button>
       </template></div>`,
     methods: {
       flip(at, block, nick) {
@@ -178,6 +179,7 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
       resume() { this.on = false; BK.resume(this.nick); },
       ban() { this.on = false; this.block(); },
       find() { this.on = false; BK.find(false); },
+      share() { this.on = false; BK.share(); },
       radio() { this.on = false; BK.radio(); },
       play() { this.on = false; BK.tris(this.b.getNetwork(), this.b.name); },
       press(what) { this.on = false; BK.page.hbtn[what].click(); },

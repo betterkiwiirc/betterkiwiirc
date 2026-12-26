@@ -805,3 +805,24 @@ body:has(#bk-toast:not([hidden])) #bk-new { visibility: hidden; }
 #bk-radio :focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
 .bk-canale { margin-top: 10px; }
 .kiwi-userbox-opactions .bk-tban-acc input { margin-left: 2px; }
+
+/* Condividi Better Kiwi */
+.bk-share > p { margin: 0 0 14px; }
+.bk-share-ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bk-share-ways a, .bk-share-ways button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 92px; padding: 10px 4px; box-sizing: border-box; border: 1px solid #5a5f45; border-radius: 14px; background: #1f2118; color: #f1efe6; font: 600 14px/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.bk-share-ways a:hover, .bk-share-ways button:hover { border-color: #f2b632; background: #3a3f2b; }
+.bk-share-ways .fa { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: #5a5f45; color: #fff; font-size: 22px; }
+.bk-share-ways .fa[class="fa"] { font: 700 20px system-ui, sans-serif; }
+.bk-share-link { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.bk-share .bk-share-link input { flex: 1; min-width: 0; height: 48px; min-height: 48px; margin: 0; padding: 0 12px; box-sizing: border-box; border: 1px solid #5a5f45; border-radius: 10px; background: #16180f; color: #f1efe6; font: 15px system-ui, sans-serif; }
+.bk-share .bk-share-link .bk-go { flex: none; width: 128px; height: 48px; min-height: 48px; margin: 0; padding: 0 10px; font-size: 15px; }
+.bk-share-qr { display: flex; align-items: center; gap: 14px; margin-top: 16px; font-size: 14px; line-height: 1.4; }
+.bk-share-qr img { flex: none; border-radius: 10px; }
+.bk-share-qr b { display: block; margin-bottom: 2px; font-size: 15px; }
+.bk-share :focus-visible, .bk-share-card :focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
+.bk-share-card { position: absolute; z-index: 3; left: 10px; right: 10px; bottom: calc(54px + env(safe-area-inset-bottom)); display: flex; align-items: center; box-sizing: border-box; border: 1px solid #f2b632; border-radius: 12px; background: #2a2d20; color: #f1efe6; }
+.bk-share-card .bk-share-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0 6px 12px; border: 0; background: none; color: inherit; font: 600 13px/1.3 system-ui, sans-serif; text-align: left; cursor: pointer; }
+.bk-share-card .fa { flex: none; color: #f2b632; font-size: 18px; }
+.bk-share-card .bk-x { flex: none; width: 34px; height: 44px; padding: 0; border: 0; background: none; color: inherit; font-size: 20px; cursor: pointer; }
+.kiwi-statebrowser:has(.bk-share-card) .kiwi-statebrowser-scrollarea { margin-bottom: 66px; }
+@media (max-height: 560px) { .bk-share-card { display: none; } .kiwi-statebrowser:has(.bk-share-card) .kiwi-statebrowser-scrollarea { margin-bottom: 0; } }
