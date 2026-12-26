@@ -157,6 +157,8 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
     if (!s.a && !s.c) return null;
     const hours = brief(item) ? 24 : KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).uploadHours;
     if (hours && box.now - m.time > hours * HOUR) return { icon: 'fa-clock-o', done: true, text: `${w[4]}: non risulta ${w[3]}` };
+    // ha gia' risposto ma dal suo programma non si sa niente: dire "non aperta" sarebbe falso
+    if (!s.a && b.getMessages().some((x) => x.time > m.time && x.type === 'privmsg' && !mine(b, x))) return { icon: 'fa-check', done: false, text: 'Apertura non confermata' };
     return { icon: 'fa-check', done: false, text: (s.a ? 'Non ancora ' : 'Non risulta ancora ') + w[3] }; // senza conferme dell'altro programma non e' una certezza
   }
   function set(on) { box.on = !!on; keep(); }

@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione beta 0.23.4
+Gratis · Senza pubblicità · Client non ufficiale · Versione beta 0.23.5
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -25,7 +25,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Video brevi, PDF e TXT. I video degli iPhone si vedono anche nei browser che non leggono il loro formato: la conversione avviene sul tuo dispositivo. Se un video non si vede si può comunque scaricare il file originale. Nessun altro tipo di file, e i programmi ricevuti da altri client vengono fermati.
 - Foto e note audio a tempo: una visualizzazione, 10 secondi, 1 minuto (gli audio: un ascolto) oppure circa 2 ore.
 - Si aprono dentro la chat, se anche chi riceve usa Better Kiwi. Negli altri client arriva un link.
-- In privato chi manda vede che cosa succede alla foto: non ancora aperta, visualizzata, scartata, cancellata dal sito, scaduta. Tra due Better Kiwi è una conferma; con gli altri client si capisce solo per i file a tempo breve. Si può spegnere, da tutte e due le parti insieme.
+- In privato chi manda vede che cosa succede alla foto: non ancora aperta, visualizzata, scartata, cancellata dal sito, scaduta. Tra due Better Kiwi è una conferma; con gli altri client si capisce solo per i file a tempo breve, quando la pagina della foto viene aperta. Si può spegnere, da tutte e due le parti insieme.
 - Chi riceve può sempre ingrandire, scartare, verificare o segnalare. Chi manda viene avvisato che una foto ricevuta si può anche conservare o cercare sul web.
 
 **Protezione dalle molestie**
@@ -47,7 +47,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 **Comodità**
 - Chat private a bolle, come nelle app di messaggistica: gli altri a sinistra, i tuoi messaggi a destra. Si parte dal tema scuro; dalle impostazioni si sceglie quello chiaro, con o senza disegni sullo sfondo.
 - Chat private aperte sempre a portata di dito, con contatori solo per privati e menzioni.
-- Rientro automatico dopo una caduta della connessione, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte.
+- Rientro automatico dopo una caduta della connessione, da telefono e da computer: ritrovi il tuo nick, i canali e le chat aperte. Se esce una versione nuova mentre la chat è aperta, un avviso propone di ricaricare.
 - Scelta del server: SimosNap è il predefinito, in elenco c'è anche Azzurra. Le altre reti funzionano se accettano collegamenti da altri siti.
 - Risposta a un singolo messaggio, nei canali e in privato: si trascina di lato col dito oppure, al computer, dallo spazio vuoto del messaggio. Trascinando sulle parole si seleziona il testo da copiare.
 - Doppio tocco o doppio clic: cuoricino. Altre reazioni ed eliminazione dei propri messaggi: tocco lungo sul telefono, faccina passando col mouse.

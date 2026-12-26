@@ -733,3 +733,11 @@ button.bk-enter:disabled { opacity: .6; cursor: default; }
 }
 /* piu' messaggi selezionati: Kiwi li spostava di lato, e la selezione successiva perdeva il punto di partenza */
 div.kiwi-messagelist-item.kiwi-messagelist-item--selected { transform: none !important; transition: none !important; border-left: 0 !important; background: rgba(242, 178, 50, .22); }
+
+/* versione nuova (src/fresh.js): stesso posto e stesso aspetto degli avvisi; se ne arriva uno, aspetta */
+#bk-new { position: fixed; z-index: 9590; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; width: min(420px, calc(100vw - 24px)); min-height: 54px; margin: 0 auto; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); box-sizing: border-box; padding: 8px 8px 8px 14px; background: #2a2d20; color: #f1efe6; border: 1px solid #5a5f45; border-radius: 8px; font: 14px system-ui, sans-serif; }
+body:has(#bk-toast:not([hidden])) #bk-new { visibility: hidden; }
+#bk-new span { flex: 1; min-width: 0; line-height: 1.4; }
+#bk-new button { flex: none; min-height: 36px; border: 0; border-radius: 6px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+#bk-new .go { padding: 0 12px; background: #f2b632; color: #221c08; }
+#bk-new .no { width: 36px; background: none; color: inherit; font-size: 20px; }
