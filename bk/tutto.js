@@ -340,12 +340,25 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       BK.write(LOGIN, login);
     }
   };
+  // La parte prima della @, che tutti vedono. Senza, Kiwi ci mette il primo nick usato, che resterebbe leggibile anche dopo
+  // averlo cambiato. Come nel Kiwi di SimosNap sono 9 caratteri a caso; dura finche' la scheda resta aperta.
+  function ident() {
+    let v = '';
+    try { v = sessionStorage.getItem('bk:ident') || ''; } catch (e) { /* niente memoria */ }
+    if (!/^[A-Za-z][A-Za-z0-9]{8}$/.test(v)) {
+      const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+      v = [...crypto.getRandomValues(new Uint32Array(9))].map((x) => abc[x % abc.length]).join('');
+      try { sessionStorage.setItem('bk:ident', v); } catch (e) { /* niente memoria */ }
+    }
+    return v;
+  }
   let identTimer = null;
   function secret() {
     const s = BK.read(K.SECRET);
     return (s && s.password) || '';
   }
   kiwi.on('irc.raw.900', () => setKnown(true));
+  kiwi.on('irc.raw.901', () => setKnown(false)); // uscita dall'account
   kiwi.on('irc.raw.MODE', (cmd, ev, n) => {
     const p = (ev && ev.params) || [];
     if (n && low(p[0]) === low(n.nick) && /^\+[a-qs-zA-Z]*r/.test(p[1] || '')) setKnown(true);
@@ -946,6 +959,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           net.ircClient.on('connecting', () => { barred = false; setKnown(false); joining = Date.now(); });
         }
         net.connection.nick = this.nick;
+        net.username = ident();
         net.password = this.password; // usata solo se il server offre SASL
         // dopo la parentesi c'e' posto per un testo libero: ci riconosciamo da quello (userbox.js), col messaggio personale (motto.js)
         tag = asl;
@@ -1085,23 +1099,45 @@ kiwi.plugin('better-kiwi-lista', (kiwi) => {
   const { Vue, state } = kiwi;
   const ADULT = 18;
   const SEX = [['_female', 'Donna'], ['_male', 'Uomo'], ['_other', 'Altro']];
-  const f = Vue.observable({ sex: [], from: '', to: '', place: '', pick: false }); // pick: provenienza scelta dall'elenco, quindi esatta
+  const f = Vue.observable({ sex: [], from: '', to: '', place: '', pick: false, live: false }); // pick: provenienza scelta dall'elenco, quindi esatta
   const news = Vue.observable({ n: 0 }); // il plugin asl scrive i dati fuori da Vue: dopo di lui si avvisa la lista
   const bump = () => { news.n += 1; };
   kiwi.on('irc.wholist', bump);
   kiwi.on('irc.join', bump);
   kiwi.on('irc.setname', bump);
 
+  // chi ha scritto, o sta scrivendo, negli ultimi minuti: il Kiwi di SimosNap li mette in un gruppo a parte
+  const LIVE = 5 * 60000;
+  const spoke = new Map(); // "rete/canale/nick" -> quando
+  const spokeKey = (n, name, nick) => (n + '/' + name + '/' + nick).toLowerCase();
+  const heard = (cmd, ev, n) => {
+    const to = (ev.params || [])[0];
+    if (!n || !ev.nick || !n.isChannelName(to || '') || (ev.tags && ev.tags.batch)) return; // batch: cronologia
+    if (cmd === 'TAGMSG' && (ev.tags || {})['+typing'] !== 'active') return;
+    const k = spokeKey(n.id, to, ev.nick);
+    const fresh = !(Date.now() - spoke.get(k) < LIVE);
+    spoke.set(k, Date.now());
+    if (f.live && fresh) bump();
+  };
+  kiwi.on('irc.raw.PRIVMSG', heard);
+  kiwi.on('irc.raw.TAGMSG', heard);
+  setInterval(() => {
+    let gone = false;
+    spoke.forEach((t, k) => { if (Date.now() - t >= LIVE) { spoke.delete(k); gone = true; } });
+    if (gone && f.live) bump();
+  }, 15000);
+  const live = (u) => { const b = state.getActiveBuffer(); return news.n >= 0 && !!b && spoke.has(spokeKey(b.networkid, b.name, u.nick)); };
+
   const plain = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const asl = (u) => (news.n >= 0 && u && u.asl) || {};
   const place = (u) => { const l = String(asl(u).l || '').trim(); return /^[*\-.?/\s]*$/.test(l) ? '' : l; };
   const minor = (u) => Number(asl(u).a) > 0 && Number(asl(u).a) < ADULT;
-  const on = () => !!(f.sex.length || Number(f.from) || Number(f.to) || f.place.trim());
+  const on = () => !!(f.live || f.sex.length || Number(f.from) || Number(f.to) || f.place.trim());
   // Chi indica meno di 18 anni non si puo' cercare per genere, eta' o provenienza, e non ha i filtri.
   const barred = () => { const n = state.getActiveNetwork(); return !!n && BK.minors.stopped(n, n.nick) === 'io'; };
   const here = (u) => !f.place.trim() || (f.pick ? plain(place(u)) === plain(f.place) : plain(place(u)).includes(plain(f.place)));
   function fits(u) { // tutto tranne la provenienza
-    if (minor(u)) return false;
+    if (minor(u) || (f.live && !live(u))) return false;
     const a = asl(u);
     const age = Number(a.a) || 0;
     if (f.sex.length && !f.sex.includes(a.s)) return false;
@@ -1110,7 +1146,7 @@ kiwi.plugin('better-kiwi-lista', (kiwi) => {
     return true;
   }
   const ok = (u) => !on() || barred() || (fits(u) && here(u));
-  const clear = () => Object.assign(f, { sex: [], from: '', to: '', place: '', pick: false });
+  const clear = () => Object.assign(f, { sex: [], from: '', to: '', place: '', pick: false, live: false });
   BK.who = { ok, clear };
 
   Vue.component('bk-from', {
@@ -1126,6 +1162,7 @@ kiwi.plugin('better-kiwi-lista', (kiwi) => {
         <button type="button" class="bk-lista-go" :aria-expanded="String(open)" @click="open = !open"><i class="fa fa-filter" aria-hidden="true"></i> <span>{{ on ? said : 'Genere, età, provenienza' }}</span> <i class="fa" :class="open ? 'fa-angle-up' : 'fa-angle-down'" aria-hidden="true"></i></button>
         <button v-if="on" type="button" class="bk-lista-off" @click="clear">Togli</button></div>
       <div v-if="open" class="bk-lista-form">
+        <button type="button" class="bk-lista-live" :aria-pressed="String(f.live)" title="Chi ha scritto, o sta scrivendo, negli ultimi 5 minuti" @click="f.live = !f.live">Attivi ora</button>
         <div class="bk-lista-sex" role="group" aria-label="Genere"><button v-for="s in SEX" :key="s[0]" type="button" :aria-pressed="String(f.sex.includes(s[0]))" @click="flip(s[0])">{{ s[1] }}</button></div>
         <div class="bk-lista-age"><label>Età da <input v-model="f.from" type="number" inputmode="numeric" min="18" max="99" placeholder="18"></label><label>a <input v-model="f.to" type="number" inputmode="numeric" min="18" max="99" placeholder="99"></label></div>
         <label class="bk-lista-place">Provenienza <input v-model="f.place" type="text" maxlength="40" autocomplete="off" placeholder="Scrivi o scegli" @input="f.pick = false"></label>
@@ -1154,7 +1191,7 @@ kiwi.plugin('better-kiwi-lista', (kiwi) => {
       said() {
         const a = [Number(f.from) || 0, Number(f.to) || 0];
         const age = a[0] && a[1] ? `${a[0]}-${a[1]} anni` : a[0] ? `da ${a[0]} anni` : a[1] ? `fino a ${a[1]} anni` : '';
-        return [SEX.filter((s) => f.sex.includes(s[0])).map((s) => s[1]).join(' o '), age, f.place.trim()].filter(Boolean).join(', ');
+        return [SEX.filter((s) => f.sex.includes(s[0])).map((s) => s[1]).join(' o '), age, f.place.trim(), f.live && 'attivi ora'].filter(Boolean).join(', ');
       },
       count() {
         const all = this.people;
@@ -2100,11 +2137,14 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       <template v-if="mine"><reg :network="network" :user="user" @flip="why = !said"/><p v-if="said" class="bk-why-reg">{{ reg.kind === 'altro' ? 'Il nick è registrato e non hai dato la password: chi apre la tua scheda vede questo avviso.' : reg.text }}</p></template>
       <p v-if="motto || (mine && is)" class="bk-motto">{{ motto || slogan }}</p>
       <button v-if="mine" type="button" class="bk-motto-go" @click="write"><i class="fa fa-pencil" aria-hidden="true"></i> {{ motto ? 'Cambia il messaggio personale' : 'Scrivi un messaggio personale' }}</button>
+      <button v-if="mine && reg.kind === 'si'" type="button" class="bk-motto-go" @click="leave"><i class="fa fa-sign-out" aria-hidden="true"></i> Esci dall'account</button>
+      <bk-bio v-if="bio" :account="bio" :mine="mine"/>
       <dl v-if="!service" class="bk-facts"><template v-for="f in facts"><dt :key="f[0]">{{ f[0] }}</dt><dd :key="f[0] + 1" :class="{ none: !f[1] }">{{ f[1] || 'non indicato' }}</dd></template></dl></div>`,
     data: () => ({ slogan: BK.motto.DEFAULT }),
     computed: {
       service() { return isService(this.user.nick); },
       mine() { return this.user === this.network.currentUser(); },
+      bio() { return BK.home && !this.service ? accountOf(this.network, this.user) : ''; },
       is() { return ours(this.network, this.user.nick); },
       motto() {
         const w = store.seen[key(this.network, this.user.nick)];
@@ -2120,6 +2160,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     methods: {
       invite() { BK.invite(this.network, this.user.nick); },
       write() { BK.openMotto(); },
+      leave() { BK.leaveAccount(); },
       // informazioni generali subito aperte, senza toccare nulla
       look() {
         // sul telefono la richiesta parte a scheda ferma: la risposta ridisegna tutto e la farebbe scattare mentre entra
@@ -2815,6 +2856,8 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
         const c = find(b, cited);
         place(root, quote(h, ml, m, cited), c ? c.nick : '');
       }
+      const far = !cited && !gone && m.tags && m.tags['bk/quote']; // risposta arrivata da Telegram: c'e' solo il testo (cards.js)
+      if (far) place(root, h('div', { staticClass: 'bk-quote' }, [h('b', {}, [far.nick]), h('span', {}, [far.text])]), '');
       if (m.type === 'privmsg' && m.nick && idOf(m) && !gone) {
         root.data.staticClass += ' bk-can';
         const twice = root.data.on.dblclick;
@@ -5726,6 +5769,7 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
     computed: {
       b: () => state.getActiveBuffer(),
       query() { return !!this.b && this.b.isQuery(); },
+      tunes: () => !!BK.radio,
       quiet() { return BK.muted(this.b); },
       until() { const t = BK.mutedUntil(this.b); return t ? 'fino alle ' + when(t).replace(' ', ', ') : 'finché non riattivi'; },
       passed() { return BK.passedNick(this.nick); },
@@ -5763,6 +5807,7 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
           <button type="button" role="menuitem" @click="press('exportChat')"><i class="fa fa-download" aria-hidden="true"></i> Esporta la chat</button>
           <button type="button" role="menuitem" @click="press('harass')"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> <span>Segna come molestia<small>Salva la chat, avvisa e blocca</small></span></button>
         </template>
+        <button v-if="tunes" type="button" role="menuitem" @click="radio"><i class="fa fa-headphones" aria-hidden="true"></i> Radio di SimosNap</button>
       </template></div>`,
     methods: {
       flip(at, block, nick) {
@@ -5782,6 +5827,7 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
       resume() { this.on = false; BK.resume(this.nick); },
       ban() { this.on = false; this.block(); },
       find() { this.on = false; BK.find(false); },
+      radio() { this.on = false; BK.radio(); },
       play() { this.on = false; BK.tris(this.b.getNetwork(), this.b.name); },
       press(what) { this.on = false; BK.page.hbtn[what].click(); },
       mute(hours) {
@@ -6175,6 +6221,462 @@ kiwi.plugin('better-kiwi-vroom', (kiwi) => {
     }
   }
   BK.vroom = { roomOf, able: BK.home, open, close, is: (b, m) => BK.home && b.isQuery() && !!m.tags && String(m.tags[TAG]) === '1' };
+});
+
+} catch (e) { setTimeout(() => { throw e; }); }
+// bk/rooms.js
+try {
+// Better Kiwi web - quello che il server risponde sui canali e sui privati, detto in italiano e con il pulsante che serve.
+// Stesse funzioni del Kiwi di SimosNap (plugin-nickserv, plugin-callerid, plugin-custom-userbox, plugin-custom-channel-settings,
+// letti il 26/12/2026). Inviti, richieste di ingresso ed espulsioni valgono su ogni server; bandi a tempo e protezioni solo su SimosNap.
+/* global kiwi, BK */
+kiwi.plugin('better-kiwi-canali', (kiwi) => {
+  'use strict';
+  const { state, Vue } = kiwi;
+  const low = (s) => String(s || '').toLowerCase();
+  const p = (ev) => (ev && ev.params) || [];
+  const linked = (n) => n.state === 'connected' || (BK.toast('Non sei in linea: riprova appena torna la connessione.'), false);
+
+  // ================================================================ riga con pulsanti
+  // acts: [{ label, done, run }]; run restituisce false se non ha potuto fare niente, e il pulsante resta attivo
+  const Note = {
+    props: ['text', 'acts', 'state'],
+    // "used" sta insieme al messaggio: cambiando chat la riga viene ridisegnata, e il pulsante gia' premuto deve restare spento
+    computed: { used() { return this.state.used; } },
+    template: `<div class="kiwi-messagelist-body bk-note"><span>{{ text }}</span>
+      <span v-if="acts.length" class="bk-note-acts"><button v-for="a in acts" :key="a.label" type="button" :disabled="!!used" @click.stop="go(a)">{{ used === a.label ? a.done || a.label : a.label }}</button></span></div>`,
+    methods: { go(a) { if (a.run() !== false && a.done) this.state.used = a.label; } },
+  };
+  function note(b, text, acts = []) {
+    if (!b) return;
+    state.addMessage(b, { time: Date.now(), nick: '', message: text, type: 'notice', bodyTemplate: Note, bodyTemplateProps: { text, acts, state: Vue.observable({ used: '' }) } });
+  }
+  BK.note = note;
+  const here = (n) => { const b = state.getActiveBuffer(); return b && b.getNetwork() === n ? b : n.serverBuffer(); };
+
+  // ================================================================ canali in cui non si entra
+  const account = { label: 'Registra il nick o accedi', run: () => { BK.openAccount(); } };
+  const again = (n, name) => ({ label: 'Riprova', run: () => linked(n) && void n.ircClient.join(name, (n.bufferByName(name) || {}).key || '') });
+  const shut = (n, name) => { // come fa Kiwi: senza ingresso il canale resta in elenco, spento
+    const b = state.getOrAddBufferByName(n.id, name);
+    if (b && !b.joined) b.enabled = false;
+    return b;
+  };
+  const isRoom = (n, name) => !!name && n.isChannelName(name);
+  const inside = (n, name) => { const b = state.getBufferByName(n.id, name); return !!b && b.joined; };
+  const on = (code, f) => kiwi.on('irc.raw.' + code, (cmd, ev, n) => { if (!ev.handled && n && f(ev, n, p(ev)[1], String(p(ev)[p(ev).length - 1] || ''))) ev.handled = true; });
+  on(473, (ev, n, name) => {
+    if (!isRoom(n, name)) return false;
+    note(shut(n, name), 'In questo canale si entra solo su invito.', [
+      { label: 'Chiedi di entrare', done: 'Richiesta mandata', run: () => linked(n) && void n.ircClient.raw('KNOCK', name, 'Posso entrare?') }, again(n, name)]);
+    return true;
+  });
+  on(474, (ev, n, name, why) => {
+    if (!isRoom(n, name)) return false;
+    if (/registration required/i.test(why)) note(shut(n, name), 'Il canale non esiste ancora, e su questo server può crearlo solo chi ha registrato il nick.', [account, again(n, name)]);
+    else note(shut(n, name), 'L\'ingresso è bloccato: chi modera il canale ha messo un bando che vale anche per te.', [again(n, name)]);
+    return true;
+  });
+  on(471, (ev, n, name) => {
+    if (!isRoom(n, name)) return false;
+    note(shut(n, name), 'Il canale è pieno: riprova tra poco.', [again(n, name)]);
+    return true;
+  });
+  on(475, (ev, n, name) => {
+    if (!isRoom(n, name)) return false;
+    const b = shut(n, name);
+    b.flags.channel_badkey = true; // Kiwi mostra il campo per la password
+    note(b, 'Per entrare serve la password del canale.');
+    return true;
+  });
+
+  // ================================================================ messaggi non accettati dal canale
+  const span = (s) => (s % 60 ? (s === 1 ? 'secondo' : s + ' secondi') : s === 60 ? 'minuto' : s / 60 + ' minuti');
+  function slow(b) {
+    const w = /^([cu])(\d+):(\d+)$/.exec((b.modes && b.modes.W) || '');
+    if (!w) return ' Riprova tra qualche secondo.';
+    const max = Number(w[2]) - 1;
+    return ` Qui il limite è ${max} ${max === 1 ? 'messaggio' : 'messaggi'} ogni ${span(Number(w[3]))}${w[1] === 'c' ? ', contando tutto il canale' : ' a persona'}.`;
+  }
+  // "sta scrivendo" fa arrivare lo stesso errore piu' volte: si dice una volta sola
+  let last = { at: 0, text: '' };
+  function refused(b, text, acts) {
+    if (last.text === b.id + text && Date.now() - last.at < 8000) { last.at = Date.now(); return; }
+    last = { at: Date.now(), text: b.id + text };
+    note(b, text, acts);
+  }
+  on(404, (ev, n, name, why) => {
+    const b = isRoom(n, name) && state.getBufferByName(n.id, name);
+    if (!b) return false;
+    if (/throttled due to flood/i.test(why)) refused(b, 'Messaggio non mandato: il canale limita i messaggi ravvicinati.' + slow(b));
+    else if (/\+m\b/.test(why)) refused(b, 'Messaggio non mandato: ora il canale è moderato e scrive solo chi ha il permesso di chi lo gestisce.');
+    else return false;
+    return true;
+  });
+  on(477, (ev, n, name, why) => {
+    if (!isRoom(n, name)) return false;
+    if (/join/i.test(why) || !inside(n, name)) note(shut(n, name), 'In questo canale si entra solo con un nick registrato.', [account, again(n, name)]);
+    else refused(state.getBufferByName(n.id, name), 'Messaggio non mandato: in questo momento qui scrive solo chi ha un nick registrato.', [account]);
+    return true;
+  });
+
+  // ================================================================ inviti e richieste di ingresso
+  const enter = (n, name) => ({ label: 'Entra', done: 'Ingresso chiesto', run: () => {
+    if (!linked(n)) return false;
+    const b = state.addBuffer(n.id, name);
+    b.enabled = true;
+    n.ircClient.join(name);
+    state.setActiveBuffer(n.id, b.name);
+    return true;
+  } });
+  kiwi.on('irc.raw.INVITE', (cmd, ev, n) => {
+    const [who, name] = p(ev);
+    if (!n || low(who) !== low(n.nick) || !isRoom(n, name)) return;
+    ev.handled = true;
+    if (/^nickserv$/i.test(ev.nick || '') || BK.isBlocked(ev.nick) || inside(n, name)) return;
+    note(here(n), `Invito di ${ev.nick || 'chi gestisce il canale'} nel canale ${name}.`, [enter(n, name)]);
+  });
+  function knock(n, name, who, why) {
+    const b = state.getBufferByName(n.id, name);
+    if (!b || BK.isBlocked(who)) return;
+    note(b, `${who} chiede di entrare in ${name}` + (why ? `: "${why}"` : '.'), [{ label: 'Invita', done: 'Invito mandato', run: () => linked(n) && void n.ircClient.invite(name, who) }]);
+  }
+  kiwi.on('irc.raw.710', (cmd, ev, n) => { ev.handled = true; knock(n, p(ev)[1], String(p(ev)[2]).split('!')[0], ''); });
+
+  // ================================================================ messaggi per chi modera (@#canale)
+  // Kiwi li mostra uguali agli altri: chi risponde scriverebbe a tutto il canale senza saperlo.
+  const STAFF = /^[~&@%+]+(?=[#&])/;
+  for (const kind of ['PRIVMSG', 'NOTICE']) {
+    kiwi.on('irc.raw.' + kind, (cmd, ev, n) => {
+      if (!n || ev.handled) return;
+      const [to, text] = p(ev);
+      if (kind === 'NOTICE' && /^chanserv$/i.test(ev.nick || '') && /^(?:Sei stato invitato in|You have been invited to) #\S+ (?:da|by) \S+\.$/.test(text || '')) { ev.handled = true; return; } // lo dice gia' l'invito
+      if (!STAFF.test(to || '')) return;
+      const name = to.replace(STAFF, '');
+      const k = kind === 'NOTICE' && /^User (\S+) is KNOCKing on ([#&]\S+) \((.*)\)$/.exec(text);
+      if (k && low(k[2]) === low(name) && (!ev.nick || ev.nick.includes('.'))) { ev.handled = true; knock(n, name, k[1], k[3]); return; }
+      if (text && text[0] !== '\x01') ev.params[1] = '[Solo per chi modera] ' + text;
+    });
+  }
+
+  // ================================================================ espulsioni
+  // Con ingressi e uscite nascosti Kiwi nasconde anche queste; quelle che riguardano se stessi le mostra gia'.
+  kiwi.on('irc.kick', (ev, n) => {
+    const b = state.getBufferByName(n.id, ev.channel);
+    if (!b || [low(ev.kicked), low(ev.nick)].includes(low(n.nick)) || !state.setting('skipHiddenMessages') || b.setting('show_joinparts')) return;
+    note(b, `${ev.nick} ha espulso ${ev.kicked} dal canale` + (ev.message && low(ev.message) !== low(ev.nick) ? `: ${ev.message}` : '.'));
+  });
+
+  // ================================================================ filtro dei privati del server (Caller ID, +g)
+  // Si accende dall'account o con un comando: chi scrive resta in attesa sul server, quindi bisogna poterlo accettare.
+  kiwi.on('irc.raw.718', (cmd, ev, n) => {
+    ev.handled = true;
+    const who = p(ev)[1];
+    if (!who || BK.isBlocked(who)) return;
+    note(here(n), `${who} vuole scriverti in privato, ma sul server ricevi messaggi solo da chi accetti.`, [
+      { label: 'Accetta', done: 'Hai accettato', run: () => {
+        if (!linked(n)) return false;
+        n.ircClient.raw('ACCEPT', '+' + who);
+        BK.approve(who);
+        const b = state.addBuffer(n.id, who);
+        state.setActiveBuffer(n.id, b.name);
+        BK.toast(`Ora ${who} può scriverti. Il messaggio di prima non è arrivato: saluta tu.`);
+        return true;
+      } },
+      { label: 'Ricevi da chiunque', done: 'Filtro spento', run: () => linked(n) && void n.ircClient.raw('MODE', n.nick, '-g') }]);
+  });
+  kiwi.on('irc.raw.456', (cmd, ev) => { ev.handled = true; BK.toast('L\'elenco delle persone accettate sul server è pieno: toglierne qualcuna con /accept -nick.'); });
+  kiwi.on('irc.raw.457', (cmd, ev) => { ev.handled = true; });
+
+  // privati solo da nick registrati (+R): lo fa il server, quindi vale solo dove esiste
+  const KEY = 'registrati_v1';
+  const only = Vue.observable({ on: !!BK.read(KEY), able: BK.home });
+  const apply = (n) => { if (n && n.state === 'connected') n.ircClient.raw('MODE', n.nick, only.on ? '+R' : '-R'); };
+  BK.regOnly = { box: only, set(v) { only.on = !!v; BK.write(KEY, only.on); apply(state.networks[0]); } };
+  kiwi.on('irc.registered', (ev, n) => { if (only.able && only.on) setTimeout(apply, 0, n); });
+
+  // ================================================================ scheda utente: bandi a tempo
+  const TIMES = [['5m', '5 minuti'], ['1h', '1 ora'], ['1d', '1 giorno'], ['7d', '7 giorni'], ['30d', '30 giorni']];
+  Vue.component('bk-tban', {
+    props: ['user', 'buffer'],
+    data: () => ({ TIMES, time: '1h', acc: false, home: BK.home }),
+    template: `<div v-if="home" class="bk-tban"><label>Bandisci a tempo <select v-model="time"><option v-for="t in TIMES" :key="t[0]" :value="t[0]">{{ t[1] }}</option></select></label>
+      <label v-if="user.account" class="bk-tban-acc"><input v-model="acc" type="checkbox"> <span>Vale per l'account {{ user.account }}, anche se cambia nick</span></label>
+      <label><button type="button" class="u-button u-button-secondary kiwi-userbox-opaction" @click="go"><i class="fa fa-clock-o" aria-hidden="true"></i> Bandisci per {{ said }}</button></label></div>`,
+    computed: {
+      said() { return TIMES.find((t) => t[0] === this.time)[1]; },
+    },
+    watch: { 'user.nick'() { this.acc = false; } },
+    methods: {
+      go() {
+        const n = this.buffer.getNetwork();
+        if (!linked(n)) return;
+        // Vue non segue l'indirizzo dell'utente: si legge al momento del clic
+        const mask = this.acc && this.user.account ? 'R:' + this.user.account : this.user.host ? '*!*@' + this.user.host : '';
+        if (!mask) { BK.toast('Il collegamento di ' + this.user.nick + ' non è ancora noto: riprova tra poco.'); return; }
+        n.ircClient.raw('TBAN', this.buffer.name, this.time, mask);
+        BK.toast(`Bando di ${this.said} chiesto per ${this.user.nick}. Chi è già nel canale resta finché non esce: per farlo uscire usa Espelli.`);
+      },
+    },
+  });
+
+  // ================================================================ informazioni del canale: protezioni
+  const SLOW = [['off', 'Spento'], ['1', 'Molto basso', '5:3', '15:3'], ['2', 'Basso', '4:5', '10:5'], ['3', 'Medio', '3:5', '8:5'], ['4', 'Alto', '2:5', '5:5'], ['5', 'Molto alto', '2:10', '3:10'], ['6', 'Estremo', '2:30', '2:30']];
+  const GUARD = [
+    ['E', 'Messaggi ripetuti', ['~5:10', '3:10', '*3:10:10:5']],
+    ['f', 'Troppi messaggi di fila', ['6:5', '4:5', '*3:5']],
+    ['F', 'Troppi cambi di nick', ['5:60', '3:60', '2:60']],
+    ['j', 'Ingressi in massa', ['10:10', '6:10', '3:10']],
+    ['J', 'Rientro subito dopo un\'espulsione', ['30', '60', '120']],
+  ];
+  const LEVEL = ['Spento', 'Basso', 'Medio', 'Alto'];
+  Vue.component('bk-canale', {
+    props: ['buffer', 'op'],
+    data: () => ({ SLOW, GUARD, LEVEL, home: BK.home, scope: 'u' }),
+    template: `<div v-if="home" class="bk-canale">
+      <label class="u-checkbox-wrapper"><span>Entra solo chi ha un nick registrato</span><input type="checkbox" :checked="has('R')" :disabled="!op" @change="flag('R', $event)"></label>
+      <label class="u-checkbox-wrapper"><span>Scrive solo chi ha un nick registrato</span><input type="checkbox" :checked="has('M')" :disabled="!op" @change="flag('M', $event)"></label>
+      <h4>Protezioni</h4>
+      <label class="bk-canale-row"><span>Limite ai messaggi ravvicinati</span><select :value="slow" :disabled="!op" @change="setSlow($event.target.value)"><option v-for="s in SLOW" :key="s[0]" :value="s[0]">{{ s[1] }}</option><option v-if="slow === 'altro'" value="altro">Personalizzato</option></select></label>
+      <label v-if="slow !== 'off' && slow !== 'altro'" class="bk-canale-row"><span>Il limite si conta</span><select :value="who" :disabled="!op" @change="scope = $event.target.value; setSlow(slow)"><option value="u">per persona</option><option value="c">su tutto il canale</option></select></label>
+      <label v-for="g in GUARD" :key="g[0]" class="bk-canale-row"><span>{{ g[1] }}</span><select :value="level(g)" :disabled="!op" @change="setLevel(g, Number($event.target.value))"><option v-for="(l, i) in LEVEL" :key="l" :value="i">{{ l }}</option><option v-if="level(g) === 4" :value="4">Personalizzato</option></select></label></div>`,
+    computed: {
+      parts() { return /^([cu])(\d+:\d+)$/.exec(this.value('W') || ''); },
+      who() { return this.parts ? this.parts[1] : this.scope; },
+      slow() {
+        if (!this.has('W')) return 'off';
+        const s = this.parts && SLOW.find((x) => x[this.who === 'u' ? 2 : 3] === this.parts[2]);
+        return s ? s[0] : 'altro';
+      },
+    },
+    methods: {
+      has(m) { return this.buffer.modes[m] !== undefined; },
+      value(m) { return this.buffer.modes[m]; },
+      mode(...x) { const n = this.buffer.getNetwork(); if (linked(n)) n.ircClient.raw('MODE', this.buffer.name, ...x); },
+      flag(m, e) { this.mode((e.target.checked ? '+' : '-') + m); },
+      setSlow(v) {
+        const s = SLOW.find((x) => x[0] === v);
+        if (!s) return;
+        const { scope } = this;
+        if (v === 'off') this.mode('-W');
+        else this.mode('+W', scope + s[scope === 'u' ? 2 : 3]);
+      },
+      level(g) { return this.has(g[0]) ? (g[2].indexOf(String(this.value(g[0]))) + 1 || 4) : 0; },
+      setLevel(g, i) { if (i === 0) this.mode('-' + g[0]); else if (i < 4) this.mode('+' + g[0], g[2][i - 1]); },
+    },
+    created() { if (this.parts) [, this.scope] = this.parts; },
+  });
+});
+
+} catch (e) { setTimeout(() => { throw e; }); }
+// bk/cards.js
+try {
+// Better Kiwi web - contenuti che SimosNap aggiunge alla chat: ponte con Telegram, MediaBot, radio, biografia, dati dei canali.
+// Formati letti il 26/12/2026 nei componenti del loro Kiwi (plugin-fileuploader-viewer, plugin-mediabot, plugin-custom-userbox,
+// plugin-channel-extra-info). Le immagini dei loro riquadri non si caricano: restano testo e pulsanti.
+/* global kiwi, BK */
+kiwi.plugin('better-kiwi-riquadri', (kiwi) => {
+  'use strict';
+  const { state, Vue } = kiwi;
+  if (!BK.home) return;
+  const low = (s) => String(s || '').toLowerCase();
+  const REST = 'https://www.simosnap.org/rest/service.php/';
+  const strip = (s) => BK.msg.strip(String(s || '')).replace(/\u00a0/g, ' ').trim();
+  const web = (u) => { try { const x = new URL(/^https?:/i.test(u) ? u : 'https://' + u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : ''; } catch (e) { return ''; } };
+  const decode = (v) => {
+    const bin = atob(String(v).replace(/-/g, '+').replace(/_/g, '/'));
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+  };
+
+  // ================================================================ messaggi dal ponte con Telegram: citazione come le altre
+  kiwi.on('message.new', ({ message: m }) => {
+    const t = m && m.tags && m.tags['+simosnap.org/telegramreply'];
+    if (!t || m.type !== 'privmsg') return;
+    let r;
+    try { r = decode(t); } catch (e) { return; } // illeggibile: resta il testo intero
+    if (!r || typeof r.text !== 'string') return;
+    m.tags = Object.assign({}, m.tags, { 'bk/quote': { nick: strip(r.nick).slice(0, 40) || 'Telegram', text: strip(r.text).slice(0, 200) } });
+    m.message = m.message.replace(/\s*\(re\s+@[^:]+:\s*[\s\S]*?\)\s*$/i, '') || m.message;
+  });
+
+  // ================================================================ MediaBot
+  const Links = {
+    props: ['icon', 'title', 'lines', 'links', 'station'],
+    data: () => ({ radio }),
+    template: `<div class="kiwi-messagelist-body bk-bot"><b><i class="fa" :class="icon" aria-hidden="true"></i> {{ title }}</b><span v-for="(l, i) in lines" :key="i">{{ l }}</span>
+      <span v-if="links.length || station" class="bk-note-acts"><button v-if="station" type="button" @click.stop="play">Ascolta la radio</button><a v-for="l in links" :key="l[1]" :href="l[1]" target="_blank" rel="noopener noreferrer">{{ l[0] }}</a></span></div>`,
+    methods: { play() { openRadio(this.station); } },
+  };
+  const long = (s) => { const h = Math.floor(s / 3600); const two = (x) => String(Math.floor(x)).padStart(2, '0'); return s > 0 ? (h ? h + ':' + two((s % 3600) / 60) : Math.floor(s / 60)) + ':' + two(s % 60) : ''; };
+  const iso = (t) => { const x = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(t || ''); return x ? long((x[1] || 0) * 86400 + (x[2] || 0) * 3600 + (x[3] || 0) * 60 + Number(x[4] || 0)) : ''; };
+  const after = (m) => strip(m.message).split(' *** ').slice(1).join(' *** ').trim();
+  const cut = (v) => String(v).split(';').map(strip);
+  const READ = {
+    youtube(v, m) {
+      const [id, time, , channel, nick] = cut(v);
+      return /^[\w-]{6,20}$/.test(id) && { icon: 'fa-youtube-play', title: after(m) || 'Video di YouTube', lines: [[channel, iso(time), nick && 'condiviso da ' + nick].filter(Boolean).join(' · ')], links: [['Guarda su YouTube', 'https://www.youtube.com/watch?v=' + id]] };
+    },
+    mixcloud(v, m) {
+      const [path, time, nick] = cut(v);
+      return /^[\w%./-]+$/.test(path) && { icon: 'fa-mixcloud', title: after(m).split('[*]').map((x) => x.trim()).filter(Boolean).join(' - ') || 'Mix di Mixcloud', lines: [[long(Number(time)), nick && 'condiviso da ' + nick].filter(Boolean).join(' · ')], links: [['Ascolta su Mixcloud', 'https://www.mixcloud.com/' + path.replace(/^\//, '')]] };
+    },
+    news(v) {
+      const [name, , title, link] = cut(v);
+      return title && { icon: 'fa-newspaper-o', title: name || 'Notizie', lines: [title], links: web(link) ? [['Leggi la notizia', web(link)]] : [] };
+    },
+    oroscopo(v) {
+      const [sign, link, text] = cut(v);
+      return text && { icon: 'fa-star-o', title: 'Oroscopo: ' + sign, lines: [text], links: web(link) ? [['Leggi tutto', web(link)]] : [] };
+    },
+    meteo(v) {
+      const [city, desc, temp, feels, from, speed, cloud, wet, page, , press, date, see] = cut(v);
+      return city && { icon: 'fa-cloud', title: 'Meteo: ' + city, lines: [`${desc}, ${temp}°, percepiti ${feels}°`, `Vento ${speed} ${from}, nuvole ${cloud}%, umidità ${wet}%, pressione ${press}` + (Number(see) ? `, visibilità ${Number(see) / 1000} km` : ''), date].filter(Boolean), links: /^[\w%.,+-]+$/.test(page || '') ? [['Previsioni', 'https://media.simosnap.com/meteo/' + page]] : [] };
+    },
+    quote(v, m) {
+      const q = JSON.parse(v);
+      const said = /"([\s\S]*)"/.exec(strip(m.message));
+      return { icon: 'fa-quote-left', title: strip(q.nick), lines: [said ? said[1] : strip(m.message), `Citazione ${Number(q.id)}, aggiunta da ${strip(q.quoter)}`], links: [] };
+    },
+    radio_station(v) { const [name] = cut(v); return name && { icon: 'fa-headphones', title: name, lines: [], links: [], station: name }; },
+    radio_stream(v) { const [song, rate, name] = cut(v); return name && { icon: 'fa-headphones', title: name, lines: [[song && 'In onda: ' + song, Number(rate) && rate + ' kb/s'].filter(Boolean).join(' · ')], links: [], station: name }; },
+  };
+  kiwi.on('message.new', ({ message: m }) => {
+    if (!m || m.type !== 'privmsg' || low(m.nick) !== 'mediabot' || !m.tags) return;
+    const kind = Object.keys(READ).find((k) => m.tags['+simosnap.org/' + k]);
+    if (!kind) return;
+    let card = null;
+    try { card = READ[kind](m.tags['+simosnap.org/' + kind], m); } catch (e) { return; } // formato cambiato: resta il messaggio di testo
+    if (!card) return;
+    m.bodyTemplate = Links;
+    m.bodyTemplateProps = Object.assign({ station: '' }, card);
+    m.hasRendered = false;
+  });
+
+  // ================================================================ radio
+  const LIST = 'https://radio.simosnap.com/playlist.json';
+  const RADIO = 'radio_v1'; // { name, vol }
+  const saved = Object.assign({ name: '', vol: 0.8 }, BK.read(RADIO));
+  const radio = Vue.observable({ open: false, all: [], name: saved.name, vol: saved.vol, on: false, say: '' });
+  let sound = null;
+  const one = () => radio.all.find((s) => s.name === radio.name);
+  const keep = () => BK.write(RADIO, { name: radio.name, vol: radio.vol });
+  async function stations() {
+    if (radio.all.length) return;
+    radio.say = 'Cerco le stazioni…';
+    try {
+      const got = await (await fetch(LIST, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' })).json();
+      radio.all = Object.values(got).filter((s) => s && typeof s.name === 'string' && /^https:\/\//.test(s.source || '')).map((s) => ({ name: strip(s.name), source: s.source, text: strip(s.description).slice(0, 160) }));
+      radio.say = radio.all.length ? '' : 'In questo momento non ci sono stazioni.';
+    } catch (e) { radio.say = 'L\'elenco delle stazioni di SimosNap non risponde: riprova tra poco.'; }
+    if (!one() && radio.all.length) radio.name = radio.all[0].name;
+  }
+  function stop() {
+    radio.on = false;
+    if (!sound) return;
+    sound.pause();
+    sound.removeAttribute('src'); // interrompe anche lo scaricamento
+    sound.load();
+    sound = null;
+  }
+  function start() {
+    const s = one();
+    if (!s) return;
+    stop();
+    const a = new Audio(s.source);
+    sound = a;
+    a.volume = radio.vol;
+    radio.on = true;
+    radio.say = 'Mi collego…';
+    a.onplaying = () => { if (sound === a) radio.say = ''; };
+    const fail = () => { if (sound !== a) return; stop(); radio.say = 'Questa stazione ora non si sente: provane un\'altra.'; };
+    a.onerror = fail;
+    a.play().catch(fail);
+    keep();
+  }
+  async function openRadio(name) {
+    radio.open = true;
+    await stations();
+    if (name && radio.all.some((s) => s.name === name)) { radio.name = name; start(); }
+  }
+  BK.radio = openRadio;
+  const Radio = Vue.extend({
+    data: () => ({ radio }),
+    computed: { text() { const s = one(); return this.radio.say || (s && s.text) || ''; } },
+    template: `<section v-if="radio.open" id="bk-radio" aria-label="Radio"><header><b><i class="fa fa-headphones" aria-hidden="true"></i> Radio di SimosNap</b><button type="button" class="bk-x" title="Spegni e chiudi" aria-label="Spegni e chiudi" @click="close">×</button></header>
+      <div class="bk-radio-row"><button type="button" class="bk-radio-go" :disabled="!radio.all.length" :title="radio.on ? 'Ferma' : 'Ascolta'" :aria-label="radio.on ? 'Ferma' : 'Ascolta'" @click="flip"><i class="fa" :class="radio.on ? 'fa-stop' : 'fa-play'" aria-hidden="true"></i></button>
+      <select v-model="radio.name" aria-label="Stazione" :disabled="!radio.all.length" @change="pick"><option v-for="s in radio.all" :key="s.name" :value="s.name">{{ s.name }}</option></select></div>
+      <label class="bk-radio-row"><i class="fa fa-volume-up" aria-hidden="true"></i><input v-model.number="radio.vol" type="range" min="0" max="1" step="0.05" aria-label="Volume" @input="loud"></label>
+      <p v-if="text" role="status">{{ text }}</p></section>`,
+    methods: {
+      flip() { if (radio.on) { stop(); radio.say = ''; } else start(); },
+      pick() { keep(); radio.say = ''; if (radio.on) start(); },
+      loud() { if (sound) sound.volume = radio.vol; keep(); },
+      close() { stop(); radio.open = false; radio.say = ''; },
+    },
+  });
+  new Radio().$mount(document.body.appendChild(document.createElement('div')));
+
+  // ================================================================ biografia e interessi (li scrive chi ha un nick registrato, sul sito di SimosNap)
+  const asked = new Map(); // indirizzo -> Promise, per dieci minuti
+  function ask(what, name) {
+    const url = REST + what + '/' + encodeURIComponent(name);
+    if (!asked.has(url)) {
+      asked.set(url, fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+      setTimeout(() => asked.delete(url), 10 * 60000);
+    }
+    return asked.get(url);
+  }
+  Vue.component('bk-bio', {
+    props: ['account', 'mine'],
+    data: () => ({ bio: '', likes: [] }),
+    template: `<div v-if="bio || likes.length || mine" class="bk-bio"><template v-if="bio"><b>Biografia</b><p>{{ bio }}</p></template>
+      <template v-if="likes.length"><b>Interessi</b><p class="bk-likes"><span v-for="l in likes" :key="l">{{ l }}</span></p></template>
+      <a v-if="mine" class="bk-link" href="https://www.simosnap.org/account#chatprofile" target="_blank" rel="noopener noreferrer">{{ bio || likes.length ? 'Cambia' : 'Scrivi' }} biografia e interessi sul sito di SimosNap</a></div>`,
+    watch: { account: { immediate: true, handler: 'load' } },
+    methods: {
+      async load() {
+        const who = this.account;
+        Object.assign(this, { bio: '', likes: [] });
+        if (!who) return;
+        const d = await ask('userprofilepublic', who) || {};
+        if (this._isDestroyed || who !== this.account) return;
+        this.bio = typeof d.bio === 'string' ? d.bio.trim().slice(0, 1000) : '';
+        this.likes = [...new Set((Array.isArray(d.interests) ? d.interests : []).map((x) => strip(x && x.name)).filter(Boolean))].slice(0, 40);
+      },
+    },
+  });
+
+  // ================================================================ dati pubblici del canale
+  const SITES = [['URL', 'Sito'], ['FACEBOOK', 'Facebook'], ['TWITTER', 'Twitter'], ['YOUTUBE', 'YouTube'], ['TWITCH', 'Twitch'], ['GITHUB', 'GitHub']];
+  kiwi.addUi('about_buffer', {
+    data: () => ({ more: {}, base: {} }),
+    template: `<dl v-if="rows.length" class="bk-facts bk-room"><template v-for="r in rows"><dt :key="r[0]">{{ r[0] }}</dt><dd :key="r[0] + 1"><a v-if="r[2]" class="bk-link" :href="r[2]" target="_blank" rel="noopener noreferrer">{{ r[1] }}</a><template v-else>{{ r[1] }}</template></dd></template></dl>
+      <p v-else class="bk-room">Di questo canale non ci sono altre informazioni.</p>`,
+    computed: {
+      name() { const b = state.getActiveBuffer(); return b && b.isChannel() ? b.name : ''; },
+      rows() {
+        const { more, base } = this;
+        const out = [];
+        if (base.chan_founder) out.push(['Fondato da', strip(base.chan_founder)]);
+        if (more.CATEGORIA) out.push(['Categoria', strip(more.CATEGORIA)]);
+        const day = base.users_max_time && new Date(base.users_max_time.replace(' ', 'T'));
+        if (base.users_max) out.push(['Più affollato', base.users_max + ' persone' + (day && !Number.isNaN(day.getTime()) ? ', il ' + day.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : '')]);
+        for (const [k, label] of SITES) { const u = more[k] && web(strip(more[k])); if (u) out.push([label, new URL(u).hostname.replace(/^www\./, '') + new URL(u).pathname.replace(/\/$/, ''), u]); }
+        return out;
+      },
+    },
+    watch: {
+      name: {
+        immediate: true,
+        async handler(name) {
+          Object.assign(this, { more: {}, base: {} });
+          if (!name) return;
+          const [more, base] = await Promise.all([ask('cmisc', name), ask('fullchannels', name)]);
+          if (!this._isDestroyed && name === this.name) Object.assign(this, { more: more || {}, base: base || {} });
+        },
+      },
+    },
+  }, { title: 'Informazioni' });
 });
 
 } catch (e) { setTimeout(() => { throw e; }); }
@@ -6719,6 +7221,14 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       <form v-if="step === 'login'" @submit.prevent="identify">
         <label>Password del nick<input v-model="pass" type="password" autocomplete="current-password" required></label>
         <button class="bk-go" :disabled="!pass || busy">{{ busy ? 'Aspetto NickServ…' : 'Accedi' }}</button>
+        <button type="button" class="bk-second" @click="step = 'group'; reply = ''">Ho già un account con un altro nick</button>
+      </form>
+      <form v-if="step === 'group'" @submit.prevent="join">
+        <p>Puoi aggiungere <b>{{ name }}</b> all'account che hai già: varrà la stessa password.</p>
+        <label>Nome dell'account<input v-model.trim="owner" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+        <label>Password dell'account<input v-model="pass" type="password" autocomplete="current-password" required></label>
+        <button class="bk-go" :disabled="!owner || !pass || (owner + pass).includes(' ') || busy">{{ busy ? 'Aspetto NickServ…' : 'Aggiungi il nick' }}</button>
+        <button type="button" class="bk-second" @click="step = 'login'; reply = ''">Torna indietro</button>
       </form>
       <form v-if="step === 'code'" @submit.prevent="confirm">
         <p>Se ti è arrivata un'email dal server, copia qui il codice che contiene. Guarda anche nello spam.</p>
@@ -6729,7 +7239,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         <p v-if="home">{{ fresh ? 'Tra 24 ore potrai mettere anche una foto profilo: la trovi' : 'Puoi mettere anche una foto profilo: la trovi' }} nel pannello Better Kiwi, in Impostazioni, sotto nick e password.</p>
         <button type="button" class="bk-go" @click="close">Torna alla chat</button></div>
     </div></div>`,
-    data: () => ({ step: 'new', mail: '', pass: '', again: '', code: '', reply: '', busy: false, name: network().nick, now: Date.now(), nick, keep: BK.keepsData(), home: BK.home, fresh: false }),
+    data: () => ({ step: 'new', mail: '', pass: '', again: '', code: '', owner: '', reply: '', busy: false, name: network().nick, now: Date.now(), nick, keep: BK.keepsData(), home: BK.home, fresh: false }),
     computed: {
       later() { return this.keep ? '' : ' Dalla prossima volta scrivi la password nella schermata d\'ingresso.'; },
       left() { return Math.max(0, Math.ceil(62 - (this.now - nick.since) / 1000)); },
@@ -6741,7 +7251,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         return '';
       },
     },
-    watch: { 'nick.known'(v) { if (v && this.step === 'login') this.finish(); } },
+    watch: { 'nick.known'(v) { if (v && ['login', 'group'].includes(this.step)) this.finish(); } },
     mounted() {
       this.t = setInterval(() => { this.now = Date.now(); this.name = network() ? network().nick : this.name; }, 500);
       onServ = (m) => this.heard(m);
@@ -6759,6 +7269,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       },
       register() { if (!this.bad && this.left <= 0) { this.doing = 'register'; this.ask('REGISTER ' + this.pass + ' ' + this.mail); } },
       identify() { this.doing = 'identify'; this.ask('IDENTIFY ' + this.pass); },
+      join() { this.doing = 'identify'; this.ask('GROUP ' + this.owner + ' ' + this.pass); },
       confirm() { this.doing = 'confirm'; this.ask('CONFIRM ' + this.code); },
       finish() { // le conferme possono arrivare due volte (riga del server e NickServ): la seconda non deve salvare una password vuota
         if (this.step === 'done') return;
@@ -6774,7 +7285,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         if (!this.doing) return;
         this.busy = false;
         this.reply = m;
-        if (this.doing === 'identify' && /password accettata|sei già identificato|you are now (identified|recognized)/i.test(m)) this.finish();
+        if (this.doing === 'identify' && /password accettata|sei già identificato|fai (?:ora |adesso )?parte del gruppo|now in the group of|you are now (identified|recognized)/i.test(m)) this.finish();
         else if (this.doing === 'confirm' && /è stato confermato|has been confirmed/i.test(m)) this.finish();
         else if (this.doing === 'register') {
           if (/password più sicura|non è un indirizzo|limite di|60 secondi|già registrato|already registered|non valid|not a valid|non può essere|cannot be|sintassi|syntax|disabilitat|attendi|wait/i.test(m)) return;
@@ -6782,6 +7293,11 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         }
       },
     },
+  };
+  // uscire dall'account senza lasciare la chat, come nel Kiwi di SimosNap
+  BK.leaveAccount = () => {
+    if (!window.confirm('Uscire dall\'account?\n\nResti in chat, ma il nick non risulta più riconosciuto. Se la password è salvata, al prossimo ingresso lo sarà di nuovo.')) return;
+    if (serv('LOGOUT')) toast('Uscita dall\'account chiesta a NickServ.'); else toast('Non sei in linea: riprova appena torna la connessione.');
   };
   let account = null;
   function closeAccount() {

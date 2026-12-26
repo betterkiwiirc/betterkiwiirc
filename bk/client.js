@@ -261,12 +261,25 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       BK.write(LOGIN, login);
     }
   };
+  // La parte prima della @, che tutti vedono. Senza, Kiwi ci mette il primo nick usato, che resterebbe leggibile anche dopo
+  // averlo cambiato. Come nel Kiwi di SimosNap sono 9 caratteri a caso; dura finche' la scheda resta aperta.
+  function ident() {
+    let v = '';
+    try { v = sessionStorage.getItem('bk:ident') || ''; } catch (e) { /* niente memoria */ }
+    if (!/^[A-Za-z][A-Za-z0-9]{8}$/.test(v)) {
+      const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+      v = [...crypto.getRandomValues(new Uint32Array(9))].map((x) => abc[x % abc.length]).join('');
+      try { sessionStorage.setItem('bk:ident', v); } catch (e) { /* niente memoria */ }
+    }
+    return v;
+  }
   let identTimer = null;
   function secret() {
     const s = BK.read(K.SECRET);
     return (s && s.password) || '';
   }
   kiwi.on('irc.raw.900', () => setKnown(true));
+  kiwi.on('irc.raw.901', () => setKnown(false)); // uscita dall'account
   kiwi.on('irc.raw.MODE', (cmd, ev, n) => {
     const p = (ev && ev.params) || [];
     if (n && low(p[0]) === low(n.nick) && /^\+[a-qs-zA-Z]*r/.test(p[1] || '')) setKnown(true);
@@ -867,6 +880,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           net.ircClient.on('connecting', () => { barred = false; setKnown(false); joining = Date.now(); });
         }
         net.connection.nick = this.nick;
+        net.username = ident();
         net.password = this.password; // usata solo se il server offre SASL
         // dopo la parentesi c'e' posto per un testo libero: ci riconosciamo da quello (userbox.js), col messaggio personale (motto.js)
         tag = asl;

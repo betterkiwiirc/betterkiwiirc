@@ -157,11 +157,14 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
       <template v-if="mine"><reg :network="network" :user="user" @flip="why = !said"/><p v-if="said" class="bk-why-reg">{{ reg.kind === 'altro' ? 'Il nick è registrato e non hai dato la password: chi apre la tua scheda vede questo avviso.' : reg.text }}</p></template>
       <p v-if="motto || (mine && is)" class="bk-motto">{{ motto || slogan }}</p>
       <button v-if="mine" type="button" class="bk-motto-go" @click="write"><i class="fa fa-pencil" aria-hidden="true"></i> {{ motto ? 'Cambia il messaggio personale' : 'Scrivi un messaggio personale' }}</button>
+      <button v-if="mine && reg.kind === 'si'" type="button" class="bk-motto-go" @click="leave"><i class="fa fa-sign-out" aria-hidden="true"></i> Esci dall'account</button>
+      <bk-bio v-if="bio" :account="bio" :mine="mine"/>
       <dl v-if="!service" class="bk-facts"><template v-for="f in facts"><dt :key="f[0]">{{ f[0] }}</dt><dd :key="f[0] + 1" :class="{ none: !f[1] }">{{ f[1] || 'non indicato' }}</dd></template></dl></div>`,
     data: () => ({ slogan: BK.motto.DEFAULT }),
     computed: {
       service() { return isService(this.user.nick); },
       mine() { return this.user === this.network.currentUser(); },
+      bio() { return BK.home && !this.service ? accountOf(this.network, this.user) : ''; },
       is() { return ours(this.network, this.user.nick); },
       motto() {
         const w = store.seen[key(this.network, this.user.nick)];
@@ -177,6 +180,7 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     methods: {
       invite() { BK.invite(this.network, this.user.nick); },
       write() { BK.openMotto(); },
+      leave() { BK.leaveAccount(); },
       // informazioni generali subito aperte, senza toccare nulla
       look() {
         // sul telefono la richiesta parte a scheda ferma: la risposta ridisegna tutto e la farebbe scattare mentre entra

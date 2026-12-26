@@ -679,7 +679,7 @@ button.bk-enter:disabled { opacity: .6; cursor: default; }
 .bk-lista.bk-on .bk-lista-go { border-color: #f2b632; }
 .bk-lista-form { display: grid; gap: 8px; margin-top: 8px; }
 .bk-lista-sex { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.bk-lista-sex button[aria-pressed=true] { background: #f2b632; border-color: #f2b632; color: #221c08; font-weight: 600; }
+.bk-lista-sex button[aria-pressed=true], .bk-lista-live[aria-pressed=true] { background: #f2b632; border-color: #f2b632; color: #221c08; font-weight: 600; }
 .bk-lista-age { display: grid; grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: 8px; }
 .bk-lista-age label { display: contents !important; }
 .bk-lista-age input { appearance: textfield; -moz-appearance: textfield; }
@@ -761,3 +761,44 @@ body:has(#bk-toast:not([hidden])) #bk-new { visibility: hidden; }
 /* schermata di attesa in index.html: si vede subito, prima degli script */
 .bk-wait { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .bk-wait p { margin: 0; color: #c0bda9; }
+
+/* ---- risposte del server con i pulsanti (rooms.js) e riquadri di SimosNap (cards.js) */
+.kiwi-messagelist .kiwi-messagelist-message .kiwi-messagelist-body.bk-note, .kiwi-messagelist .kiwi-messagelist-message .kiwi-messagelist-body.bk-bot { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; white-space: normal; }
+.bk-note-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.bk-note-acts button, .bk-note-acts a { box-sizing: border-box; display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border: 0; border-radius: 18px; background: #f2b632; color: #221c08 !important; font: 600 14px/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.bk-note-acts button + button, .bk-note-acts a + a, .bk-note-acts button + a { background: transparent; border: 1px solid currentColor; color: inherit !important; }
+.bk-note-acts button:disabled { opacity: .6; cursor: default; }
+.bk-bot { max-width: 460px; box-sizing: border-box; padding: 10px 12px; border: 1px solid rgba(128, 128, 128, .4); border-radius: 10px; gap: 4px; }
+.kiwi-messagelist .kiwi-messagelist-message .kiwi-messagelist-body.bk-bot { padding: 10px 12px; gap: 4px; }
+.bk-bot > b .fa { width: 18px; color: #c98a00; }
+.bk-bot .bk-note-acts { margin-top: 6px; }
+.bk-tban { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(128, 128, 128, .35); }
+.kiwi-userbox-opactions .bk-tban .bk-tban-acc { display: flex; align-items: flex-start; gap: 8px; margin: 0; font: inherit; font-size: 14px; font-weight: 400; line-height: 1.4; }
+.kiwi-userbox-opactions .bk-tban .kiwi-userbox-opaction { background: #d0782a; color: #1c1206; }
+.kiwi-userbox-opactions .bk-tban-acc input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; }
+.bk-canale h4 { margin: 16px 0 8px; }
+.bk-canale .bk-canale-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+.bk-canale .bk-canale-row select { flex: none; width: 140px; min-height: 36px; box-sizing: border-box; padding: 4px 8px; background: var(--brand-input-bg, inherit); color: inherit; border: 1px solid rgba(128, 128, 128, .5); border-radius: 6px; font: inherit; }
+.bk-canale .bk-canale-row option { background: #1f2118; color: #f1efe6; }
+.bk-canale .bk-canale-row select:disabled { opacity: .7; }
+.bk-room { margin: 0; padding: 12px 1em; }
+.bk-room .bk-link { display: inline; min-height: 0; margin: 0; padding: 0; font: inherit; }
+.bk-bio { margin: 0 0 12px; line-height: 1.4; }
+.bk-bio p { margin: 2px 0 10px; max-height: 9.8em; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-line; }
+.bk-likes { display: flex; flex-wrap: wrap; gap: 6px; }
+.bk-likes span { padding: 2px 10px; border: 1px solid rgba(128, 128, 128, .5); border-radius: 12px; font-size: 13px; }
+#bk-radio { position: fixed; z-index: 8890; right: 12px; bottom: calc(60px + env(safe-area-inset-bottom)); box-sizing: border-box; width: min(300px, calc(100vw - 24px)); padding: 10px 12px 12px; background: #2a2d20; color: #f1efe6; border: 1px solid #5a5f45; border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .4); font: 15px/1.35 system-ui, sans-serif; }
+#bk-radio header { display: flex; align-items: center; justify-content: space-between; }
+#bk-radio header .fa, #bk-radio label .fa { color: #f2c55c; }
+#bk-radio .bk-x { width: 36px; height: 36px; margin-right: -8px; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
+.bk-radio-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.bk-radio-row label { margin: 0; }
+.bk-radio-row select { flex: 1; min-width: 0; min-height: 40px; padding: 4px 8px; background: #16180f; color: inherit; border: 1px solid #5a5f45; border-radius: 8px; font: inherit; }
+.bk-radio-row input { flex: 1; min-width: 0; accent-color: #f2b632; }
+.bk-radio-row > .fa { width: 40px; text-align: center; }
+.bk-radio-go { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f2b632; color: #221c08; font-size: 15px; cursor: pointer; }
+.bk-radio-go:disabled { opacity: .5; }
+#bk-radio p { margin: 8px 0 0; color: #c0bda9; font-size: 13px; }
+#bk-radio :focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
+.bk-canale { margin-top: 10px; }
+.kiwi-userbox-opactions .bk-tban-acc input { margin-left: 2px; }

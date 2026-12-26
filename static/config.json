@@ -6,10 +6,10 @@
     "language": "it-it",
     "theme": "Bolle Notte",
     "themes": [
-        { "name": "Bolle Notte", "url": "static/themes/bolle-notte?v=70975476" },
-        { "name": "Bolle Notte sfumate", "url": "static/themes/bolle-notte-sfumate?v=70975476" },
-        { "name": "Bolle", "url": "static/themes/bolle?v=70975476" },
-        { "name": "Bolle sfumate", "url": "static/themes/bolle-sfumate?v=70975476" },
+        { "name": "Bolle Notte", "url": "static/themes/bolle-notte?v=ffd7bb19" },
+        { "name": "Bolle Notte sfumate", "url": "static/themes/bolle-notte-sfumate?v=ffd7bb19" },
+        { "name": "Bolle", "url": "static/themes/bolle?v=ffd7bb19" },
+        { "name": "Bolle sfumate", "url": "static/themes/bolle-sfumate?v=ffd7bb19" },
         { "name": "Default", "url": "static/themes/default" },
         { "name": "Dark", "url": "static/themes/dark" },
         { "name": "Coffee", "url": "static/themes/coffee" },
@@ -25,7 +25,7 @@
     ],
     "plugins": [
         { "name": "asl", "url": "static/plugins/plugin-asl.js" },
-        { "name": "better-kiwi", "url": "bk/tutto.js?v=70975476" }
+        { "name": "better-kiwi", "url": "bk/tutto.js?v=ffd7bb19" }
     ],
     "startupOptions": {
         "server": "kiwi-sock-01.simosnap.com",
@@ -38,7 +38,7 @@
         "remember_buffers": false
     },
     "betterKiwi": {
-        "version": "70975476",
+        "version": "ffd7bb19",
         "mail": "betterkiwiirc@protonmail.com",
         "count": { "url": "https://betterkiwiirc.goatcounter.com/count", "host": "betterkiwi.it" },
         "servers": [

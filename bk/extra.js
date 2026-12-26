@@ -498,6 +498,14 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       <form v-if="step === 'login'" @submit.prevent="identify">
         <label>Password del nick<input v-model="pass" type="password" autocomplete="current-password" required></label>
         <button class="bk-go" :disabled="!pass || busy">{{ busy ? 'Aspetto NickServ…' : 'Accedi' }}</button>
+        <button type="button" class="bk-second" @click="step = 'group'; reply = ''">Ho già un account con un altro nick</button>
+      </form>
+      <form v-if="step === 'group'" @submit.prevent="join">
+        <p>Puoi aggiungere <b>{{ name }}</b> all'account che hai già: varrà la stessa password.</p>
+        <label>Nome dell'account<input v-model.trim="owner" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+        <label>Password dell'account<input v-model="pass" type="password" autocomplete="current-password" required></label>
+        <button class="bk-go" :disabled="!owner || !pass || (owner + pass).includes(' ') || busy">{{ busy ? 'Aspetto NickServ…' : 'Aggiungi il nick' }}</button>
+        <button type="button" class="bk-second" @click="step = 'login'; reply = ''">Torna indietro</button>
       </form>
       <form v-if="step === 'code'" @submit.prevent="confirm">
         <p>Se ti è arrivata un'email dal server, copia qui il codice che contiene. Guarda anche nello spam.</p>
@@ -508,7 +516,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         <p v-if="home">{{ fresh ? 'Tra 24 ore potrai mettere anche una foto profilo: la trovi' : 'Puoi mettere anche una foto profilo: la trovi' }} nel pannello Better Kiwi, in Impostazioni, sotto nick e password.</p>
         <button type="button" class="bk-go" @click="close">Torna alla chat</button></div>
     </div></div>`,
-    data: () => ({ step: 'new', mail: '', pass: '', again: '', code: '', reply: '', busy: false, name: network().nick, now: Date.now(), nick, keep: BK.keepsData(), home: BK.home, fresh: false }),
+    data: () => ({ step: 'new', mail: '', pass: '', again: '', code: '', owner: '', reply: '', busy: false, name: network().nick, now: Date.now(), nick, keep: BK.keepsData(), home: BK.home, fresh: false }),
     computed: {
       later() { return this.keep ? '' : ' Dalla prossima volta scrivi la password nella schermata d\'ingresso.'; },
       left() { return Math.max(0, Math.ceil(62 - (this.now - nick.since) / 1000)); },
@@ -520,7 +528,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         return '';
       },
     },
-    watch: { 'nick.known'(v) { if (v && this.step === 'login') this.finish(); } },
+    watch: { 'nick.known'(v) { if (v && ['login', 'group'].includes(this.step)) this.finish(); } },
     mounted() {
       this.t = setInterval(() => { this.now = Date.now(); this.name = network() ? network().nick : this.name; }, 500);
       onServ = (m) => this.heard(m);
@@ -538,6 +546,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
       },
       register() { if (!this.bad && this.left <= 0) { this.doing = 'register'; this.ask('REGISTER ' + this.pass + ' ' + this.mail); } },
       identify() { this.doing = 'identify'; this.ask('IDENTIFY ' + this.pass); },
+      join() { this.doing = 'identify'; this.ask('GROUP ' + this.owner + ' ' + this.pass); },
       confirm() { this.doing = 'confirm'; this.ask('CONFIRM ' + this.code); },
       finish() { // le conferme possono arrivare due volte (riga del server e NickServ): la seconda non deve salvare una password vuota
         if (this.step === 'done') return;
@@ -553,7 +562,7 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         if (!this.doing) return;
         this.busy = false;
         this.reply = m;
-        if (this.doing === 'identify' && /password accettata|sei già identificato|you are now (identified|recognized)/i.test(m)) this.finish();
+        if (this.doing === 'identify' && /password accettata|sei già identificato|fai (?:ora |adesso )?parte del gruppo|now in the group of|you are now (identified|recognized)/i.test(m)) this.finish();
         else if (this.doing === 'confirm' && /è stato confermato|has been confirmed/i.test(m)) this.finish();
         else if (this.doing === 'register') {
           if (/password più sicura|non è un indirizzo|limite di|60 secondi|già registrato|already registered|non valid|not a valid|non può essere|cannot be|sintassi|syntax|disabilitat|attendi|wait/i.test(m)) return;
@@ -561,6 +570,11 @@ kiwi.plugin('better-kiwi-extra', (kiwi) => {
         }
       },
     },
+  };
+  // uscire dall'account senza lasciare la chat, come nel Kiwi di SimosNap
+  BK.leaveAccount = () => {
+    if (!window.confirm('Uscire dall\'account?\n\nResti in chat, ma il nick non risulta più riconosciuto. Se la password è salvata, al prossimo ingresso lo sarà di nuovo.')) return;
+    if (serv('LOGOUT')) toast('Uscita dall\'account chiesta a NickServ.'); else toast('Non sei in linea: riprova appena torna la connessione.');
   };
   let account = null;
   function closeAccount() {

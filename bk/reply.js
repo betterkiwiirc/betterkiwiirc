@@ -161,6 +161,8 @@ kiwi.plugin('better-kiwi-risposte', (kiwi) => {
         const c = find(b, cited);
         place(root, quote(h, ml, m, cited), c ? c.nick : '');
       }
+      const far = !cited && !gone && m.tags && m.tags['bk/quote']; // risposta arrivata da Telegram: c'e' solo il testo (cards.js)
+      if (far) place(root, h('div', { staticClass: 'bk-quote' }, [h('b', {}, [far.nick]), h('span', {}, [far.text])]), '');
       if (m.type === 'privmsg' && m.nick && idOf(m) && !gone) {
         root.data.staticClass += ' bk-can';
         const twice = root.data.on.dblclick;

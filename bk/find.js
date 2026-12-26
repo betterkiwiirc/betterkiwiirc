@@ -120,6 +120,7 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
     computed: {
       b: () => state.getActiveBuffer(),
       query() { return !!this.b && this.b.isQuery(); },
+      tunes: () => !!BK.radio,
       quiet() { return BK.muted(this.b); },
       until() { const t = BK.mutedUntil(this.b); return t ? 'fino alle ' + when(t).replace(' ', ', ') : 'finché non riattivi'; },
       passed() { return BK.passedNick(this.nick); },
@@ -157,6 +158,7 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
           <button type="button" role="menuitem" @click="press('exportChat')"><i class="fa fa-download" aria-hidden="true"></i> Esporta la chat</button>
           <button type="button" role="menuitem" @click="press('harass')"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> <span>Segna come molestia<small>Salva la chat, avvisa e blocca</small></span></button>
         </template>
+        <button v-if="tunes" type="button" role="menuitem" @click="radio"><i class="fa fa-headphones" aria-hidden="true"></i> Radio di SimosNap</button>
       </template></div>`,
     methods: {
       flip(at, block, nick) {
@@ -176,6 +178,7 @@ kiwi.plugin('better-kiwi-cerca', (kiwi) => {
       resume() { this.on = false; BK.resume(this.nick); },
       ban() { this.on = false; this.block(); },
       find() { this.on = false; BK.find(false); },
+      radio() { this.on = false; BK.radio(); },
       play() { this.on = false; BK.tris(this.b.getNetwork(), this.b.name); },
       press(what) { this.on = false; BK.page.hbtn[what].click(); },
       mute(hours) {

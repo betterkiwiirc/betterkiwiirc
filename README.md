@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione beta 0.23.8
+Gratis · Senza pubblicità · Client non ufficiale · Versione beta 0.24.0
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -33,7 +33,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Blocco automatico per le parole e i tipi di file che scegli.
 - Scheda utente che dice subito se il nick è registrato e se la persona usa Better Kiwi.
 - "Ignora": metti da parte una chat per 24 ore senza che l'altra persona riceva un avviso. È più leggero del blocco e si annulla quando vuoi.
-- Filtro sui privati: ti scrive solo chi approvi.
+- Filtro sui privati: ti scrive solo chi approvi. Su SimosNap puoi anche ricevere messaggi privati solo da nick registrati.
 - Segnalazione di un utente allo staff, a chi modera il canale o ai contatti del server.
 - **Verifica** su ogni foto ricevuta, anche a una visualizzazione: si cerca con Google Lens se è già su altri siti. Si può anche controllare se sembra fatta con l'intelligenza artificiale, incollandola su Sightengine. Nessuna copia parte se non lo chiedi tu.
 - Esportazione della chat come prova e guida alla segnalazione alla Polizia Postale.
@@ -52,10 +52,13 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Risposta a un singolo messaggio, nei canali e in privato: si trascina di lato col dito oppure, al computer, dallo spazio vuoto del messaggio. Trascinando sulle parole si seleziona il testo da copiare.
 - Doppio tocco o doppio clic: cuoricino. Altre reazioni ed eliminazione dei propri messaggi: tocco lungo sul telefono, faccina passando col mouse.
 - "Sta scrivendo…" reciproco: lo vede solo chi lo tiene acceso per sé.
-- Nella lista di un canale vedi da dove scrive ogni persona, se l'ha indicato, e puoi filtrare per genere, età e provenienza, scegliendola dall'elenco di quelle presenti. Chi indica meno di 18 anni non compare nei filtri.
+- Nella lista di un canale vedi da dove scrive ogni persona, se l'ha indicato, e puoi filtrare per genere, età e provenienza, scegliendola dall'elenco di quelle presenti, oppure vedere solo chi sta scrivendo ora. Chi indica meno di 18 anni non compare nei filtri.
 - Ricerca nei messaggi, in una chat o in tutte: un tocco sul risultato porta al messaggio.
 - Scorciatoie da tastiera al computer: passi da una chat all'altra, cerchi un nick con "Vai a…", accetti o ignori le chat nuove senza usare il mouse.
 - Un canale o una chat privata si può silenziare per un'ora, per otto o finché non si riattiva.
+- Se in un canale non si entra o un messaggio non passa, la chat dice perché in italiano e propone il pulsante giusto: chiedere di entrare, registrare il nick, riprovare.
+- Per chi modera un canale su SimosNap: bandi a tempo, richieste di ingresso con un pulsante, limiti ai messaggi ravvicinati e ai disturbi.
+- Su SimosNap si vedono anche le risposte da Telegram, i riquadri di MediaBot, le informazioni del canale, biografia e interessi, e si può ascoltare la radio.
 - Tris e Forza 4 nelle chat private con chi usa Better Kiwi, con tempo e punteggio.
 - Ingresso leggero: basta scegliere un nick e accettare le regole. Età, genere e password sono facoltativi; città, messaggio e canali stanno in una sezione chiusa.
 - Messaggio personale facoltativo, anche senza registrarsi: poche parole nella tua scheda, che legge pure chi usa altri client. La tua scheda si apre toccando il tuo avatar.
