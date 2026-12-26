@@ -3,7 +3,7 @@
 /* global kiwi, BK, KBLC */
 kiwi.plugin('better-kiwi-tasti', (kiwi) => {
   'use strict';
-  if (BK.touch()) return;
+  if (BK.handheld()) return; // non touch(): i portatili con lo schermo touch hanno la tastiera
   const { state, Vue } = kiwi;
   const MOST = 8; // righe mostrate in "Vai a…"
   const low = (s) => String(s || '').toLowerCase();

@@ -102,7 +102,10 @@
   };
 
   // ---------------------------------------------------------------- salvataggio dei file
-  const touch = () => (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 1;
+  // telefono o tablet. Il numero di tocchi da solo non basta: ce l'hanno i portatili con lo schermo touch, e Firefox
+  // con la protezione dalle impronte lo dichiara su ogni PC. L'iPad invece si presenta come un Mac.
+  const handheld = () => /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && !/Firefox/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const touch = () => (window.matchMedia && matchMedia('(pointer: coarse)').matches) || handheld();
   const baseName = (p) => String(p || 'file').split('/').pop();
   // "KiwiIRC/molestie/x.txt" -> "molestia_x.txt": una pagina web non puo' creare cartelle
   function fileName(p) {
@@ -262,7 +265,7 @@
   };
 
   const BK = {
-    version: '0.23.0',
+    version: '0.23.1',
     storage,
     downloads,
     saveCard,
@@ -271,6 +274,7 @@
     addonSave,
     clickLink,
     touch,
+    handheld,
     background: (m) => toBackground.send(m, pageSender),
     keepsData: () => keepSecrets,
     isKnown: () => false, // client.js lo sostituisce
