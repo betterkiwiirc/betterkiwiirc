@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione beta 0.22.1
+Gratis · Senza pubblicità · Client non ufficiale · Versione beta 0.23.0
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -54,6 +54,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - "Sta scrivendo…" reciproco: lo vede solo chi lo tiene acceso per sé.
 - Nella lista di un canale vedi da dove scrive ogni persona, se l'ha indicato, e puoi filtrare per genere, età e provenienza, scegliendola dall'elenco di quelle presenti. Chi indica meno di 18 anni non compare nei filtri.
 - Ricerca nei messaggi, in una chat o in tutte: un tocco sul risultato porta al messaggio.
+- Scorciatoie da tastiera al computer: passi da una chat all'altra, cerchi un nick con "Vai a…", accetti o ignori le chat nuove senza usare il mouse.
 - Un canale o una chat privata si può silenziare per un'ora, per otto o finché non si riattiva.
 - Tris e Forza 4 nelle chat private con chi usa Better Kiwi, con tempo e punteggio.
 - Ingresso leggero: basta scegliere un nick e accettare le regole. Età, genere e password sono facoltativi; città, messaggio e canali stanno in una sezione chiusa.

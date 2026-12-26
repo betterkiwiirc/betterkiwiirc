@@ -113,6 +113,7 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     const undo = BK.closeChat(b);
     BK.toast('Chat con ' + name + ' chiusa.', false, { label: 'Annulla', run: undo });
   }
+  BK.shutChat = closeChat;
   let strip = null;
   function placeStrip() {
     const body = document.querySelector('.kiwi-container > .kiwi-container-content');

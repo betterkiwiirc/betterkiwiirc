@@ -82,6 +82,8 @@ kiwi.plugin('better-kiwi-riservatezza', (kiwi) => {
     a.msgs.forEach((m) => state.addMessage(b, Object.assign({}, m, { nick: a.nick })));
     if (show === true) state.setActiveBuffer(a.net, b.name);
   }
+  const refuse = (a) => { denied.add(low(a.nick)); drop(a); };
+  BK.answer = (a, yes) => { (yes ? accept : refuse)(a); }; // da tastiera (keys.js)
   const Asks = Vue.extend({
     data: () => ({ gate, read: '' }),
     template: `<div v-if="a" id="bk-ask" role="dialog" :aria-label="'Richiesta di ' + a.nick">
@@ -92,7 +94,7 @@ kiwi.plugin('better-kiwi-riservatezza', (kiwi) => {
     computed: { open() { return this.gate.asks.filter((x) => !x.later); }, a() { return this.open[0]; } },
     methods: {
       yes() { accept(this.a, true); },
-      no() { denied.add(low(this.a.nick)); drop(this.a); },
+      no() { refuse(this.a); },
       block() { const { nick } = this.a; denied.add(low(nick)); drop(this.a); state.$emit('input.raw', '/blocca ' + nick); },
     },
   });

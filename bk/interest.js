@@ -87,6 +87,7 @@ kiwi.plugin('better-kiwi-interesse', (kiwi) => {
     const said = b.getMessages().filter((m) => ['privmsg', 'action'].includes(m.type));
     return said.length > 0 && !said.some((m) => mine(b, m));
   }
+  BK.fresh = (b) => clock.n >= 0 && fresh(b); // chi la usa si aggiorna a ogni messaggio (keys.js)
   const pad = (x) => String(x).padStart(2, '0');
   BK.hourOf = (t) => {
     const d = new Date(t);

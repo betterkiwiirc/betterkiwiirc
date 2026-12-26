@@ -665,6 +665,11 @@
       const box = h('input', { type: 'checkbox', checked: on, onchange: () => { set(box.checked); if (!settingsDirty) renderImpostazioni(true); } });
       return h('label', { class: 'chk' }, box, h('span', {}, text, h('div', { class: 'hint', text: hint })));
     };
+    // solo al computer: sul telefono BK.keys non c'e'
+    if (bk.keys) {
+      root.appendChild(h('details', { class: 'keys', open: keysOpen, ontoggle: (e) => { keysOpen = e.target.open; } }, h('summary', { text: 'Scorciatoie da tastiera' }),
+        h('dl', { class: 'card' }, ...bk.keys.flatMap(([keys, what]) => [h('dt', {}, ...keys.split(' + ').flatMap((k, i) => [i ? ' + ' : null, h('kbd', { text: k })])), h('dd', { text: what })]))));
+    }
     root.appendChild(h('h2', { text: 'Chat private' }));
     root.appendChild(h('div', { class: 'card', id: 'bk-private' },
       live(bk.gate.on, bk.setGate, 'Ricevi messaggi privati solo da chi approvi', 'Chi non è in elenco manda una richiesta: accetti, rifiuti o blocchi. Passano sempre gli amici, le chat già aperte e le persone a cui scrivi tu. Vale su ogni server.'),
@@ -996,16 +1001,17 @@
     let now = '';
     try { now = parent.kiwi.state.settings.betterKiwi.version; } catch (e) { return false; }
     const mark = 'bk:pannello';
-    try { if (sessionStorage.getItem(mark) === 'cd613ee0') return false; } catch (e) { return false; }
-    if (now === 'cd613ee0') return false;
+    try { if (sessionStorage.getItem(mark) === '71ec07b3') return false; } catch (e) { return false; }
+    if (now === '71ec07b3') return false;
     document.getElementById('tabs').style.display = 'none';
     document.querySelector('main').replaceChildren(h('div', { class: 'card', id: 'bk-stale' },
       h('b', { text: 'C\'è una versione nuova' }),
       h('p', { text: 'Better Kiwi è stato aggiornato mentre la chat era aperta. Ricarica per usare il pannello: rientri da solo e ritrovi le tue chat.' }),
-      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, 'cd613ee0'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
+      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, '71ec07b3'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
     return true;
   };
   if (stale()) return;
+  let keysOpen = false;
   const motto = (bk) => (bk.openMotto ? [h('button', { class: 'btn', text: 'Scrivi o cambia il messaggio personale', onclick: () => bk.openMotto() }),
     h('div', { class: 'hint', text: 'Poche parole su di te: le legge chiunque apra la tua scheda, anche con altri client.' })] : []);
   const guide = () => {

@@ -923,6 +923,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
         sync();
         // telefono: con la tastiera aperta lo spazio e' poco, la riga dei contatti si toglie finche' si scrive
         const doc = frame.contentDocument;
+        frame.contentWindow.addEventListener('keydown', (e) => { if (!panelKey(e) && BK.onKey) BK.onKey(e); }, true); // scorciatoie anche da qui
         const writes = () => { const e = doc.activeElement; return !!e && (e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !/^(?:checkbox|radio|file|button|submit)$/.test(e.type))); };
         const typed = () => {
           const on = phone() && writes();
@@ -954,12 +955,13 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     togglePanel(true);
   };
   BK.closePanelOnPhone = () => { if (phone()) togglePanel(false); };
-  document.addEventListener('keydown', (e) => {
-    if (e.altKey && e.shiftKey && e.code === 'KeyK' && inChat) {
-      e.preventDefault();
-      togglePanel();
-    }
-  });
+  function panelKey(e) {
+    if (!e.altKey || !e.shiftKey || e.code !== 'KeyK' || !inChat) return false;
+    e.preventDefault();
+    togglePanel();
+    return true;
+  }
+  document.addEventListener('keydown', panelKey);
 
   kiwi.addUi('browser', {
     template: `
