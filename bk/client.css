@@ -569,7 +569,9 @@ button.bk-enter:disabled { opacity: .6; cursor: default; }
 .kiwi-header { container-type: inline-size; }
 .kiwi-header-options { flex: none; flex-wrap: nowrap; }
 .kiwi-header-name-container { flex: 0 1 auto; }
-.kiwi-header-option.bk-more-go-box { order: -1; }
+.kiwi-header-option.bk-more-go-box { order: -2; }
+.kiwi-header-option.bk-radio-tiny { order: -1; }
+.bk-radio-tiny .fa.on { color: #f2b632; }
 /* ordine fisso (da destra): i pulsanti arrivano da parti diverse della pagina e prima vinceva chi caricava per primo */
 .kiwi-header-option.bk-tag { order: 1; }
 .kiwi-header-option.bk-head:has(> .bk-tris-go) { order: 2; }
@@ -799,6 +801,7 @@ body:has(#bk-toast:not([hidden])) #bk-new { visibility: hidden; }
 .bk-radio-go { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f2b632; color: #221c08; font-size: 15px; cursor: pointer; }
 .bk-radio-go:disabled { opacity: .5; }
 #bk-radio p { margin: 8px 0 0; color: #c0bda9; font-size: 13px; }
+#bk-radio .bk-radio-less { margin: 0 0 0 auto; }
 #bk-radio :focus-visible { outline: 2px solid #f2b632; outline-offset: 2px; }
 .bk-canale { margin-top: 10px; }
 .kiwi-userbox-opactions .bk-tban-acc input { margin-left: 2px; }

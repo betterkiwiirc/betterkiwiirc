@@ -341,15 +341,15 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     }
   };
   // La parte prima della @, che tutti vedono. Senza, Kiwi ci mette il primo nick usato, che resterebbe leggibile anche dopo
-  // averlo cambiato. Sono 9 lettere a caso. Su SimosNap dura 365 giorni dall'ultimo ingresso, come nel loro Kiwi: chi modera
-  // riconosce chi ha un bando (deciso da Zafirho, 26/12/2026). Altrove dura finche' la scheda resta aperta. BK.wipe la toglie.
+  // averlo cambiato. Sono 9 lettere a caso. Su SimosNap dura 24 ore, senza rinnovo: i bandi di Kiwi la
+  // contengono, quindi reggono per un giorno, ma chi molesta non puo' seguire chi cambia nick (deciso da Zafirho, 26/12/2026). Altrove dura finche' la scheda resta aperta. BK.wipe la toglie.
   const IDENT = 'bk:ident';
   function ident() {
     const good = (v) => /^[A-Za-z][A-Za-z0-9]{8}$/.test(v || '');
     let v = '';
     try {
       const kept = BK.home && JSON.parse(localStorage.getItem(IDENT) || 'null');
-      if (kept && good(kept.v) && Date.now() - kept.t < 365 * 864e5) v = kept.v;
+      if (kept && good(kept.v) && Date.now() - kept.t < 864e5) return kept.v;
     } catch (e) { /* niente memoria */ }
     try { if (!BK.home) v = sessionStorage.getItem(IDENT) || ''; } catch (e) { /* niente memoria */ }
     if (!good(v)) {
@@ -662,7 +662,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <p class="bk-links"><a href="netiquette/" target="_blank" rel="noopener">Regole, consigli e netiquette</a> · <a href="chat-gratuita/" target="_blank" rel="noopener">Come funziona la chat</a></p>` },
     { id: 'anonima', name: 'Anonimato', html: `
       <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda. Chi guarda la tua scheda vede che usi Better Kiwi.</p>
-      <p>Accanto al nick il server mostra anche una sigla casuale, senza nessun dato tuo. Su SimosNap resta la stessa per un anno, anche se cambi nick: serve a chi modera per far valere i blocchi. Si azzera con "Esci e cancella tutto da qui".</p>
+      <p>Accanto al nick il server mostra anche una sigla casuale, senza nessun dato tuo. Su SimosNap cambia al primo ingresso dopo 24 ore, e fino ad allora resta la stessa anche se cambi nick: serve a chi modera per far valere i blocchi.</p>
       <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
       <p>Il server predefinito non ammette VPN, proxy o Tor non autorizzati.</p>` },
     { id: 'nick', name: 'Nick e rientro', html: `
@@ -6567,7 +6567,7 @@ kiwi.plugin('better-kiwi-riquadri', (kiwi) => {
   const LIST = 'https://radio.simosnap.com/playlist.json';
   const RADIO = 'radio_v1'; // { name, vol }
   const saved = Object.assign({ name: '', vol: 0.8 }, BK.read(RADIO));
-  const radio = Vue.observable({ open: false, all: [], name: saved.name, vol: saved.vol, on: false, say: '' });
+  const radio = Vue.observable({ open: false, small: false, all: [], name: saved.name, vol: saved.vol, on: false, say: '' });
   let sound = null;
   const one = () => radio.all.find((s) => s.name === radio.name);
   const keep = () => BK.write(RADIO, { name: radio.name, vol: radio.vol });
@@ -6599,13 +6599,13 @@ kiwi.plugin('better-kiwi-riquadri', (kiwi) => {
     radio.on = true;
     radio.say = 'Mi collego…';
     a.onplaying = () => { if (sound === a) radio.say = ''; };
-    const fail = () => { if (sound !== a) return; stop(); radio.say = 'Questa stazione ora non si sente: provane un\'altra.'; };
+    const fail = () => { if (sound !== a) return; stop(); radio.say = 'Questa stazione ora non si sente: provane un\'altra.'; if (radio.small) BK.toast('La radio si è fermata: ' + s.name + ' ora non si sente.'); };
     a.onerror = fail;
     a.play().catch(fail);
     keep();
   }
   async function openRadio(name) {
-    radio.open = true;
+    Object.assign(radio, { open: true, small: false });
     await stations();
     if (name && radio.all.some((s) => s.name === name)) { radio.name = name; start(); }
   }
@@ -6613,7 +6613,7 @@ kiwi.plugin('better-kiwi-riquadri', (kiwi) => {
   const Radio = Vue.extend({
     data: () => ({ radio }),
     computed: { text() { const s = one(); return this.radio.say || (s && s.text) || ''; } },
-    template: `<section v-if="radio.open" id="bk-radio" aria-label="Radio"><header><b><i class="fa fa-headphones" aria-hidden="true"></i> Radio di SimosNap</b><button type="button" class="bk-x" title="Spegni e chiudi" aria-label="Spegni e chiudi" @click="close">×</button></header>
+    template: `<section v-if="radio.open && !radio.small" id="bk-radio" aria-label="Radio"><header><b><i class="fa fa-headphones" aria-hidden="true"></i> Radio di SimosNap</b><button type="button" class="bk-x bk-radio-less" title="Riduci a icona: la radio continua" aria-label="Riduci a icona" @click="radio.small = true">–</button><button type="button" class="bk-x" title="Spegni e chiudi" aria-label="Spegni e chiudi" @click="close">×</button></header>
       <div class="bk-radio-row"><button type="button" class="bk-radio-go" :disabled="!radio.all.length" :title="radio.on ? 'Ferma' : 'Ascolta'" :aria-label="radio.on ? 'Ferma' : 'Ascolta'" @click="flip"><i class="fa" :class="radio.on ? 'fa-stop' : 'fa-play'" aria-hidden="true"></i></button>
       <select v-model="radio.name" aria-label="Stazione" :disabled="!radio.all.length" @change="pick"><option v-for="s in radio.all" :key="s.name" :value="s.name">{{ s.name }}</option></select></div>
       <label class="bk-radio-row"><i class="fa fa-volume-up" aria-hidden="true"></i><input v-model.number="radio.vol" type="range" min="0" max="1" step="0.05" aria-label="Volume" @input="loud"></label>
@@ -6622,10 +6622,19 @@ kiwi.plugin('better-kiwi-riquadri', (kiwi) => {
       flip() { if (radio.on) { stop(); radio.say = ''; } else start(); },
       pick() { keep(); radio.say = ''; if (radio.on) start(); },
       loud() { if (sound) sound.volume = radio.vol; keep(); },
-      close() { stop(); radio.open = false; radio.say = ''; },
+      close() { stop(); radio.open = radio.small = false; radio.say = ''; },
     },
   });
   new Radio().$mount(document.body.appendChild(document.createElement('div')));
+  // ridotta: una cuffia nella barra in alto, accanto al menu, in ogni chat
+  const Tiny = {
+    data: () => ({ radio }),
+    template: `<div v-if="radio.open && radio.small" class="bk-head bk-radio-tiny"><a role="button" tabindex="0" :title="said" :aria-label="said" @click="grow" @keydown.enter.prevent="grow" @keydown.space.prevent="grow"><i class="fa fa-headphones" :class="{ on: radio.on }" aria-hidden="true"></i></a></div>`,
+    computed: { said() { return (radio.on ? 'In ascolto: ' + radio.name : 'Radio ferma') + '. Apri la radio'; } },
+    methods: { grow() { radio.small = false; } },
+  };
+  kiwi.addUi('header_channel', Tiny);
+  kiwi.addUi('header_query', Tiny);
 
   // ================================================================ biografia e interessi (li scrive chi ha un nick registrato, sul sito di SimosNap)
   const asked = new Map(); // indirizzo -> Promise, per dieci minuti
