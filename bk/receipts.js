@@ -88,7 +88,8 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
     else if (word === 'ripresa') note(b, m, { d: 0 });
   });
 
-  // Chi usa un altro programma non manda conferme: per i file a tempo breve si guarda se sono ancora sul sito.
+  // Chi usa un altro programma non manda conferme: per i file a tempo breve si guarda sul sito se la pagina v/ ha lasciato
+  // il segno di apertura e se il file c'e' ancora (si cancella alla chiusura, anche minuti dopo).
   const brief = (item) => item.kind === 'once' && item.once.life !== 'h';
   const watched = new Set(); // { b, m, item } dei propri messaggi sullo schermo
   const waits = (x) => {
@@ -99,6 +100,10 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
     if (!waits(x)) return;
     x.at = Date.now();
     try {
+      if (!noteOf(x.m).v) {
+        const v = await BKOnce.signed(x.item.once).catch(() => 0);
+        if (v && waits(x) && !noteOf(x.m).v) note(x.b, x.m, { v: Math.max(v, x.m.time) });
+      }
       const there = await BKOnce.there(x.item.once);
       if (waits(x)) note(x.b, x.m, there ? { c: Date.now() } : { g: Date.now() });
     } catch (e) { /* sito fermo: non si sa niente, si riprova */ }
@@ -112,6 +117,12 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
     }).sort((x, y) => (x.at || 0) - (y.at || 0))[0];
     if (due) check(due);
   }, 15000);
+  // l'altra persona scrive: forse sta commentando la foto. Si guarda subito, non al prossimo giro
+  kiwi.on('message.new', ({ buffer: b, message: m }) => {
+    if (!b || !b.isQuery() || mine(b, m) || !['privmsg', 'action'].includes(m.type)) return;
+    const x = [...watched].filter((w) => w.b === b && waits(w) && !noteOf(w.m).v && Date.now() - (w.at || 0) > 20000).pop();
+    if (x) { x.at = Date.now(); setTimeout(() => check(x), 1500); }
+  });
   function follow(b, m, item) {
     if (!b.isQuery() || !brief(item)) return () => {};
     const x = { b, m, item };
@@ -146,7 +157,7 @@ kiwi.plugin('better-kiwi-conferme', (kiwi) => {
     if (!s.a && !s.c) return null;
     const hours = brief(item) ? 24 : KBLC.sanitizeSettings(BK.read(KBLC.KEYS.SETTINGS)).uploadHours;
     if (hours && box.now - m.time > hours * HOUR) return { icon: 'fa-clock-o', done: true, text: `${w[4]}: non risulta ${w[3]}` };
-    return { icon: 'fa-check', done: false, text: 'Non ancora ' + w[3] };
+    return { icon: 'fa-check', done: false, text: (s.a ? 'Non ancora ' : 'Non risulta ancora ') + w[3] }; // senza conferme dell'altro programma non e' una certezza
   }
   function set(on) { box.on = !!on; keep(); }
   const failed = (b, m) => note(b, m, { n: Date.now() });

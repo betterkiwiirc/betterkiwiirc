@@ -134,6 +134,27 @@
   }
   // e' ancora sul sito? Chiesto da chi l'ha mandato (receipts.js), senza fidarsi della risposta di prima
   const there = async (it) => { found.delete(it.code); return !!(await locate(it)); };
+  // Segno di apertura, per chi apre dalla pagina v/ (altri programmi): il file si cancella solo alla chiusura, quindi fino ad
+  // allora chi l'ha mandato lo crederebbe ancora chiuso. Sono 64 byte a caso, con una chiave ricavata dallo stesso codice:
+  // sul sito dicono solo "qualcosa e' qui da quest'ora" a chi ha il link. Chi l'ha mandato li legge e li cancella.
+  const signKey = (it) => sha(text('bk-aperta:' + it.code));
+  async function sign(it) {
+    const key = await signKey(it);
+    const body = crypto.getRandomValues(new Uint8Array(64));
+    await fetch(`https://${HOST}/upload`, { method: 'PUT', headers: { Authorization: await permit('upload', await sha(body), key), 'Content-Type': 'application/octet-stream' }, body, credentials: 'omit', keepalive: true, signal: patience(20000) });
+  }
+  // quando e' stato aperto (millisecondi), 0 se non risulta
+  async function signed(it) {
+    const key = await signKey(it);
+    const { schnorr } = await import(new URL('bk/lib/secp256k1.js', document.baseURI).href);
+    const r = await fetch(`https://${HOST}/list/${hex(schnorr.getPublicKey(bytes(key)))}`, { headers: { Authorization: await permit('list', '', key) }, credentials: 'omit', cache: 'no-store', signal: patience(20000) });
+    if (r.status === 404) return 0;
+    if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
+    const f = (await r.json())[0];
+    if (!f || !/^[0-9a-f]{64}$/.test(f.sha256)) return 0;
+    permit('delete', f.sha256, key).then((auth) => fetch(`https://${HOST}/${f.sha256}`, { method: 'DELETE', headers: { Authorization: auth }, credentials: 'omit', signal: patience(20000) })).catch(() => {});
+    return f.uploaded > 0 ? Math.min(Date.now(), f.uploaded * 1000) : Date.now();
+  }
   const fileUrl = (hash, it) => `https://${hostOf(it)}/${hash}`;
   const name = (it) => ({ image: 'Foto ', audio: 'Audio ', video: 'Video ', file: 'Documento ' }[it.kind] + (LIFE[it.life][it.kind] || '')).trim();
 
@@ -366,7 +387,7 @@
   }
 
   window.BKOnce = {
-    HOST, PLAIN, hostOf, LIFE, WARN, GONE, sha, hex, permit, seal, parse, shorten, door, extOf, name, stateOf, mark, open, remove, locate, there, refuse(it) { mark(it, 'scartata', true); return erase(it); }, fileUrl, read: fetchFile,
+    HOST, PLAIN, hostOf, LIFE, WARN, GONE, sha, hex, permit, seal, parse, shorten, door, extOf, name, stateOf, mark, open, remove, locate, there, sign, signed, refuse(it) { mark(it, 'scartata', true); return erase(it); }, fileUrl, read: fetchFile,
     watch(f) { watchers.add(f); return () => watchers.delete(f); },
     // il riquadro aperto torna nel suo messaggio quando si rientra nella chat
     adopt(it, into) {

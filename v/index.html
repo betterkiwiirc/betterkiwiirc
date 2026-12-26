@@ -12,8 +12,8 @@
 <meta property="og:image" content="https://betterkiwi.it/bk/icons/icon-192.png">
 <title>Better Kiwi - file a tempo</title>
 <link rel="icon" type="image/png" sizes="96x96" href="bk/icons/icon-96.png">
-<link rel="stylesheet" href="bk/client.css?v=068a9df8">
-<script src="bk/once.js?v=068a9df8"></script>
+<link rel="stylesheet" href="bk/client.css?v=ee7cdc2b">
+<script src="bk/once.js?v=ee7cdc2b"></script>
 </head>
 <body>
 <div class="bk-start"><main class="bk-card" id="card">
@@ -136,7 +136,7 @@
     go.onclick = async () => {
       go.disabled = true;
       go.textContent = 'Carico…';
-      try { await BKOnce.open(it, { report }); } catch (e) { draw('Non si apre: ' + e.message + '.'); }
+      try { await BKOnce.open(it, { report, shown: () => BKOnce.sign(it).catch(() => {}) }); } catch (e) { draw('Non si apre: ' + e.message + '.'); }
     };
     if (!message) { const r = add('button', 'bk-plain', `Segnala senza aprirl${o}`); r.onclick = () => { BKOnce.mark(it, 'segnalata'); report(null); }; }
   }
