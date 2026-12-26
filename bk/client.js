@@ -262,15 +262,25 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
     }
   };
   // La parte prima della @, che tutti vedono. Senza, Kiwi ci mette il primo nick usato, che resterebbe leggibile anche dopo
-  // averlo cambiato. Come nel Kiwi di SimosNap sono 9 caratteri a caso; dura finche' la scheda resta aperta.
+  // averlo cambiato. Sono 9 lettere a caso. Su SimosNap dura 365 giorni dall'ultimo ingresso, come nel loro Kiwi: chi modera
+  // riconosce chi ha un bando (deciso da Zafirho, 26/12/2026). Altrove dura finche' la scheda resta aperta. BK.wipe la toglie.
+  const IDENT = 'bk:ident';
   function ident() {
+    const good = (v) => /^[A-Za-z][A-Za-z0-9]{8}$/.test(v || '');
     let v = '';
-    try { v = sessionStorage.getItem('bk:ident') || ''; } catch (e) { /* niente memoria */ }
-    if (!/^[A-Za-z][A-Za-z0-9]{8}$/.test(v)) {
+    try {
+      const kept = BK.home && JSON.parse(localStorage.getItem(IDENT) || 'null');
+      if (kept && good(kept.v) && Date.now() - kept.t < 365 * 864e5) v = kept.v;
+    } catch (e) { /* niente memoria */ }
+    try { if (!BK.home) v = sessionStorage.getItem(IDENT) || ''; } catch (e) { /* niente memoria */ }
+    if (!good(v)) {
       const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
       v = [...crypto.getRandomValues(new Uint32Array(9))].map((x) => abc[x % abc.length]).join('');
-      try { sessionStorage.setItem('bk:ident', v); } catch (e) { /* niente memoria */ }
     }
+    try {
+      if (BK.home) localStorage.setItem(IDENT, JSON.stringify({ v, t: Date.now() }));
+      else sessionStorage.setItem(IDENT, v);
+    } catch (e) { /* niente memoria */ }
     return v;
   }
   let identTimer = null;
@@ -573,6 +583,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       <p class="bk-links"><a href="netiquette/" target="_blank" rel="noopener">Regole, consigli e netiquette</a> · <a href="chat-gratuita/" target="_blank" rel="noopener">Come funziona la chat</a></p>` },
     { id: 'anonima', name: 'Anonimato', html: `
       <p>Non chiediamo nome vero, email o telefono. Ma anonimato non vuol dire invisibilità: il server della chat vede il tuo indirizzo IP, e ognuno risponde di quello che scrive e manda. Chi guarda la tua scheda vede che usi Better Kiwi.</p>
+      <p>Accanto al nick il server mostra anche una sigla casuale, senza nessun dato tuo. Su SimosNap resta la stessa per un anno, anche se cambi nick: serve a chi modera per far valere i blocchi. Si azzera con "Esci e cancella tutto da qui".</p>
       <p>Chi riceve una foto o un audio può sempre conservarli per tutelarsi.</p>
       <p>Il server predefinito non ammette VPN, proxy o Tor non autorizzati.</p>` },
     { id: 'nick', name: 'Nick e rientro', html: `
