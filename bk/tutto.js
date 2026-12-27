@@ -5632,7 +5632,14 @@ kiwi.plugin('better-kiwi-reazioni', (kiwi) => {
     const box = node.getBoundingClientRect();
     const below = r.bottom + 6;
     node.style.top = Math.max(8, below + box.height < innerHeight - 8 ? below : Math.min(r.top, innerHeight) - box.height - 6) + 'px';
-    node.style.left = Math.max(8, Math.min(BK.touch() ? (innerWidth - box.width) / 2 : r.right - box.width - 8, innerWidth - box.width - 8)) + 'px';
+    // accanto al messaggio: nelle bolle sotto quella toccata, a sinistra se ricevuta e a destra se propria; senza bolle
+    // sotto i pulsanti, che stanno a destra (sul telefono sotto il testo)
+    const part = row.querySelector('.kiwi-messagelist-modern-right') || row;
+    const p = part.getBoundingClientRect();
+    const bubble = row.classList.contains('bk-dm') && /^Bolle/.test(kiwi.themes.currentTheme().name);
+    const right = bubble ? row.classList.contains('bk-out') : !BK.touch();
+    const x = right ? (bubble ? p.right : r.right - 8) - box.width : p.left;
+    node.style.left = Math.max(8, Math.min(x, innerWidth - box.width - 8)) + 'px';
     row.classList.add('bk-held');
     menu = { node, row };
     top.firstChild.focus({ preventScroll: true });
