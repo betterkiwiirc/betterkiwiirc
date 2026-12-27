@@ -2632,6 +2632,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
     const l = e.target;
     if (l.classList && l.classList.contains('kiwi-messagelist')) bottom = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
   }, true);
+  BK.keepBottom = () => { const l = listOf(); if (l && bottom && l.scrollHeight - l.scrollTop - l.clientHeight > 1) l.scrollTop = l.scrollHeight; };
   function place() {
     const list = view.g && listOf();
     const wrap = document.querySelector('.kiwi-wrap');
@@ -2639,16 +2640,17 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
     view.away = !list || drawer; // sul telefono l'elenco delle chat e la scheda utente coprono la conversazione
     if (list) {
       const r = list.getBoundingClientRect();
-      view.at = { left: Math.round(r.left + r.width / 2), top: Math.round(r.top + 8) };
-      view.room = Math.max(120, Math.min(300, Math.round(r.height * 0.5) - 100)); // meta' alla tavola, meta' ai messaggi
-      view.max = Math.round(Math.min(340, r.width - 16));
+      const call = (BK.vroom && BK.vroom.space) || { top: 0, left: 0 }; // videochiamata aperta in cima: il gioco sta sotto
+      view.at = { left: Math.round(r.left + call.left + (r.width - call.left) / 2), top: Math.round(r.top + call.top + 8) };
+      view.room = Math.max(120, Math.min(300, Math.round((r.height - call.top) * 0.5) - 100)); // meta' alla tavola, meta' ai messaggi
+      view.max = Math.round(Math.min(340, r.width - call.left - 16));
     }
     const h = list && view.$el.offsetHeight ? view.$el.offsetHeight + 16 : 0;
     if (h !== taken) {
       taken = h;
       document.documentElement.style.setProperty('--bk-gioco', h + 'px');
     }
-    if (list && bottom && list.scrollHeight - list.scrollTop - list.clientHeight > 1) list.scrollTop = list.scrollHeight;
+    if (list) BK.keepBottom();
   }
   const soon = () => Vue.nextTick(place);
   if (window.ResizeObserver) {
@@ -6099,7 +6101,7 @@ kiwi.plugin('better-kiwi-vroom', (kiwi) => {
   const APP = 'irc.simosnap.com';
   const TAG = '+kiwiirc.com/conference';
   const INVITE = 'ti invita a una videochiamata. Si apre dal Kiwi di SimosNap o da Better Kiwi.';
-  let call = null; // { b, box, api, inviting }
+  let call = null; // { b, box, api, look: '' | 'small' | 'wide', timer, room }
 
   // impronta letta dall'ultimo byte, in base 36 dalla cifra piu' piccola, ultime 16: come nel loro Kiwi
   async function roomOf(n, b) {
@@ -6150,30 +6152,166 @@ kiwi.plugin('better-kiwi-vroom', (kiwi) => {
     return lib;
   }
 
+  // ================================================================ il riquadro
+  // Di partenza sta in cima alla conversazione e i messaggi si accorciano di altrettanto, come per i giochi (--bk-video, client.css):
+  // non copre niente e si continua a scrivere. L'altezza si regola dal bordo sotto. Dal computer si puo' anche staccare: diventa
+  // una finestra da spostare e ridimensionare da ogni lato. Non va mai spostato nella pagina: l'iframe ripartirebbe da capo.
+  const KEY = 'videochiamata_v1'; // { part: quota dell'altezza dei messaggi, free: staccata, box: [x, y, larghezza, altezza] }
+  const BAR = 40;
+  const touch = window.matchMedia('(pointer: coarse)');
+  const saved = Object.assign({ part: 0.5, free: false, box: null }, BK.read(KEY));
+  const keep = () => BK.write(KEY, saved);
+  const clamp = (v, a, b) => Math.max(a, Math.min(Math.max(a, b), v));
+  const narrow = () => window.innerWidth <= 769;
+  const space = { top: 0, left: 0 };
+  function reserve(top, left) {
+    if (space.top === top && space.left === left) return;
+    Object.assign(space, { top, left });
+    const { style } = document.documentElement;
+    style.setProperty('--bk-video', top + 'px');
+    style.setProperty('--bk-video-lato', left + 'px');
+    BK.keepBottom();
+  }
+  function put(box, x, y, w, h) {
+    Object.assign(box.style, { left: Math.round(x) + 'px', top: Math.round(y) + 'px', width: Math.round(w) + 'px', height: Math.round(h) + 'px' });
+  }
+  function place() {
+    if (!call) { reserve(0, 0); return; }
+    const { box, look } = call;
+    const list = document.querySelector('.kiwi-messagelist');
+    const wrap = document.querySelector('.kiwi-wrap');
+    // sul telefono l'elenco delle chat e la scheda utente coprono la conversazione: la chiamata continua, ma non si vede
+    const drawer = narrow() && !!wrap && (wrap.classList.contains('kiwi-wrap--statebrowser-drawopen') || !!wrap.querySelector('.kiwi-container--sidebar-open'));
+    const free = saved.free && !narrow() && !touch.matches;
+    box.className = [look, free ? 'free' : 'dock', list ? '' : 'alone'].filter(Boolean).join(' ');
+    box.style.visibility = drawer && look !== 'wide' ? 'hidden' : '';
+    if (look === 'wide') { reserve(0, 0); box.removeAttribute('style'); return; }
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    if (free) {
+      if (!saved.box) saved.box = [W - 496, 64, 480, 360];
+      const w = clamp(saved.box[2], 280, W - 16);
+      const h = look === 'small' ? BAR : clamp(saved.box[3], 200, H - 16);
+      put(box, clamp(saved.box[0], 8, W - w - 8), clamp(saved.box[1], 8, H - h - 8), w, h);
+      reserve(0, 0);
+      return;
+    }
+    if (!list) { // pagina senza messaggi (server, elenco canali): in un angolo
+      const w = Math.min(360, W - 24);
+      put(box, W - w - 12, H - (look === 'small' ? BAR : 230) - 64, w, look === 'small' ? BAR : 230);
+      reserve(0, 0);
+      return;
+    }
+    const r = list.getBoundingClientRect();
+    if (look !== 'small' && r.height < 330 && r.width > 520) { // telefono in orizzontale: a sinistra, i messaggi accanto
+      const w = Math.round(r.width / 2);
+      box.classList.add('side');
+      put(box, r.left, r.top, w, r.height);
+      reserve(0, w);
+      return;
+    }
+    // tastiera del telefono aperta: la pagina scorre in su, il riquadro resta dove si vede e si fa piu' piccolo
+    const v = window.visualViewport;
+    const keys = !!v && touch.matches && v.scale < 1.05 && v.height < H - 120;
+    const top = keys ? Math.max(r.top, v.offsetTop) : r.top;
+    const room = (keys ? Math.min(r.bottom, v.offsetTop + v.height - 44) : r.bottom) - top;
+    const playing = narrow() && BK.trisView && BK.trisView.g && !BK.trisView.g.small;
+    const most = keys || playing ? room * 0.45 : room - 110; // almeno due o tre messaggi restano in vista
+    call.room = room;
+    const h = look === 'small' ? BAR : clamp(room * saved.part, 150, most);
+    put(box, r.left, top, r.width, h);
+    reserve(Math.round(top - r.top + h), 0);
+  }
+  // trascinare: il bordo sotto quando e' in alto; barra e bordi quando e' staccata
+  function drag(e, side) {
+    if (e.button || !call || call.look === 'wide') return;
+    const { box } = call;
+    const free = box.classList.contains('free');
+    if (!free && side !== 's') return;
+    e.preventDefault();
+    const at = e.currentTarget;
+    const from = { x: e.clientX, y: e.clientY, r: box.getBoundingClientRect() };
+    at.setPointerCapture(e.pointerId);
+    box.classList.add('moving'); // l'iframe non si prende il puntatore (client.css)
+    const go = (m) => {
+      const dx = m.clientX - from.x;
+      const dy = m.clientY - from.y;
+      const { r } = from;
+      if (!free) saved.part = clamp((r.height + dy) / call.room, 0.15, 0.95);
+      else if (!side) saved.box = [r.left + dx, r.top + dy, saved.box[2], saved.box[3]];
+      else {
+        const w = side.includes('e') ? Math.min(r.width + dx, window.innerWidth - 8 - r.left) : side.includes('w') ? Math.min(r.width - dx, r.right - 8) : r.width;
+        const h = side.includes('s') ? Math.min(r.height + dy, window.innerHeight - 8 - r.top) : side.includes('n') ? Math.min(r.height - dy, r.bottom - 8) : r.height;
+        const nw = Math.max(280, w);
+        const nh = Math.max(200, h);
+        saved.box = [side.includes('w') ? r.right - nw : r.left, side.includes('n') ? r.bottom - nh : r.top, nw, nh];
+      }
+      place();
+      box.classList.add('moving');
+    };
+    const end = () => {
+      at.removeEventListener('pointermove', go);
+      box.classList.remove('moving');
+      if (free) { const r = box.getBoundingClientRect(); saved.box = [r.left, r.top, call && call.look === 'small' ? saved.box[2] : r.width, call && call.look === 'small' ? saved.box[3] : r.height]; }
+      keep();
+    };
+    at.addEventListener('pointermove', go);
+    at.addEventListener('lostpointercapture', end, { once: true });
+  }
+
   function close() {
     if (!call) return;
-    const { api, box } = call;
+    const { api, box, timer } = call;
     call = null;
+    clearInterval(timer);
     if (api) api.dispose();
     box.remove();
+    place();
   }
   function frame(b) {
     const box = document.createElement('section');
     box.id = 'bk-vroom';
     box.setAttribute('aria-label', 'Videochiamata');
-    box.innerHTML = '<header><b></b><button type="button" class="big" title="Allarga" aria-label="Allarga"><i class="fa fa-expand" aria-hidden="true"></i></button><button type="button" class="end" title="Esci dalla videochiamata" aria-label="Esci dalla videochiamata"><i class="fa fa-times" aria-hidden="true"></i></button></header><div class="room"><p>Apro la stanza…</p></div>';
+    const btn = (cls, icon, text) => `<button type="button" class="${cls}" title="${text}" aria-label="${text}"><i class="fa ${icon}" aria-hidden="true"></i></button>`;
+    box.innerHTML = '<header><b></b>' + btn('off', 'fa-external-link', 'Stacca') + btn('less', 'fa-minus', 'Riduci') + btn('big', 'fa-expand', 'Allarga')
+      + '<button type="button" class="end" title="Esci dalla videochiamata"><i class="fa fa-phone" aria-hidden="true"></i> Esci</button></header><div class="room"><p>Apro la stanza…</p></div>'
+      + '<div class="grip" data-e="s" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Altezza della videochiamata: trascina o usa le frecce su e giù" title="Trascina per regolare l\'altezza"><i></i></div>'
+      + ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw'].map((s) => `<span class="edge" data-e="${s}"></span>`).join('');
     box.querySelector('b').textContent = 'Videochiamata con ' + b.name;
     box.querySelector('.end').onclick = close;
-    const big = box.querySelector('.big');
-    big.onclick = () => {
-      const on = box.classList.toggle('wide');
-      big.title = on ? 'Riduci' : 'Allarga';
-      big.setAttribute('aria-label', big.title);
-      big.firstChild.className = 'fa ' + (on ? 'fa-compress' : 'fa-expand');
+    const name = (cls, icon, text) => {
+      const e = box.querySelector('.' + cls);
+      e.title = text;
+      e.setAttribute('aria-label', text);
+      e.firstChild.className = 'fa ' + icon;
+    };
+    const show = (look) => {
+      call.look = call.look === look ? '' : look;
+      name('less', call.look === 'small' ? 'fa-chevron-down' : 'fa-minus', call.look === 'small' ? 'Riapri' : 'Riduci: la chiamata continua');
+      name('big', call.look === 'wide' ? 'fa-compress' : 'fa-expand', call.look === 'wide' ? 'Rimpicciolisci' : 'Allarga');
+      place();
+    };
+    const part = () => name('off', saved.free ? 'fa-arrow-up' : 'fa-external-link', saved.free ? 'Riporta in cima alla chat' : 'Stacca: finestra da spostare e ridimensionare');
+    part();
+    box.querySelector('.less').onclick = () => show('small');
+    box.querySelector('.big').onclick = () => show('wide');
+    box.querySelector('.off').onclick = () => { saved.free = !saved.free; keep(); part(); if (call.look) show(call.look); else place(); };
+    box.querySelector('header').onpointerdown = (e) => { if (!e.target.closest('button')) drag(e, ''); };
+    box.querySelectorAll('[data-e]').forEach((g) => { g.onpointerdown = (e) => drag(e, g.dataset.e); });
+    const grip = box.querySelector('.grip');
+    grip.onkeydown = (e) => {
+      const by = { ArrowUp: -0.05, ArrowDown: 0.05 }[e.key];
+      if (!by) return;
+      e.preventDefault();
+      saved.part = clamp(saved.part + by, 0.15, 0.95);
+      keep();
+      place();
     };
     document.body.appendChild(box);
     return box;
   }
+  window.addEventListener('resize', place);
+  if (window.visualViewport) ['resize', 'scroll'].forEach((t) => window.visualViewport.addEventListener(t, () => { if (call) place(); }));
   function invite(n, b) {
     const { ircClient } = n;
     state.addMessage(b, { time: Date.now(), nick: n.nick, message: n.nick + ' ' + INVITE, type: 'action', tags: { [TAG]: '1' } });
@@ -6190,8 +6328,9 @@ kiwi.plugin('better-kiwi-vroom', (kiwi) => {
     }
     const n = b.getNetwork();
     if (n.state !== 'connected') { BK.toast('Non sei in linea: riprova appena torna la connessione.'); return; }
-    const me = { b, box: frame(b), api: null };
+    const me = { b, box: frame(b), api: null, look: '', timer: setInterval(place, 300) };
     call = me;
+    place();
     try {
       const [token, roomName] = await Promise.all([permit(n), roomOf(n, b), library()]);
       if (call !== me) return;
@@ -6207,7 +6346,7 @@ kiwi.plugin('better-kiwi-vroom', (kiwi) => {
           prejoinPageEnabled: false, prejoinConfig: { enabled: false },
           p2p: { enabled: false }, // audio e video passano dal server: l'altra persona non vede l'indirizzo IP
           startWithVideoMuted: true, // la telecamera la accende chi entra
-          toolbarButtons: ['microphone', 'camera', 'toggle-camera', 'desktop', 'raisehand', 'tileview', 'fullscreen', 'select-background', 'settings', 'hangup'],
+          toolbarButtons: ['microphone', 'camera', 'toggle-camera', 'desktop', 'raisehand', 'tileview', 'fullscreen', 'select-background', 'settings'], // per uscire c'e' il nostro "Esci": il loro menu in un riquadro basso restava tagliato
         },
         interfaceConfigOverwrite: { SHOW_JITSI_WATERMARK: false, SHOW_WATERMARK_FOR_GUESTS: false },
       });
@@ -6233,7 +6372,7 @@ kiwi.plugin('better-kiwi-vroom', (kiwi) => {
       BK.toast('La videochiamata non si apre: ' + e.message + '.', true);
     }
   }
-  BK.vroom = { roomOf, able: BK.home, open, close, is: (b, m) => BK.home && b.isQuery() && !!m.tags && String(m.tags[TAG]) === '1' };
+  BK.vroom = { space, roomOf, able: BK.home, open, close, is: (b, m) => BK.home && b.isQuery() && !!m.tags && String(m.tags[TAG]) === '1' };
 });
 
 } catch (e) { setTimeout(() => { throw e; }); }

@@ -290,6 +290,7 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
     const l = e.target;
     if (l.classList && l.classList.contains('kiwi-messagelist')) bottom = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
   }, true);
+  BK.keepBottom = () => { const l = listOf(); if (l && bottom && l.scrollHeight - l.scrollTop - l.clientHeight > 1) l.scrollTop = l.scrollHeight; };
   function place() {
     const list = view.g && listOf();
     const wrap = document.querySelector('.kiwi-wrap');
@@ -297,16 +298,17 @@ kiwi.plugin('better-kiwi-tris', (kiwi) => {
     view.away = !list || drawer; // sul telefono l'elenco delle chat e la scheda utente coprono la conversazione
     if (list) {
       const r = list.getBoundingClientRect();
-      view.at = { left: Math.round(r.left + r.width / 2), top: Math.round(r.top + 8) };
-      view.room = Math.max(120, Math.min(300, Math.round(r.height * 0.5) - 100)); // meta' alla tavola, meta' ai messaggi
-      view.max = Math.round(Math.min(340, r.width - 16));
+      const call = (BK.vroom && BK.vroom.space) || { top: 0, left: 0 }; // videochiamata aperta in cima: il gioco sta sotto
+      view.at = { left: Math.round(r.left + call.left + (r.width - call.left) / 2), top: Math.round(r.top + call.top + 8) };
+      view.room = Math.max(120, Math.min(300, Math.round((r.height - call.top) * 0.5) - 100)); // meta' alla tavola, meta' ai messaggi
+      view.max = Math.round(Math.min(340, r.width - call.left - 16));
     }
     const h = list && view.$el.offsetHeight ? view.$el.offsetHeight + 16 : 0;
     if (h !== taken) {
       taken = h;
       document.documentElement.style.setProperty('--bk-gioco', h + 'px');
     }
-    if (list && bottom && list.scrollHeight - list.scrollTop - list.clientHeight > 1) list.scrollTop = list.scrollHeight;
+    if (list) BK.keepBottom();
   }
   const soon = () => Vue.nextTick(place);
   if (window.ResizeObserver) {

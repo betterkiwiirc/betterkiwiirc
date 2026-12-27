@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione beta 0.25.0
+Gratis · Senza pubblicità · Client non ufficiale · Versione beta 0.26.0
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -63,7 +63,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Ingresso leggero: basta scegliere un nick e accettare le regole. Età, genere e password sono facoltativi; città, messaggio e canali stanno in una sezione chiusa.
 - Messaggio personale facoltativo, anche senza registrarsi: poche parole nella tua scheda, che legge pure chi usa altri client. La tua scheda si apre toccando il tuo avatar.
 - Avatar per chi ha il nick registrato.
-- Videochiamate dentro la chat: su SimosNap si usano le loro, anche con chi ha il Kiwi di SimosNap. La telecamera parte spenta.
+- Videochiamate dentro la chat: su SimosNap si usano le loro, anche con chi ha il Kiwi di SimosNap. La telecamera parte spenta. Il video sta in cima alla chat e si continua a scrivere: l'altezza si regola trascinando il bordo, e dal computer si può staccare in una finestra da spostare e ridimensionare.
 - "Condividi con gli amici", nel menu ⋮: WhatsApp, Telegram, Facebook, X, e-mail, copia del link e codice QR. Il tuo nick non compare.
 - Lista amici, faccine, temi, carattere, dimensione del testo e suono delle notifiche a scelta.
 
