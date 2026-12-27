@@ -3498,7 +3498,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
     return out.join('\n');
   }
 
-  // ctx: { message, buffer, item, info, hide() }
+  // ctx: { message, buffer, item, info, hide(), sound(): salva l'audio ricevuto, se c'e' }
   BK.report = (ctx) => {
     if (ctx.hide) ctx.hide();
     const nick = ctx.message.nick;
@@ -3540,7 +3540,15 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
         li.append('Se un minore è in pericolo adesso chiama il 112.');
         steps.append(li);
       }
-      body.append(save, steps);
+      body.append(save);
+      // minacce e ricatti a voce: qui la copia e' la prova. Per gli altri motivi (minori, foto intime) tenerne una puo' essere un reato
+      if (id === 'minacce' && ctx.sound) {
+        const sound = button('bk-plain', 'Salva anche l\'audio, come prova', async () => {
+          try { if (await ctx.sound() !== false) sound.textContent = 'Audio salvato'; } catch (e) { BK.toast('Non salvato: ' + e.message + '.'); }
+        });
+        body.append(sound);
+      }
+      body.append(steps);
       if (!BK.isBlocked(nick)) {
         const block = button('bk-plain', 'Blocca ' + nick, async () => {
           block.disabled = true;
@@ -4713,6 +4721,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
               if (below > 0) list.scrollTop += below + 8;
             },
             report: this.report,
+            save: (blob, name) => BK.saveBlob(blob, name),
             verify: (blob) => BK.verify('', blob),
             check: async (blob) => { if (!noGif().includes('gif') || !(await isGif(blob))) return ''; this.gif(); return 'gif non mostrata'; },
           });
@@ -4805,6 +4814,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
       <small v-if="own && fate && !inner && !shut && item.kind !== 'once'" class="bk-gone bk-fate"><i class="fa" :class="fate.icon" aria-hidden="true"></i> {{ fate.text }}</small>
       <div v-if="!own && !gone && !shut && !got && file_ && item.kind !== 'once'" class="bk-acts">
         <button v-if="item.kind === 'image' && img" type="button" class="bk-link" @click="big">Ingrandisci</button>
+        <button v-if="item.kind === 'audio'" type="button" class="bk-link" @click="keepAudio">Salva l'audio</button>
         <button type="button" class="bk-link" @click="discard">Scarta</button>
         <button v-if="item.kind === 'image' && !error" type="button" class="bk-link" @click="verify">Verifica</button>
         <button type="button" class="bk-link" @click="report()">Segnala</button></div></div>`,
@@ -4870,6 +4880,10 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         BK.forgetVideo(this.item.src);
         if (old) old.then((o) => URL.revokeObjectURL(o.local), () => {});
       },
+      keepAudio() {
+        BK.savable(this.message).run();
+        if (!this.item.read) BK.toast('L\'audio si apre in un\'altra scheda: da lì usa il tasto destro, o i tre puntini del lettore, per salvarlo.'); // SimosNap non lo lascia leggere da qui
+      },
       async verify() {
         const { src, once, read } = this.item;
         try {
@@ -4877,7 +4891,9 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
         } catch (e) { if (once) this.error = why(e); else BK.verify(src); }
       },
       report(info) {
-        BK.report({ message: this.message, buffer: this.buffer, item: this.item, info, hide: () => { if (this.item.kind !== 'once') { this.drop('Segnalata'); off(this.buffer, this.message, 'segnalata'); } else if (!info) BKOnce.mark(this.item.once, 'segnalata'); } });
+        const { item, label } = this;
+        const sound = info && info.blob && /^audio\//.test(info.type) ? () => BK.saveBlob(info.blob, info.name) : item.kind === 'audio' && item.read ? () => load(item.src).then((f) => BK.saveBlob(f.blob, nameOf(item, label))) : null;
+        BK.report({ message: this.message, buffer: this.buffer, item: this.item, info, sound, hide: () => { if (this.item.kind !== 'once') { this.drop('Segnalata'); off(this.buffer, this.message, 'segnalata'); } else if (!info) BKOnce.mark(this.item.once, 'segnalata'); } });
       },
       async show(tap) {
         if (!this.item.read) {

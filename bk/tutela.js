@@ -334,7 +334,7 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
     return out.join('\n');
   }
 
-  // ctx: { message, buffer, item, info, hide() }
+  // ctx: { message, buffer, item, info, hide(), sound(): salva l'audio ricevuto, se c'e' }
   BK.report = (ctx) => {
     if (ctx.hide) ctx.hide();
     const nick = ctx.message.nick;
@@ -376,7 +376,15 @@ kiwi.plugin('better-kiwi-tutela', (kiwi) => {
         li.append('Se un minore è in pericolo adesso chiama il 112.');
         steps.append(li);
       }
-      body.append(save, steps);
+      body.append(save);
+      // minacce e ricatti a voce: qui la copia e' la prova. Per gli altri motivi (minori, foto intime) tenerne una puo' essere un reato
+      if (id === 'minacce' && ctx.sound) {
+        const sound = button('bk-plain', 'Salva anche l\'audio, come prova', async () => {
+          try { if (await ctx.sound() !== false) sound.textContent = 'Audio salvato'; } catch (e) { BK.toast('Non salvato: ' + e.message + '.'); }
+        });
+        body.append(sound);
+      }
+      body.append(steps);
       if (!BK.isBlocked(nick)) {
         const block = button('bk-plain', 'Blocca ' + nick, async () => {
           block.disabled = true;

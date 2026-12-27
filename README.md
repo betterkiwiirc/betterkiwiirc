@@ -7,7 +7,7 @@ Conosci gente nuova dal computer e dal telefono, senza installare nulla e senza 
 
 ### [➜ Entra in chat](https://betterkiwi.it/)
 
-Gratis · Senza pubblicità · Client non ufficiale · Versione beta 0.26.0
+Gratis · Senza pubblicità · Client non ufficiale · Versione beta 0.26.1
 
 <img src="immagini/computer-chat.png" width="820" alt="Una chat privata al computer col tema scuro: messaggi a bolle, una foto a una visualizzazione, un cuoricino e la scheda di chi scrive">
 
@@ -36,6 +36,7 @@ Anonimato non vuol dire assenza di responsabilità. Ognuno risponde di quello ch
 - Filtro sui privati: ti scrive solo chi approvi. Su SimosNap puoi anche ricevere messaggi privati solo da nick registrati.
 - Segnalazione di un utente allo staff, a chi modera il canale o ai contatti del server.
 - **Verifica** su ogni foto ricevuta, anche a una visualizzazione: si cerca con Google Lens se è già su altri siti. Si può anche controllare se sembra fatta con l'intelligenza artificiale, incollandola su Sightengine. Nessuna copia parte se non lo chiedi tu.
+- **Salva l'audio** sotto le note vocali ricevute, anche a un ascolto: serve a tenerle come prova di minacce o ricatti.
 - Esportazione della chat come prova e guida alla segnalazione alla Polizia Postale.
 
 **Tutela dei minori**

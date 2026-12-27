@@ -265,7 +265,7 @@
   };
 
   const BK = {
-    version: '0.26.0',
+    version: '0.26.1',
     storage,
     downloads,
     saveCard,
@@ -1575,7 +1575,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
   const btn = (cls, t, run) => { const b = el('button', cls, t); b.type = 'button'; b.onclick = run; return b; };
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   // opts: { into: elemento della chat dove aprirla (senza, a tutto schermo),
-  //         verify(blob): cerca la stessa foto sul web, shown(): la foto si vede o l'audio e' partito, closed(): chiusa e cancellata dal sito, report(dati), check(blob) -> motivo per non mostrarlo }
+  //         verify(blob): cerca la stessa foto sul web, shown(): la foto si vede o l'audio e' partito, closed(): chiusa e cancellata dal sito, save(blob, nome): solo per gli audio, il pulsante per tenerli come prova, report(dati), check(blob) -> motivo per non mostrarlo }
   async function open(it, opts) {
     if (stateOf(it) || live.has(it.code)) throw new Error('l\'hai già aperta');
     const me = { box: null, held: null, audio: null, spot: opts.into };
@@ -1632,7 +1632,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       box.remove();
       URL.revokeObjectURL(local);
       live.delete(it.code);
-      const info = { hash: got.hash, size: got.blob.size, type: got.blob.type };
+      const info = { hash: got.hash, size: got.blob.size, type: got.blob.type, blob: got.blob, name: fileName };
       got = null;
       if (state === 'segnalata') {
         mark(it, state); // il file resta sul sito: puo' servire a chi indaga
@@ -1666,6 +1666,11 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
         opts.verify(blob);
       }));
     }
+    if (opts.save && it.kind === 'audio') { // si salva la copia decifrata: il file sul sito e' cifrato e si cancella alla chiusura
+      const { blob } = got;
+      const keep = btn('bk-once-save', 'Salva l\'audio', async () => { if (await opts.save(blob, fileName) !== false) keep.textContent = 'Salvato'; });
+      row.append(keep);
+    }
     row.append(drop, btn('bk-once-report', 'Segnala', () => finish('segnalata')));
     if (it.kind === 'image') {
       const img = el('img');
@@ -1686,7 +1691,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
       audio.onplay = () => { dispatchEvent(new CustomEvent('bk-suona', { detail: audio })); shown1(); play.textContent = 'Pausa'; };
       audio.onpause = () => { play.textContent = 'Continua'; };
       audio.ontimeupdate = () => { if (audio.duration > 0) bar.value = audio.currentTime / audio.duration; };
-      audio.onended = () => hide('Ascolto finito.');
+      audio.onended = () => hide(opts.save ? 'Ascolto finito. Se ti serve come prova, salvalo adesso.' : 'Ascolto finito.');
       stage.append(play, bar);
     }
     timer = setInterval(() => {
