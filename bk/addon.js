@@ -265,7 +265,7 @@
   };
 
   const BK = {
-    version: '0.26.2',
+    version: '0.26.3',
     storage,
     downloads,
     saveCard,
@@ -2540,6 +2540,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
         await enqueue('NICK ' + want);
         await waitFor(sameNick, 6000);
       }
+      if (sameNick() && curNick !== want) { await enqueue('NICK ' + want); await waitFor(() => curNick === want, 4000); }
       outcome = sameNick() ? 'ok' : 'fallito';
     } finally {
       recovering = false;

@@ -476,6 +476,40 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   let nickTimer = null;
   let nickAsked = 0;
   let chosen = ''; // nick chiesto da chi usa la chat
+  let asked = ''; // lo stesso, come lo ha scritto
+  // Maiuscole e minuscole per il server sono lo stesso nick, ma in chat si vedono. Dopo RECOVER NickServ rida' il nick come
+  // lo ha scritto lui (di solito tutto minuscolo): lo si richiede come l'ha scritto chi lo usa, nelle impostazioni o con /nick.
+  const written = (nick) => { const s = (BK.read(K.STATE) || {}).myNick || ''; return s && low(s) === low(nick) ? s : nick; };
+  let caseTries = 0;
+  let caseTimer = null;
+  function keepCase(wait) {
+    clearTimeout(caseTimer);
+    caseTimer = setTimeout(() => {
+      if (!session || leaving || !net || net.state !== 'connected' || !hasNick() || net.nick === written(session.nick) || caseTries >= 3) return;
+      caseTries += 1; // se il server lo riporta indietro ogni volta, ci si ferma
+      net.ircClient.raw('NICK', written(session.nick));
+    }, wait);
+  }
+  function spell(nick) { // il modo di scriverlo da usare d'ora in poi, anche ai prossimi ingressi
+    session.nick = nick;
+    if (net) net.connection.nick = nick;
+    if (inChat) ss.set('session', session);
+    if (remember && low(login.nick) === low(nick)) { login.nick = nick; BK.write(LOGIN, login); }
+    const st = KBLC.sanitizeState(BK.read(K.STATE));
+    if (st.myNick && low(st.myNick) === low(nick) && st.myNick !== nick) { st.myNick = nick; BK.storage.local.set({ [K.STATE]: st }); }
+  }
+  BK.storage.onChanged.addListener((ch) => { // cambiato nelle impostazioni: vale subito
+    const nick = ch[K.STATE] && ((BK.read(K.STATE) || {}).myNick || '');
+    if (!nick || !session || low(nick) !== low(session.nick) || nick === session.nick) return;
+    spell(nick);
+    caseTries = 0;
+    keepCase(300);
+  });
+  kiwi.on('network.connecting', (ev) => { // le maiuscole giuste gia' al primo messaggio verso il server
+    if (!session || !net || !ev || ev.network !== net || written(session.nick) === session.nick) return;
+    spell(written(session.nick));
+    net.ircClient.options.nick = session.nick;
+  });
   const hasNick = () => !!net && !!session && low(net.nick) === low(session.nick);
   function reclaim(i) {
     clearTimeout(nickTimer);
@@ -499,6 +533,9 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
   function onNick(ev) {
     if (!session || !ev || low(ev.new_nick) !== low(net.nick)) return;
     if (low(ev.new_nick) === low(session.nick)) {
+      if (ev.new_nick === asked) spell(asked); // cambiate apposta solo le maiuscole
+      else keepCase(800);
+      asked = '';
       if (nickAsked) BK.toast('Hai di nuovo il tuo nick, ' + session.nick + '.');
       nickAsked = 0;
       clearTimeout(nickTimer);
@@ -518,6 +555,8 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       back = false;
     }
     if (hasNick()) session.had = true;
+    caseTries = 0;
+    keepCase(0);
     if (inChat) ss.set('session', session);
     if (back) {
       BK.toast(hasNick()
@@ -728,7 +767,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
       const s = session || login;
       const listed = !BK.server || SERVERS.some((x) => x.id === BK.server.id);
       return {
-        nick: s.nick || '', password: secret(), age: s.age || '', sex: s.sex || '', city: s.city || '', motto: s.motto || '',
+        nick: written(s.nick || ''), password: secret(), age: s.age || '', sex: s.sex || '', city: s.city || '', motto: s.motto || '',
         // chi era gia' entrato prima della 0.21.3 riceve una volta sola i canali di partenza per adulti (base)
         channels: decodeURIComponent(location.hash || '') || (s.channels === undefined || (!session && s.base !== 2 && this.isUsual(s.channels)) ? this.usual(BK.server ? BK.server.id : 'simosnap', s.age) : s.channels),
         rules: !!session || login.rules === RULES, // chi rientra ha gia' confermato; "Ricordami" conserva la conferma
@@ -886,7 +925,7 @@ kiwi.plugin('better-kiwi', (kiwi, log) => {
           net.ircClient.on('registered', () => { connectedAt = Date.now(); joining = 0; identifySoon(); setTimeout(welcomeBack, 1200); });
           net.ircClient.on('nick', (ev) => setTimeout(onNick, 0, ev));
           const change = net.ircClient.changeNick;
-          net.ircClient.changeNick = function (n) { chosen = low(n); return change.apply(this, arguments); };
+          net.ircClient.changeNick = function (n) { chosen = low(n); asked = String(n || ''); return change.apply(this, arguments); };
           net.ircClient.on('close', onGivenUp);
           net.ircClient.on('connecting', () => { barred = false; setKnown(false); joining = Date.now(); });
         }
