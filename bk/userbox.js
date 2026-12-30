@@ -48,6 +48,19 @@ kiwi.plugin('better-kiwi-scheda', (kiwi) => {
     ev.handled = true;
     Vue.set(store.seen, key(n, nick), { at: Date.now(), ev: { nick, error: 'not_found' }, taken: '' });
   });
+  // chi e' e se c'e' adesso; { error } se non e' in linea
+  BK.askWho = (n, nick) => new Promise((resolve) => {
+    const k = key(n, nick);
+    const start = Date.now();
+    hush(nick);
+    n.ircClient.whois(nick);
+    const t = setInterval(() => {
+      const w = store.seen[k];
+      if ((!w || w.at < start) && Date.now() - start < 8000) return;
+      clearInterval(t);
+      resolve((w && w.ev) || {});
+    }, 200);
+  });
   // si: accesso fatto; altro: il nick e' di qualcuno, ma chi lo usa ora non ha fatto l'accesso; no: libero; '': non ancora noto
   function standing(n, user) {
     if (!n || !user) return '';

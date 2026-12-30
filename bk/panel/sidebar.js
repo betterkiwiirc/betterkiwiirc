@@ -427,6 +427,7 @@
               if (!s.friends.some((f) => f.nick.toLowerCase() === v.toLowerCase())) s.friends.push({ nick: v, host: '', added: Date.now(), note: '' });
             });
             fnick.value = '';
+            parent.BK.befriended(v);
             toast(v + ' aggiunto agli amici.');
           },
         })
@@ -677,6 +678,7 @@
         ...bk.gate.ok.map((nick) => h('div', { class: 'row' }, h('span', { text: nick }), h('button', { class: 'btn', text: 'Togli', onclick: () => { bk.disapprove(nick); if (!settingsDirty) renderImpostazioni(true); } })))) : null,
       bk.regOnly.box.able ? live(bk.regOnly.box.on, bk.regOnly.set, 'Ricevi messaggi privati solo da nick registrati', 'Lo controlla SimosNap: chi non ha registrato il nick non può scriverti e lo viene a sapere.') : null,
       live(bk.typing.on, bk.setTyping, 'Mostra "sta scrivendo…"', 'Come su WhatsApp: se lo spegni non lo mandi e non lo vedi.'),
+      live(bk.befriend.box.on, bk.befriend.set, 'Avvisa chi aggiungi agli amici', 'Chi usa Better Kiwi può ricambiare con un tocco, agli altri arriva l\'invito a provarlo. Una volta sola per persona. Se lo spegni non mandi questi avvisi e non li ricevi.'),
       live(bk.receipts.box.on, bk.receipts.set, 'Mostra quando apri o scarti foto, audio e file', 'Chi te li manda sa se li hai visti o scartati, e tu lo sai dei tuoi. Se lo spegni non lo mandi e non lo vedi. Una segnalazione non si dice mai. Le foto a una visualizzazione spariscono dal sito quando le apri: chi le ha mandate può capirlo anche se è spento.')));
     root.appendChild(h('h2', { text: 'Nick e password' }));
     root.appendChild(h('div', { class: 'card' },
@@ -1002,13 +1004,13 @@
     let now = '';
     try { now = parent.kiwi.state.settings.betterKiwi.version; } catch (e) { return false; }
     const mark = 'bk:pannello';
-    try { if (sessionStorage.getItem(mark) === 'd5c62b10') return false; } catch (e) { return false; }
-    if (now === 'd5c62b10') return false;
+    try { if (sessionStorage.getItem(mark) === '04d2043d') return false; } catch (e) { return false; }
+    if (now === '04d2043d') return false;
     document.getElementById('tabs').style.display = 'none';
     document.querySelector('main').replaceChildren(h('div', { class: 'card', id: 'bk-stale' },
       h('b', { text: 'C\'è una versione nuova' }),
       h('p', { text: 'Better Kiwi è stato aggiornato mentre la chat era aperta. Ricarica per usare il pannello: il rientro è automatico e ritrovi le tue chat.' }),
-      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, 'd5c62b10'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
+      h('button', { class: 'btn primary', text: 'Ricarica ora', onclick: () => { try { sessionStorage.setItem(mark, '04d2043d'); } catch (e) { /* niente memoria */ } parent.location.reload(); } })));
     return true;
   };
   if (stale()) return;
