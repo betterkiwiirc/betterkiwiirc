@@ -265,7 +265,7 @@
   };
 
   const BK = {
-    version: '0.27.1',
+    version: '0.28.0',
     storage,
     downloads,
     saveCard,
@@ -2150,7 +2150,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     const text = blockWarningText(nick, kind, ms, opts);
     if (!text) return;
     warnedAt.set(key, Date.now());
-    enqueue(`PRIVMSG ${nick} :${text}`).then(() => BK.warned(nick, text, net(), say));
+    BK.brand.add(net(), nick, text, 'block').then((all) => BK.brand.post(net(), nick, all, (t) => enqueue(`PRIVMSG ${nick} :${t}`))).then((r) => BK.warned(nick, r.text, net(), say, undefined, r.why));
     logEvent('avviso', `Avviso di blocco mandato a ${nick}`);
   }
 
@@ -3182,7 +3182,7 @@ BK.savedText = (what, saved) => saved.id === 'scheda'
     const d = new Date();
     const p = (x) => String(x).padStart(2, '0');
     const fname = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}_${nick}`;
-    const text = harassText(nick, info);
+    const text = await BK.brand.sign(n, nick, harassText(nick, info), 'Avviso inviato con');
     const who = await whoisReport(nick);
     await enqueue(`PRIVMSG ${nick} :${text}`);
     const why = await BK.warned(nick, text, n, say);

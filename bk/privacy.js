@@ -40,7 +40,8 @@ kiwi.plugin('better-kiwi-riservatezza', (kiwi) => {
     while (told.length && now - told[0] > 60000) told.shift();
     if (told.length >= 5) return; // tanti nick insieme: si tace, per non farsi espellere dal server
     told.push(now);
-    n.ircClient.notice(nick, `${n.nick} riceve messaggi privati solo da chi approva. La tua richiesta è in attesa.`);
+    BK.brand.add(n, nick, `${n.nick} riceve messaggi privati solo da chi approva. La tua richiesta è in attesa.`, 'gate')
+      .then((text) => { if (n.state === 'connected') BK.brand.post(n, nick, text, (t) => n.ircClient.notice(nick, t)); });
   }
   kiwi.on('irc.raw.PRIVMSG', (cmd, ev, n) => {
     if (!gate.on || !n || low((ev.params || [])[0]) !== low(n.nick)) return;

@@ -586,8 +586,8 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     pending.set(key, end);
     n.ircClient.raw('PING ' + end.token);
   });
-  BK.warned = async (nick, text, n, say, what = 'Avviso') => {
-    const why = await BK.outcome(n, nick);
+  BK.warned = async (nick, text, n, say, what = 'Avviso', known) => {
+    const why = known === undefined ? await BK.outcome(n, nick) : known;
     say(why ? `${what} a ${nick} non arrivato: ${why}.` : `${what} mandato a ${nick}: "${text}"`, true);
     return why;
   };

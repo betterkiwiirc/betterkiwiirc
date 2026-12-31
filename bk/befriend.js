@@ -1,7 +1,7 @@
 // Better Kiwi web - avviso di amicizia: chi viene aggiunto agli amici lo sa, e puo' ricambiare con un tocco.
 // Chiesto da Zafirho (30/12/2026): a chi non usa Better Kiwi arriva anche l'invito a provarlo; si spegne nelle impostazioni.
 // E' un NOTICE con una frase leggibile: passa su ogni server, non apre chat e si capisce anche con altri programmi.
-// Una volta sola per persona, con parole diverse e a distanza: tanti messaggi uguali per il server sono spam.
+// Una volta ogni 4 giorni per persona, con parole diverse e a distanza (brand.js): tanti messaggi uguali per il server sono spam.
 /* global kiwi, BK, KBLC */
 kiwi.plugin('better-kiwi-amicizia', (kiwi) => {
   'use strict';
@@ -14,10 +14,10 @@ kiwi.plugin('better-kiwi-amicizia', (kiwi) => {
   const fresh = (list) => (list || []).filter((x) => Date.now() - x.at < 7 * DAY).slice(-30);
   const saved = Object.assign({ on: true }, BK.read(KEY));
   const box = Vue.observable({ on: saved.on, asks: fresh(saved.asks) });
-  const told = recent(saved.told, 30);
+  const told = recent(saved.told, 4);
   const heard = recent(saved.heard, 1);
   let wait = fresh(saved.wait); // non erano in linea: l'avviso parte quando tornano
-  const keep = () => BK.write(KEY, { on: box.on, told: recent(told, 30), heard: recent(heard, 1), wait, asks: box.asks });
+  const keep = () => BK.write(KEY, { on: box.on, told: recent(told, 4), heard: recent(heard, 1), wait, asks: box.asks });
   const isFriend = (nick) => KBLC.sanitizeState(BK.read(KBLC.KEYS.STATE)).friends.some((f) => low(f.nick) === low(nick));
   const net = () => state.getActiveNetwork() || state.networks[0];
   const linked = (n) => !!n && n.state === 'connected';
@@ -30,17 +30,13 @@ kiwi.plugin('better-kiwi-amicizia', (kiwi) => {
   BK.befriend = { box, set };
 
   // ================================================================ chi aggiunge
-  const address = () => (BK.isKnown() ? 'https://betterkiwi.it/' : 'betterkiwi.it/');
-  const INVITES = [
-    ['Ti ho aggiunto agli amici su Better Kiwi, la versione della chat che uso io. Se la provi puoi ricambiare', ': '],
-    ['Ehi, ti ho aggiunto agli amici :) Uso Better Kiwi, una versione migliore di questa chat, prova anche tu', ': '],
-    ['Ti ho aggiunto agli amici :D Con Better Kiwi possiamo anche giocare insieme, ti va di provarlo?', ' '],
-  ];
-  let turn = Math.floor(Math.random() * INVITES.length);
-  function words(uses, link) {
-    if (uses === 'si') return 'Ti ho aggiunto agli amici su Better Kiwi: se ti va, ricambia dalla mia scheda.';
-    if (uses === 'no') { const [text, join] = INVITES[turn++ % INVITES.length]; return text + (link ? join + address() : ''); }
-    return 'Ti ho aggiunto agli amici su Better Kiwi: se lo usi puoi ricambiare dalla mia scheda, altrimenti provalo' + (link ? ': ' + address() : '.');
+  // { text, more }: more = c'e' anche l'invito a provarlo (brand.js: una volta ogni 4 giorni, se non e' spento)
+  function words(n, nick, uses) {
+    const start = 'Ti ho aggiunto agli amici su Better Kiwi';
+    if (uses === 'si') return { text: start + ': se ti va, ricambia dalla mia scheda.' };
+    const more = BK.brand.line(n, nick, uses === 'no' ? 'friend' : 'maybe', start, true);
+    if (uses === 'no') return { text: start + '.' + (more && ' ' + more), more };
+    return { text: start + ': se lo usi puoi ricambiare dalla mia scheda.' + (more && ' ' + more) };
   }
   const hush = new Map(); // risposte di errore del server a questi avvisi: le dice l'avviso in basso, non una riga rossa
   for (const code of ['401', '477', '531', '716', '717', '936', '937']) {
@@ -62,13 +58,13 @@ kiwi.plugin('better-kiwi-amicizia', (kiwi) => {
     told[low(nick)] = Date.now();
     wait = wait.filter((x) => low(x.nick) !== low(nick));
     keep();
-    const send = (link) => { hush.set(low(nick), Date.now()); n.ircClient.notice(nick, words(uses, link)); return BK.outcome(n, nick); };
-    let why = await send(true);
-    if (why && uses !== 'si' && /filtro/.test(why)) why = await send(false); // il server non vuole l'indirizzo: si manda senza
+    hush.set(low(nick), Date.now());
+    const { text, more } = words(n, nick, uses);
+    const { why } = await BK.brand.post(n, nick, text, (t) => n.ircClient.notice(nick, t));
     if (why) BK.toast(`L'avviso a ${nick} non è arrivato: ${why}.`);
     else if (back) BK.toast(nick + ' ora è tra i tuoi amici, e lo sa.');
     else if (late) BK.toast(`${nick} è in linea: ora sa che è tra i tuoi amici.`);
-    else if (uses === 'no') BK.toast(nick + ' non usa Better Kiwi: con l\'avviso è partito anche l\'invito a provarlo.');
+    else if (more) BK.toast(nick + ' non usa Better Kiwi: con l\'avviso è partito anche l\'invito a provarlo.');
     else BK.toast(uses === 'si' ? `Avviso mandato a ${nick}: può ricambiare con un tocco.` : `Avviso mandato a ${nick}.`);
   }
   const line = [];

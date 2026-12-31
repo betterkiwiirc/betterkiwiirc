@@ -409,7 +409,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   // Il messaggio non viene distrutto: esportazione e segnalazioni lo hanno ancora, per chi deve tutelarsi.
   const LABEL = /^(?:foto(?: a [^:]{1,40})?:|foto su ibb, codice: \S+|nota audio(?: [^:(]{1,40})?(?: \([\d:]+\))?:|file .{1,80} \([^)]*\):|uploaded file:(?: \S+)?)?$/i;
   function bare(m) {
-    const text = String(m.message || '').replace(/ - per vederla scrivi nel browser ibb\.co\/ seguito dal codice.*$/, '');
+    const text = BK.brand.strip(m.message).replace(/ - per vederla scrivi nel browser ibb\.co\/ seguito dal codice.*$/, '');
     return LABEL.test(text.replace(LINK, ' ').replace(BARE, '$1 ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim());
   }
   function off(b, m, how) { // how: 'tutto', 'file', 'segnalata' oppure '' per tornare indietro
@@ -644,13 +644,35 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   }
   const kept = new WeakSet();
 
+  // la frase su Better Kiwi Chat (brand.js) sta dopo il link: qui il link diventa la foto, e la frase va sotto
+  function split(html) {
+    if (!/Better Kiwi Chat/.test(html)) return [html, ''];
+    const box = document.createElement('template');
+    box.innerHTML = html;
+    const all = box.content.textContent;
+    let left = BK.brand.strip(all).length;
+    if (left === all.length) return [html, ''];
+    const walk = document.createTreeWalker(box.content, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const t = walk.currentNode;
+      if (left > t.length) { left -= t.length; continue; }
+      const r = document.createRange();
+      r.setStart(t, left);
+      r.setEndAfter(box.content.lastChild);
+      const tail = document.createElement('div');
+      tail.append(r.extractContents());
+      return [box.innerHTML, tail.innerHTML.replace(/^\s*- /, '')];
+    }
+    return [html, ''];
+  }
   const Body = kiwi.Vue.extend({
     components: { Card },
     props: ['buffer', 'message', 'idx', 'ml', 'item', 'auto', 'label', 'secs', 'own', 'shut'],
     data: () => ({ n: 0 }),
     computed: { closed() { return !!this.shut(); } },
     watch: { closed() { this.message.hasRendered = false; this.n += 1; } }, // gli indirizzi tornano, o spariscono
-    template: '<div><span :key="n" v-html="ml.formatMessage(message)"></span><card :item="item" :auto="auto" :label="label" :secs="secs" :own="own" :message="message" :buffer="buffer"/></div>',
+    template: '<div><span :key="n" v-html="parts()[0]"></span><card :item="item" :auto="auto" :label="label" :secs="secs" :own="own" :message="message" :buffer="buffer"/><small v-if="parts()[1]" class="bk-brand" v-html="parts()[1]"></small></div>',
+    methods: { parts() { return split(this.ml.formatMessage(this.message)); } },
   });
   kiwi.on('message.new', (ev) => {
     const m = ev && ev.message;

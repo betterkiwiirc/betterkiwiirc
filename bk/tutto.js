@@ -2018,8 +2018,8 @@ kiwi.plugin('better-kiwi-chats', (kiwi) => {
     pending.set(key, end);
     n.ircClient.raw('PING ' + end.token);
   });
-  BK.warned = async (nick, text, n, say, what = 'Avviso') => {
-    const why = await BK.outcome(n, nick);
+  BK.warned = async (nick, text, n, say, what = 'Avviso', known) => {
+    const why = known === undefined ? await BK.outcome(n, nick) : known;
     say(why ? `${what} a ${nick} non arrivato: ${why}.` : `${what} mandato a ${nick}: "${text}"`, true);
     return why;
   };
@@ -3659,7 +3659,8 @@ kiwi.plugin('better-kiwi-riservatezza', (kiwi) => {
     while (told.length && now - told[0] > 60000) told.shift();
     if (told.length >= 5) return; // tanti nick insieme: si tace, per non farsi espellere dal server
     told.push(now);
-    n.ircClient.notice(nick, `${n.nick} riceve messaggi privati solo da chi approva. La tua richiesta è in attesa.`);
+    BK.brand.add(n, nick, `${n.nick} riceve messaggi privati solo da chi approva. La tua richiesta è in attesa.`, 'gate')
+      .then((text) => { if (n.state === 'connected') BK.brand.post(n, nick, text, (t) => n.ircClient.notice(nick, t)); });
   }
   kiwi.on('irc.raw.PRIVMSG', (cmd, ev, n) => {
     if (!gate.on || !n || low((ev.params || [])[0]) !== low(n.nick)) return;
@@ -3742,12 +3743,111 @@ kiwi.plugin('better-kiwi-riservatezza', (kiwi) => {
 });
 
 } catch (e) { setTimeout(() => { throw e; }); }
+// bk/brand.js
+try {
+// Better Kiwi web - "cercala su Google": dentro i messaggi che il client prepara per chi non usa Better Kiwi c'e' una frase che lo fa conoscere.
+// Chiesto da Zafirho (31/12/2026). Regole decise insieme: solo in privato, mai nei canali; mai a chi lo usa gia' (o se non si sa);
+// una volta ogni 4 giorni per persona, contando anche l'avviso di amicizia; frasi diverse, cosi' il server non le prende per spam;
+// nelle segnalazioni solo il nome, senza invito. Acceso di partenza, si spegne nelle impostazioni.
+/* global kiwi, BK */
+kiwi.plugin('better-kiwi-passaparola', (kiwi) => {
+  'use strict';
+  const { Vue } = kiwi;
+  const low = (s) => String(s || '').toLowerCase();
+  const KEY = 'passaparola_v1'; // separato per server (shim.js): { on, told: { nick: ora }, said, barred }
+  const EVERY = 4 * 86400000;
+  const MAX = 400; // byte: oltre, il server taglia la riga
+  const saved = Object.assign({ on: true, told: {}, said: 0 }, BK.read(KEY));
+  const box = Vue.observable({ on: saved.on });
+  const live = () => Object.fromEntries(Object.entries(saved.told).filter(([, at]) => Date.now() - at < EVERY).slice(-1000));
+  const keep = () => { saved.told = live(); BK.write(KEY, { on: box.on, told: saved.told, said: saved.said, barred: saved.barred }); };
+  const set = (on) => { box.on = !!on; keep(); };
+
+  // @ = come trovarla, a turno "su Google" o l'indirizzo (chi usa una VPN dall'estero su Google non la trova)
+  const LINES = {
+    once: ['Foto istantanea, possibile con Better Kiwi Chat: @', 'Vuoi mandare anche tu foto che si aprono una volta sola? Prova Better Kiwi Chat, @', 'Questa foto si apre una volta sola grazie a Better Kiwi Chat, @'],
+    photo: ['Foto inviata con Better Kiwi Chat: @', 'Vuoi mandare foto in chat anche tu? Prova Better Kiwi Chat, @', 'Questa foto si cancella da sola grazie a Better Kiwi Chat, @'],
+    audio: ['Nota audio registrata con Better Kiwi Chat: @', 'Vuoi rispondermi a voce? Prova Better Kiwi Chat, @', 'Gli audio in chat ci sono grazie a Better Kiwi Chat, @'],
+    video: ['Video inviato con Better Kiwi Chat: @', 'Vuoi mandare video in chat anche tu? Prova Better Kiwi Chat, @', 'I video in chat ci sono grazie a Better Kiwi Chat, @'],
+    file: ['File inviato con Better Kiwi Chat: @', 'Vuoi mandare file in chat anche tu? Prova Better Kiwi Chat, @', 'I file in chat ci sono grazie a Better Kiwi Chat, @'],
+    call: ['Videochiamata avviata da Better Kiwi Chat: @', 'Vuoi videochiamare dalla chat anche tu? Prova Better Kiwi Chat, @', 'Le videochiamate in chat ci sono grazie a Better Kiwi Chat, @'],
+    block: ['Funzione di blocco efficace disponibile grazie a Better Kiwi Chat: @', 'Vuoi scegliere anche tu chi può scriverti? Prova Better Kiwi Chat, @', 'Questo blocco funziona grazie a Better Kiwi Chat, @'],
+    gate: ['Il filtro sui privati c\'è grazie a Better Kiwi Chat: @', 'Vuoi scegliere anche tu chi può scriverti? Prova Better Kiwi Chat, @', 'Questo filtro è di Better Kiwi Chat, @'],
+    friend: ['Se la provi puoi ricambiare! Better Kiwi Chat: @', 'È una versione migliore di questa chat. Prova Better Kiwi Chat, @', 'Possiamo anche giocare insieme :D Prova Better Kiwi Chat, @'],
+    maybe: ['Altrimenti prova Better Kiwi Chat, @'], // amicizia, quando non si sa che programma usa
+  };
+  const WHERE = [['cercala su Google!', 'la trovi su Google!'], ['provala su betterkiwi.it', 'la trovi su betterkiwi.it']];
+  let site = Math.random() < 0.5 ? 1 : 0;
+  // il server respinge l'indirizzo: stessa frase, con Google
+  const plain = (t) => t.replace(/provala su betterkiwi\.it$/, WHERE[0][0]).replace(/la trovi su betterkiwi\.it$/, WHERE[0][1]);
+  const barred = () => { if (!saved.barred) { saved.barred = 1; keep(); } }; // da qui in poi solo Google, su questo server
+  const turn = {};
+  const size = (s) => new TextEncoder().encode(s).length;
+  const due = (nick) => box.on && !(Date.now() - saved.told[low(nick)] < EVERY);
+  // la frase da mettere in coda a "text", oppure ''. Da chiamare quando il messaggio parte davvero: conta come mandata
+  function line(n, nick, kind, text = '', unsure) {
+    const list = LINES[kind];
+    if (!list || !n || n.isChannelName(nick) || BK.isService(nick) || !due(nick) || !(BK.ours(n, nick) === 'no' || unsure)) return '';
+    if (turn[kind] === undefined) turn[kind] = Math.floor(Math.random() * list.length);
+    const words = list[turn[kind]++ % list.length];
+    site = saved.barred ? 0 : 1 - site;
+    const say = words.replace('@', WHERE[site][words.includes(': @') ? 0 : 1]);
+    if (size(text + say) + 3 > MAX) return '';
+    saved.told[low(nick)] = Date.now();
+    if (!saved.said) { // la prima volta lo si dice a chi manda
+      saved.said = 1;
+      setTimeout(() => BK.toast('Chi non usa Better Kiwi trova nei tuoi messaggi anche un invito a provarlo.', false, { label: 'Spegni', run: () => set(false) }), 5500);
+    }
+    keep();
+    return say;
+  }
+  const know = async (n, nick) => { if (box.on && n && n.state === 'connected' && !BK.ours(n, nick)) await BK.askWho(n, nick); };
+  // avvisi di blocco e del filtro: se non si sa che programma usa, prima lo si chiede al server
+  async function add(n, nick, text, kind) {
+    if (due(nick)) await know(n, nick);
+    const say = line(n, nick, kind, text);
+    return say ? text + ' ' + say : text;
+  }
+  // manda con "send" e, se il server respinge l'indirizzo, rimanda con Google. Risponde { text, why }: il testo partito e l'eventuale rifiuto
+  async function post(n, nick, text, send) {
+    await send(text);
+    const why = await BK.outcome(n, nick);
+    const other = plain(text);
+    if (!why || other === text || /in linea|autorizzato|caduta/.test(why)) return { text, why };
+    barred();
+    await send(other);
+    return { text: other, why: await BK.outcome(n, nick) };
+  }
+  async function sign(n, nick, text, words) { // segnalazioni: solo il nome
+    if (!box.on) return text;
+    await know(n, nick);
+    const all = `${text} ${words} Better Kiwi Chat.`;
+    return BK.ours(n, nick) === 'no' && size(all) <= MAX ? all : text;
+  }
+  // di che cosa si tratta, dalle parole che precedono il link (photos.js, extra.js)
+  function kindOf(before) {
+    const t = String(before || '');
+    if (/^(?:Foto: ?)?$/.test(t)) return 'photo';
+    if (/^Foto /.test(t)) return 'once';
+    if (/^Nota audio/.test(t)) return 'audio';
+    if (/^File /.test(t)) return /\.(?:mp4|webm|mov|m4v)\b/i.test(t) ? 'video' : 'file';
+    return /videochiamata/.test(t) ? 'call' : '';
+  }
+  const TAIL = / - [^-]*\bBetter Kiwi Chat\b[^-]*$/;
+  kiwi.on('irc.nick', (ev) => {
+    const at = saved.told[low(ev.nick)];
+    if (at) { saved.told[low(ev.new_nick)] = at; keep(); }
+  });
+  BK.brand = { box, set, line, add, post, plain, barred, sign, kindOf, strip: (t) => String(t || '').replace(TAIL, '') };
+});
+
+} catch (e) { setTimeout(() => { throw e; }); }
 // bk/befriend.js
 try {
 // Better Kiwi web - avviso di amicizia: chi viene aggiunto agli amici lo sa, e puo' ricambiare con un tocco.
 // Chiesto da Zafirho (30/12/2026): a chi non usa Better Kiwi arriva anche l'invito a provarlo; si spegne nelle impostazioni.
 // E' un NOTICE con una frase leggibile: passa su ogni server, non apre chat e si capisce anche con altri programmi.
-// Una volta sola per persona, con parole diverse e a distanza: tanti messaggi uguali per il server sono spam.
+// Una volta ogni 4 giorni per persona, con parole diverse e a distanza (brand.js): tanti messaggi uguali per il server sono spam.
 /* global kiwi, BK, KBLC */
 kiwi.plugin('better-kiwi-amicizia', (kiwi) => {
   'use strict';
@@ -3760,10 +3860,10 @@ kiwi.plugin('better-kiwi-amicizia', (kiwi) => {
   const fresh = (list) => (list || []).filter((x) => Date.now() - x.at < 7 * DAY).slice(-30);
   const saved = Object.assign({ on: true }, BK.read(KEY));
   const box = Vue.observable({ on: saved.on, asks: fresh(saved.asks) });
-  const told = recent(saved.told, 30);
+  const told = recent(saved.told, 4);
   const heard = recent(saved.heard, 1);
   let wait = fresh(saved.wait); // non erano in linea: l'avviso parte quando tornano
-  const keep = () => BK.write(KEY, { on: box.on, told: recent(told, 30), heard: recent(heard, 1), wait, asks: box.asks });
+  const keep = () => BK.write(KEY, { on: box.on, told: recent(told, 4), heard: recent(heard, 1), wait, asks: box.asks });
   const isFriend = (nick) => KBLC.sanitizeState(BK.read(KBLC.KEYS.STATE)).friends.some((f) => low(f.nick) === low(nick));
   const net = () => state.getActiveNetwork() || state.networks[0];
   const linked = (n) => !!n && n.state === 'connected';
@@ -3776,17 +3876,13 @@ kiwi.plugin('better-kiwi-amicizia', (kiwi) => {
   BK.befriend = { box, set };
 
   // ================================================================ chi aggiunge
-  const address = () => (BK.isKnown() ? 'https://betterkiwi.it/' : 'betterkiwi.it/');
-  const INVITES = [
-    ['Ti ho aggiunto agli amici su Better Kiwi, la versione della chat che uso io. Se la provi puoi ricambiare', ': '],
-    ['Ehi, ti ho aggiunto agli amici :) Uso Better Kiwi, una versione migliore di questa chat, prova anche tu', ': '],
-    ['Ti ho aggiunto agli amici :D Con Better Kiwi possiamo anche giocare insieme, ti va di provarlo?', ' '],
-  ];
-  let turn = Math.floor(Math.random() * INVITES.length);
-  function words(uses, link) {
-    if (uses === 'si') return 'Ti ho aggiunto agli amici su Better Kiwi: se ti va, ricambia dalla mia scheda.';
-    if (uses === 'no') { const [text, join] = INVITES[turn++ % INVITES.length]; return text + (link ? join + address() : ''); }
-    return 'Ti ho aggiunto agli amici su Better Kiwi: se lo usi puoi ricambiare dalla mia scheda, altrimenti provalo' + (link ? ': ' + address() : '.');
+  // { text, more }: more = c'e' anche l'invito a provarlo (brand.js: una volta ogni 4 giorni, se non e' spento)
+  function words(n, nick, uses) {
+    const start = 'Ti ho aggiunto agli amici su Better Kiwi';
+    if (uses === 'si') return { text: start + ': se ti va, ricambia dalla mia scheda.' };
+    const more = BK.brand.line(n, nick, uses === 'no' ? 'friend' : 'maybe', start, true);
+    if (uses === 'no') return { text: start + '.' + (more && ' ' + more), more };
+    return { text: start + ': se lo usi puoi ricambiare dalla mia scheda.' + (more && ' ' + more) };
   }
   const hush = new Map(); // risposte di errore del server a questi avvisi: le dice l'avviso in basso, non una riga rossa
   for (const code of ['401', '477', '531', '716', '717', '936', '937']) {
@@ -3808,13 +3904,13 @@ kiwi.plugin('better-kiwi-amicizia', (kiwi) => {
     told[low(nick)] = Date.now();
     wait = wait.filter((x) => low(x.nick) !== low(nick));
     keep();
-    const send = (link) => { hush.set(low(nick), Date.now()); n.ircClient.notice(nick, words(uses, link)); return BK.outcome(n, nick); };
-    let why = await send(true);
-    if (why && uses !== 'si' && /filtro/.test(why)) why = await send(false); // il server non vuole l'indirizzo: si manda senza
+    hush.set(low(nick), Date.now());
+    const { text, more } = words(n, nick, uses);
+    const { why } = await BK.brand.post(n, nick, text, (t) => n.ircClient.notice(nick, t));
     if (why) BK.toast(`L'avviso a ${nick} non è arrivato: ${why}.`);
     else if (back) BK.toast(nick + ' ora è tra i tuoi amici, e lo sa.');
     else if (late) BK.toast(`${nick} è in linea: ora sa che è tra i tuoi amici.`);
-    else if (uses === 'no') BK.toast(nick + ' non usa Better Kiwi: con l\'avviso è partito anche l\'invito a provarlo.');
+    else if (more) BK.toast(nick + ' non usa Better Kiwi: con l\'avviso è partito anche l\'invito a provarlo.');
     else BK.toast(uses === 'si' ? `Avviso mandato a ${nick}: può ricambiare con un tocco.` : `Avviso mandato a ${nick}.`);
   }
   const line = [];
@@ -4028,19 +4124,21 @@ kiwi.plugin('better-kiwi-segnala', (kiwi) => {
           const dest = many ? '@' + x.b.name : x.ops[0].nick;
           let whom = many ? `chi modera ${x.b.name}` : `${dest}, che modera ${x.b.name}`;
           let no = 'il server non lo permette';
+          let sent = line;
           if (many) {
             n.ircClient.notice(dest, line);
             no = await BK.outcome(n, dest);
           }
           if (no && n.state === 'connected') { // rifiutata (o canale che non la prevede): in privato a chi modera, uno alla volta
             for (const op of x.ops.slice(0, 3)) {
-              n.ircClient.say(op.nick, line);
+              sent = await BK.brand.sign(n, op.nick, line, 'Segnalazione inviata con');
+              n.ircClient.say(op.nick, sent);
               no = await BK.outcome(n, op.nick);
               if (!no) { whom = `${op.nick}, che modera ${x.b.name}`; break; }
             }
           }
           if (no) throw new Error(`${whom}: ${no}`);
-          done(para(`Mandata a ${whom}. Il server l'ha accettata.`), para('Hai mandato: ' + line, 'bk-info'), para('Se nessuno risponde, scrivi in privato a chi ha la @ davanti al nick nella lista del canale.', 'bk-hint'));
+          done(para(`Mandata a ${whom}. Il server l'ha accettata.`), para('Hai mandato: ' + sent, 'bk-info'), para('Se nessuno risponde, scrivi in privato a chi ha la @ davanti al nick nella lista del canale.', 'bk-hint'));
         }
         if (block.checked && !BK.isBlocked(nick)) state.$emit('input.raw', '/blocca ' + nick);
       } catch (x) {
@@ -4949,7 +5047,7 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   // Il messaggio non viene distrutto: esportazione e segnalazioni lo hanno ancora, per chi deve tutelarsi.
   const LABEL = /^(?:foto(?: a [^:]{1,40})?:|foto su ibb, codice: \S+|nota audio(?: [^:(]{1,40})?(?: \([\d:]+\))?:|file .{1,80} \([^)]*\):|uploaded file:(?: \S+)?)?$/i;
   function bare(m) {
-    const text = String(m.message || '').replace(/ - per vederla scrivi nel browser ibb\.co\/ seguito dal codice.*$/, '');
+    const text = BK.brand.strip(m.message).replace(/ - per vederla scrivi nel browser ibb\.co\/ seguito dal codice.*$/, '');
     return LABEL.test(text.replace(LINK, ' ').replace(BARE, '$1 ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim());
   }
   function off(b, m, how) { // how: 'tutto', 'file', 'segnalata' oppure '' per tornare indietro
@@ -5184,13 +5282,35 @@ kiwi.plugin('better-kiwi-media', (kiwi) => {
   }
   const kept = new WeakSet();
 
+  // la frase su Better Kiwi Chat (brand.js) sta dopo il link: qui il link diventa la foto, e la frase va sotto
+  function split(html) {
+    if (!/Better Kiwi Chat/.test(html)) return [html, ''];
+    const box = document.createElement('template');
+    box.innerHTML = html;
+    const all = box.content.textContent;
+    let left = BK.brand.strip(all).length;
+    if (left === all.length) return [html, ''];
+    const walk = document.createTreeWalker(box.content, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const t = walk.currentNode;
+      if (left > t.length) { left -= t.length; continue; }
+      const r = document.createRange();
+      r.setStart(t, left);
+      r.setEndAfter(box.content.lastChild);
+      const tail = document.createElement('div');
+      tail.append(r.extractContents());
+      return [box.innerHTML, tail.innerHTML.replace(/^\s*- /, '')];
+    }
+    return [html, ''];
+  }
   const Body = kiwi.Vue.extend({
     components: { Card },
     props: ['buffer', 'message', 'idx', 'ml', 'item', 'auto', 'label', 'secs', 'own', 'shut'],
     data: () => ({ n: 0 }),
     computed: { closed() { return !!this.shut(); } },
     watch: { closed() { this.message.hasRendered = false; this.n += 1; } }, // gli indirizzi tornano, o spariscono
-    template: '<div><span :key="n" v-html="ml.formatMessage(message)"></span><card :item="item" :auto="auto" :label="label" :secs="secs" :own="own" :message="message" :buffer="buffer"/></div>',
+    template: '<div><span :key="n" v-html="parts()[0]"></span><card :item="item" :auto="auto" :label="label" :secs="secs" :own="own" :message="message" :buffer="buffer"/><small v-if="parts()[1]" class="bk-brand" v-html="parts()[1]"></small></div>',
+    methods: { parts() { return split(this.ml.formatMessage(this.message)); } },
   });
   kiwi.on('message.new', (ev) => {
     const m = ev && ev.message;
@@ -5407,9 +5527,10 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
       ev.handled = true; // niente riga rossa: lo dice il client
       const m = sentOf(w);
       const abuse = /abuse|blackmail|sextortion|blocked website/i.test(said || ''); // sito bloccato per sicurezza: non si ritenta in un altro modo
-      if (code !== '401' && code !== '716' && !abuse && bare(w.text) !== w.text) {
-        BK.linksBarred();
-        w.text = bare(w.text);
+      if (code !== '401' && code !== '716' && !abuse && BK.brand.plain(bare(w.text)) !== w.text) {
+        if (bare(w.text) !== w.text) BK.linksBarred();
+        if (BK.brand.plain(w.text) !== w.text) BK.brand.barred();
+        w.text = BK.brand.plain(bare(w.text));
         w.at = Date.now();
         if (m) {
           state.$emit('bk.retext', w.b, m, w.text); // client.js lo cambia anche nella chat salvata
@@ -5450,10 +5571,12 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   function deliver(b, link, before, what) {
     const url = BKOnce.shorten(link);
     // senza https:// Better Kiwi riconosce i link lo stesso; nei canali chi non e' registrato li manda sempre cosi'
-    const text = (before || '') + ((b.isQuery() ? BK.linksNow() : BK.isKnown()) ? url : bare(url));
+    let text = (before || '') + ((b.isQuery() ? BK.linksNow() : BK.isKnown()) ? url : bare(url));
     if (b.isQuery()) {
       // la connessione puo' essere caduta durante il caricamento: Kiwi lo mostrerebbe come mandato
       if (b.getNetwork().state !== 'connected') throw new Error('non sei in linea, riprova appena torna la connessione');
+      const more = BK.brand.line(b.getNetwork(), b.name, BK.brand.kindOf(before), text);
+      if (more) text += ' - ' + more;
       waiting.push({ b, text, what: what || 'la foto', at: Date.now() });
       if (waiting.length > 20) waiting.shift();
       b.say(text);

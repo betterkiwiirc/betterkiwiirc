@@ -176,9 +176,10 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
       ev.handled = true; // niente riga rossa: lo dice il client
       const m = sentOf(w);
       const abuse = /abuse|blackmail|sextortion|blocked website/i.test(said || ''); // sito bloccato per sicurezza: non si ritenta in un altro modo
-      if (code !== '401' && code !== '716' && !abuse && bare(w.text) !== w.text) {
-        BK.linksBarred();
-        w.text = bare(w.text);
+      if (code !== '401' && code !== '716' && !abuse && BK.brand.plain(bare(w.text)) !== w.text) {
+        if (bare(w.text) !== w.text) BK.linksBarred();
+        if (BK.brand.plain(w.text) !== w.text) BK.brand.barred();
+        w.text = BK.brand.plain(bare(w.text));
         w.at = Date.now();
         if (m) {
           state.$emit('bk.retext', w.b, m, w.text); // client.js lo cambia anche nella chat salvata
@@ -219,10 +220,12 @@ kiwi.plugin('better-kiwi-foto', (kiwi) => {
   function deliver(b, link, before, what) {
     const url = BKOnce.shorten(link);
     // senza https:// Better Kiwi riconosce i link lo stesso; nei canali chi non e' registrato li manda sempre cosi'
-    const text = (before || '') + ((b.isQuery() ? BK.linksNow() : BK.isKnown()) ? url : bare(url));
+    let text = (before || '') + ((b.isQuery() ? BK.linksNow() : BK.isKnown()) ? url : bare(url));
     if (b.isQuery()) {
       // la connessione puo' essere caduta durante il caricamento: Kiwi lo mostrerebbe come mandato
       if (b.getNetwork().state !== 'connected') throw new Error('non sei in linea, riprova appena torna la connessione');
+      const more = BK.brand.line(b.getNetwork(), b.name, BK.brand.kindOf(before), text);
+      if (more) text += ' - ' + more;
       waiting.push({ b, text, what: what || 'la foto', at: Date.now() });
       if (waiting.length > 20) waiting.shift();
       b.say(text);

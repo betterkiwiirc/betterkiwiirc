@@ -134,19 +134,21 @@ kiwi.plugin('better-kiwi-segnala', (kiwi) => {
           const dest = many ? '@' + x.b.name : x.ops[0].nick;
           let whom = many ? `chi modera ${x.b.name}` : `${dest}, che modera ${x.b.name}`;
           let no = 'il server non lo permette';
+          let sent = line;
           if (many) {
             n.ircClient.notice(dest, line);
             no = await BK.outcome(n, dest);
           }
           if (no && n.state === 'connected') { // rifiutata (o canale che non la prevede): in privato a chi modera, uno alla volta
             for (const op of x.ops.slice(0, 3)) {
-              n.ircClient.say(op.nick, line);
+              sent = await BK.brand.sign(n, op.nick, line, 'Segnalazione inviata con');
+              n.ircClient.say(op.nick, sent);
               no = await BK.outcome(n, op.nick);
               if (!no) { whom = `${op.nick}, che modera ${x.b.name}`; break; }
             }
           }
           if (no) throw new Error(`${whom}: ${no}`);
-          done(para(`Mandata a ${whom}. Il server l'ha accettata.`), para('Hai mandato: ' + line, 'bk-info'), para('Se nessuno risponde, scrivi in privato a chi ha la @ davanti al nick nella lista del canale.', 'bk-hint'));
+          done(para(`Mandata a ${whom}. Il server l'ha accettata.`), para('Hai mandato: ' + sent, 'bk-info'), para('Se nessuno risponde, scrivi in privato a chi ha la @ davanti al nick nella lista del canale.', 'bk-hint'));
         }
         if (block.checked && !BK.isBlocked(nick)) state.$emit('input.raw', '/blocca ' + nick);
       } catch (x) {
